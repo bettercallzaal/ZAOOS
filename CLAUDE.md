@@ -60,28 +60,7 @@ Env vars: see `.env.example`. App wallet: `npx tsx scripts/generate-wallet.ts`.
 
 ## Boundaries
 
-> Mirrors [AGENTS.md](./AGENTS.md) Boundaries. **AGENTS.md is the source of truth** - if these drift, update AGENTS.md first then sync here.
-
-**Always do:**
-- Validate inputs with Zod, check session, return `NextResponse.json`
-- Use `@/` import alias
-- Mobile-first, dark theme (navy `#0a1628`, gold `#f5a623`)
-- Use `Promise.allSettled` for parallel fault-tolerant operations
-- Create PRs to main (never push directly)
-
-**Ask first:**
-- Database migrations or schema changes
-- New dependencies
-- Env var changes
-- Changes to `community.config.ts`
-- Changes to agent trading parameters
-
-**Never do:**
-- Commit secrets or `.env` files
-- Skip Zod validation on API routes
-- Use Redux/Zustand (we use React hooks + react-query)
-- Use CSS modules or inline styles (Tailwind only)
-- Pre-read large directories (spaces/ music/ governance/ zounz/) unless task requires it
+See [AGENTS.md](./AGENTS.md) Boundaries section - that file is the single source of truth (Always do / Ask first / Never do). Not duplicated here so it can't drift out of sync.
 
 ## Workflow Orchestration
 

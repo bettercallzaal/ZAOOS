@@ -90,7 +90,7 @@ Scope = the subsystem touched (`zoe`, `hermes`, `api`, `music`, `agents`, `publi
 
 ## Boundaries
 
-> **Source of truth.** [CLAUDE.md](./CLAUDE.md) mirrors this section for Claude Code orchestration; if they drift, this file wins.
+> **Source of truth.** [CLAUDE.md](./CLAUDE.md) links here instead of duplicating this section, so there's nothing left to drift.
 
 ### Always Do
 

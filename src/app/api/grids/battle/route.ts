@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSessionData } from '@/lib/auth/session';
-import { logger } from '@/lib/logger';
 import { getBattleProfile } from '@/lib/grids/battle';
+import { logger } from '@/lib/logger';
 
 /**
  * Battle Grid query seam.

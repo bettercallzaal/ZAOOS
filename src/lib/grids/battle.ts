@@ -159,7 +159,14 @@ export async function getBattleProfile(artistName: string): Promise<BattleProfil
   if (!trimmedName) {
     return {
       identity: { name: artistName, solanaWallet: null, zaoFid: null },
-      record: { wins: 0, losses: 0, winRate: null, battlesCount: 0, totalVolumeSol: 0, careerEarningsSol: 0 },
+      record: {
+        wins: 0,
+        losses: 0,
+        winRate: null,
+        battlesCount: 0,
+        totalVolumeSol: 0,
+        careerEarningsSol: 0,
+      },
       rivals: { rivals: [], primaryRival: null },
       genre: PENDING('music metadata / streaming platforms'),
       audienceOverlap: PENDING('cross-artist audience data'),
@@ -180,7 +187,14 @@ export async function getBattleProfile(artistName: string): Promise<BattleProfil
   if (artistError || !artist) {
     return {
       identity: { name: trimmedName, solanaWallet: null, zaoFid: null },
-      record: { wins: 0, losses: 0, winRate: null, battlesCount: 0, totalVolumeSol: 0, careerEarningsSol: 0 },
+      record: {
+        wins: 0,
+        losses: 0,
+        winRate: null,
+        battlesCount: 0,
+        totalVolumeSol: 0,
+        careerEarningsSol: 0,
+      },
       rivals: { rivals: [], primaryRival: null },
       genre: PENDING('music metadata / streaming platforms'),
       audienceOverlap: PENDING('cross-artist audience data'),
@@ -206,7 +220,7 @@ export async function getBattleProfile(artistName: string): Promise<BattleProfil
     .select('artist_a, artist_b, winner')
     .or(`artist_a.ilike.${trimmedName},artist_b.ilike.${trimmedName}`);
 
-  const battleRows = (battlesError ? [] : allBattles ?? []) as BattleLogRow[];
+  const battleRows = (battlesError ? [] : (allBattles ?? [])) as BattleLogRow[];
 
   // Extract all unique rivals from the battles
   const rivalSet = new Set<string>();

@@ -80,7 +80,8 @@
       "mcp__plugin_everything-claude-code_sequential-thinking__*",
       "mcp__claude_ai_Gmail__*",
       "mcp__claude_ai_Google_Calendar__*",
-      "mcp__claude_ai_Google_Drive__*"
+      "mcp__claude_ai_Google_Drive__*",
+      "Bash(gh pr merge:*)"
     ],
     "deny": [
       "Bash(git push --force*main*)",

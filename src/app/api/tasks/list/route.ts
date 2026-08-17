@@ -3,16 +3,23 @@ import { createClient } from "@supabase/supabase-js";
 import { getSessionData } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
 
+interface TaskMetadata {
+  effort?: 'quick' | 'focus' | 'heavy' | 'capital';
+  [key: string]: unknown;
+}
+
 interface CoworkTask {
   id: string;
   legacy_id?: string;
   title: string;
   status?: string;
+  priority?: 'P1' | 'P2' | 'P3';
   owner?: string;
   legacy_owner?: string;
   due?: string;
   legacy_source?: string;
   project?: string;
+  metadata?: TaskMetadata;
 }
 
 interface TasksResponse {
@@ -69,11 +76,13 @@ export async function GET(): Promise<NextResponse<TasksResponse>> {
       legacy_id,
       title,
       status,
+      priority,
       owner,
       legacy_owner,
       due,
       legacy_source,
-      project
+      project,
+      metadata
     `,
     );
 

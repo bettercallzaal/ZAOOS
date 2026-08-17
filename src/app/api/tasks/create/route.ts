@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { getSessionData } from "@/lib/auth/session";
-import { logger } from "@/lib/logger";
-import { z } from "zod";
+import { createClient } from '@supabase/supabase-js';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSessionData } from '@/lib/auth/session';
+import { logger } from '@/lib/logger';
 
 const createTaskSchema = z.object({
-  title: z.string().min(1, "Title is required"),
+  title: z.string().min(1, 'Title is required'),
   priority: z.enum(['P1', 'P2', 'P3']).default('P2'),
   status: z.string().optional(),
   owner: z.string().optional(),
@@ -13,8 +13,6 @@ const createTaskSchema = z.object({
   project: z.string().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
-
-type CreateTaskInput = z.infer<typeof createTaskSchema>;
 
 interface TaskMetadata {
   effort?: 'quick' | 'focus' | 'heavy' | 'capital';
@@ -58,10 +56,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   try {
     const session = await getSessionData();
     if (!session) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
     const trackerUrl = process.env.COWORK_TRACKER_URL;
@@ -70,7 +65,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     if (!trackerUrl || !trackerKey) {
       return NextResponse.json({
         success: false,
-        error: "COWORK_TRACKER not configured",
+        error: 'COWORK_TRACKER not configured',
       });
     }
 
@@ -87,24 +82,35 @@ export async function POST(req: Request): Promise<NextResponse> {
     const input = parsed.data;
 
     // Apply intake defaults: set effort to 'focus' if not provided
+    const effortValue = input.metadata?.effort;
+    const effort =
+      effortValue &&
+      typeof effortValue === 'string' &&
+      ['quick', 'focus', 'heavy', 'capital'].includes(effortValue)
+        ? (effortValue as 'quick' | 'focus' | 'heavy' | 'capital')
+        : 'focus';
+
     const metadata: TaskMetadata = {
       ...(input.metadata || {}),
-      effort: (input.metadata?.effort as any) || 'focus',
+      effort,
     };
 
     const coworkClient = createClient(trackerUrl, trackerKey);
 
-    const { data, error } = await coworkClient.from("tasks").insert([
-      {
-        title: input.title,
-        priority: input.priority,
-        status: input.status || null,
-        owner: input.owner || null,
-        due: input.due || null,
-        project: input.project || null,
-        metadata,
-      },
-    ]).select(`
+    const { data, error } = await coworkClient
+      .from('tasks')
+      .insert([
+        {
+          title: input.title,
+          priority: input.priority,
+          status: input.status || null,
+          owner: input.owner || null,
+          due: input.due || null,
+          project: input.project || null,
+          metadata,
+        },
+      ])
+      .select(`
       id,
       title,
       priority,
@@ -116,7 +122,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     `);
 
     if (error) {
-      logger.error("Failed to create task", { error });
+      logger.error('Failed to create task', { error });
       return NextResponse.json(
         { success: false, error: `Database error: ${error.message}` },
         { status: 500 },
@@ -127,7 +133,7 @@ export async function POST(req: Request): Promise<NextResponse> {
 
     if (!task) {
       return NextResponse.json(
-        { success: false, error: "Task creation returned no data" },
+        { success: false, error: 'Task creation returned no data' },
         { status: 500 },
       );
     }
@@ -137,10 +143,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       task,
     });
   } catch (err) {
-    logger.error("Error in /api/tasks/create", { error: err });
-    return NextResponse.json(
-      { success: false, error: "Internal server error" },
-      { status: 500 },
-    );
+    logger.error('Error in /api/tasks/create', { error: err });
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }

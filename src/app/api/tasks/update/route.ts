@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { getSessionData } from "@/lib/auth/session";
-import { logger } from "@/lib/logger";
-import { z } from "zod";
+import { createClient } from '@supabase/supabase-js';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSessionData } from '@/lib/auth/session';
+import { logger } from '@/lib/logger';
 
 const updateTaskSchema = z.object({
-  id: z.string().min(1, "Task ID is required"),
+  id: z.string().min(1, 'Task ID is required'),
   title: z.string().optional(),
   priority: z.enum(['P1', 'P2', 'P3']).optional(),
   status: z.string().optional(),
@@ -14,8 +14,6 @@ const updateTaskSchema = z.object({
   project: z.string().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
-
-type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 
 /**
  * PATCH /api/tasks/update
@@ -44,10 +42,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
   try {
     const session = await getSessionData();
     if (!session) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
     const trackerUrl = process.env.COWORK_TRACKER_URL;
@@ -56,7 +51,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
     if (!trackerUrl || !trackerKey) {
       return NextResponse.json({
         success: false,
-        error: "COWORK_TRACKER not configured",
+        error: 'COWORK_TRACKER not configured',
       });
     }
 
@@ -76,9 +71,9 @@ export async function PATCH(req: Request): Promise<NextResponse> {
     const coworkClient = createClient(trackerUrl, trackerKey);
 
     const { data, error } = await coworkClient
-      .from("tasks")
+      .from('tasks')
       .update(updates)
-      .eq("id", id)
+      .eq('id', id)
       .select(`
         id,
         title,
@@ -91,7 +86,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
       `);
 
     if (error) {
-      logger.error("Failed to update task", { error, id });
+      logger.error('Failed to update task', { error, id });
       return NextResponse.json(
         { success: false, error: `Database error: ${error.message}` },
         { status: 500 },
@@ -102,7 +97,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
 
     if (!task) {
       return NextResponse.json(
-        { success: false, error: "Task not found or update returned no data" },
+        { success: false, error: 'Task not found or update returned no data' },
         { status: 404 },
       );
     }
@@ -112,10 +107,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
       task,
     });
   } catch (err) {
-    logger.error("Error in /api/tasks/update", { error: err });
-    return NextResponse.json(
-      { success: false, error: "Internal server error" },
-      { status: 500 },
-    );
+    logger.error('Error in /api/tasks/update', { error: err });
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }

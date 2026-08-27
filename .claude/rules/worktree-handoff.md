@@ -40,15 +40,45 @@ the caller pointed a subagent at its own tree deliberately.
   subagent, or lane.** Copy the input to a scratch path outside any git tree you
   are working in, let the other agent write its output there, and copy the result
   back yourself. Then the failure cannot occur, rather than being asked not to.
-- **Telling the other agent not to commit is the weak form.** It relies on
-  compliance, and the compliant case is the one that hides best. Use it only when
-  the copy-out is genuinely impossible, and say in the handoff that the path
-  belongs to another lane.
+- **Telling the other agent not to commit is not enough on its own.** It relies
+  on compliance, and the compliant case is the one that hides best. If you must
+  rely on it, say in the handoff that the path belongs to another lane, put the
+  instruction in every layer the agent actually reads, and **check it** (below).
 - **Before spawning, ask: whose tree is the path I am about to hand over?** If
   the answer is "mine", you are about to create one of these.
 - **After any run that spawned agents, read `git log` before trusting
   `git status`.** A clean tree does not mean nobody else wrote; it can mean
   somebody else already committed.
+
+## Two layers, and they are not alternatives
+
+**Prevention: copy-out.** Removes the possibility. The other agent never holds a
+writable path in your tree, so there is nothing to comply with.
+
+**Detection: record HEAD before the handoff, compare after.** `lane-weigh-in.py`
+(`8d309de`) does this: it writes the target repo, branch and HEAD to a baseline
+file before the first packet goes out, and `collect` diffs it afterwards and
+names any commits that landed in the window. Its own comment states the case
+better than a rule can:
+
+> An instruction nobody checks is a hope.
+
+Two properties worth copying, not just the idea:
+
+- **It reports, never reverts.** It cannot tell which pane authored what, and it
+  says so rather than guessing. Naming the commits and letting a human look beats
+  a confident wrong rollback.
+- **It costs one `git rev-parse`.** There is no budget argument against it.
+
+The same commit also hardened the instruction side, and how it did that is the
+transferable part: the no-git rule is repeated in the packet, in the pane brief,
+AND in the spawn command line, because *a pane acts on the message in front of
+it* - the agent that committed on 2026-08-27 had a correct packet sitting on disk
+beside it and never read that far.
+
+**Use both.** Copy-out is the fix; detection is what tells you the fix is holding,
+and it still covers the cases copy-out cannot reach - an agent that wanders into a
+tree on its own, or a handoff someone adds later without reading this rule.
 
 ## Guards
 
@@ -72,6 +102,10 @@ of a coin flip, not a failure.
 
 2026-08-27, issue #3338 (Phase 3.5 lane committed into the caller's branch),
 promoted to a rule on the second instance per `agentic-issue`. First instance:
-research doc 554, Worktree Collision Postmortem (2026-04-29). Siblings:
+research doc 554, Worktree Collision Postmortem (2026-04-29). Detection layer
+from `8d309de` in `zaal-dotfiles`, written by another lane against this same
+incident while this rule was being drafted - which is itself a third occurrence
+of the shape, found the way this rule says to find it, by reading `git log`.
+Siblings:
 `silent-failure-guard.md` (green while broken), `first-handler-wins.md` (two
 handlers, one input), `state-claims.md` (name the source).

@@ -72,14 +72,34 @@ cd "$LIVE"
 PREV=$(git rev-parse HEAD)
 git checkout --quiet main 2>/dev/null || git checkout --quiet -B main origin/main
 git merge --ff-only --quiet origin/main 2>/dev/null || git reset --hard origin/main --quiet 2>/dev/null
-npm install --no-audit --no-fund --silent >/dev/null 2>&1
+(cd bot && timeout 300 npm install --no-audit --no-fund --silent >/dev/null 2>&1)
+# discard lockfile churn: npm install rewrites package-lock.json, which
+# would make the next run's cleanliness guard skip the deploy forever.
+git checkout -- bot/package-lock.json 2>/dev/null || true
+
+# --- install updated systemd user unit if changed -----------------------
+UNIT_SRC="$LIVE/bot/systemd/zoe-bot.service"
+UNIT_DST="$HOME/.config/systemd/user/zoe-bot.service"
+if [ -f "$UNIT_SRC" ]; then
+  mkdir -p "$HOME/.config/systemd/user"
+  if ! cmp -s "$UNIT_SRC" "$UNIT_DST" 2>/dev/null; then
+    cp "$UNIT_SRC" "$UNIT_DST"
+    systemctl --user daemon-reload
+  fi
+fi
+
 systemctl --user restart zoe-bot
 sleep 12
 if systemctl --user is-active zoe-bot >/dev/null 2>&1 && ! journalctl --user -u zoe-bot --since "20 seconds ago" --no-pager 2>/dev/null | grep -qiE 'TransformError|Error \[|crash'; then
   ~/bin/zao-status "autodeploy OK: ZOE live on $(git rev-parse --short HEAD) - $(git log -1 --format=%s | cut -c1-55)" 2>/dev/null
 else
   git checkout --quiet "$PREV" 2>/dev/null
-  npm install --no-audit --no-fund --silent >/dev/null 2>&1
+  (cd bot && timeout 300 npm install --no-audit --no-fund --silent >/dev/null 2>&1)
+  git checkout -- bot/package-lock.json 2>/dev/null || true
+  if [ -f "$UNIT_SRC" ]; then
+    cp "$UNIT_SRC" "$UNIT_DST" 2>/dev/null || true
+    systemctl --user daemon-reload 2>/dev/null || true
+  fi
   systemctl --user restart zoe-bot
   ~/bin/zao-status "autodeploy ROLLED BACK: new code crashed at boot despite verify - restored to $PREV" 2>/dev/null
 fi

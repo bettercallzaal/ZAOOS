@@ -8,21 +8,23 @@
 
 | Topic | Docs | Description |
 |-------|------|-------------|
-| [Dev Workflows](./dev-workflows/) | 217 | Skills, Claude Code, testing, autoresearch, git, worktrees, MCP servers |
-| [Agents](./agents/) | 246 | OpenClaw, ZOE, Hermes, frameworks, memory, orchestration, self-optimization, agent identity/registration |
-| [Music](./music/) | 94 | Player, NFTs, distribution, Arweave, audio APIs, FISHBOWLZ, AI generation, ElevenLabs, metadata/ISRC, games/interactive media |
-| [Business](./business/) | 212 | Revenue, payments, token economics, strategy, marketplace, brand kits, partnerships |
-| [Events](./events/) | 240 | Bootcamps, ZAOstock, ZABAL Games, meeting/call recaps, ship logs, big wins, status snapshots |
-| [Infrastructure](./infrastructure/) | 103 | Next.js 16, Supabase, streaming, mobile, notifications, admin, 3D portal hub, repo+estate census (836), estate map (844) |
-| [Community](./community/) | 106 | ZAO guide, whitepaper, onboarding, member profiles, task forces, people/brands |
-| [Farcaster](./farcaster/) | 87 | Protocol, Mini Apps, XMTP, ecosystem, social graph, agentic bootcamp |
-| [Governance](./governance/) | 139 | Respect, ORDAO, Hats, ZOUNZ, fractals, Snapshot, BuilderOSS |
-| [Identity](./identity/) | 123 | ZIDs, ENS/Basenames, reputation scoring, knowledge graph, Privy auth/wallets |
-| [Cross-Platform](./cross-platform/) | 23 | Bluesky, Lens, Nostr, Mastodon, Reddit, X, Twitch, Meta |
-| [Inspiration](./inspiration/) | 10 | Daily "steal like an artist" research — apps analyzed per session, gap analysis |
-| [Security](./security/) | 15 | Audits, API verification, testing |
-| [WaveWarZ](./wavewarz/) | 116 | Prediction markets, artist pipeline, Solana PDAs, DAO case study, financials, estate audit, growth, AI Tournament |
-| [ZABAL](./zabal/) | 26 | ZABAL Gamez S2 — cohort ops, curriculum, workshop calendar, mentor roster |
+| [Agents](./agents/) | 331 | ZOE, Hermes, Cockpit, multi-agent coordination, memory engines, cost routing |
+| [Dev Workflows](./dev-workflows/) | 287 | Skills, Claude Code, testing, git worktrees, MCP servers, doc currency |
+| [Events](./events/) | 283 | ZAOstock, bootcamps, ZABAL Games, standups, logistics, artist operations |
+| [Business](./business/) | 281 | Tokenomics, revenue, payments, partnerships, brand kits, growth strategy |
+| [Governance](./governance/) | 148 | Respect, ORDAO, Hats protocol, ZOUNZ, fractals, Snapshot, DAO settlement |
+| [Identity](./identity/) | 139 | ZIDs, ENS/Basenames, reputation scoring, knowledge graph, Privy auth |
+| [WaveWarZ](./wavewarz/) | 125 | Live music battles on Solana, volume tracking, artist payout settlement |
+| [Infrastructure](./infrastructure/) | 121 | Next.js 16, Supabase, streaming, mobile, notifications, estate census (836) |
+| [Community](./community/) | 111 | ZAO guide, whitepaper, onboarding, member directory CRM, community task forces |
+| [Farcaster](./farcaster/) | 99 | Protocol, Mini Apps, XMTP encrypted DMs, social graph, client architecture |
+| [Music](./music/) | 93 | Player, curation, NFTs, Arweave atomic assets, audio APIs, metadata/ISRC |
+| [Technology](./technology/) | 38 | Frameworks, AI models, protocol integrations, and core tooling |
+| [Cross-Platform](./cross-platform/) | 28 | Bluesky, Lens, Nostr, Mastodon, Reddit, X, Twitch publishing |
+| [ZABAL](./zabal/) | 27 | ZABAL Gamez accelerator: cohort ops, curriculum, mentor rosters |
+| [Security](./security/) | 22 | Audits, secret hygiene, verification gates, vulnerability testing |
+| [Media](./media/) | 5 | Video production, festival media asset drives, streaming |
+| [Brand](./brand/) | 4 | Brand guidelines, visual identity, asset kits |
 | [Archive](./_archive/) | 77 | Superseded docs (preserved for history) |
 
 ---

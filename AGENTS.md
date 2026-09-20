@@ -42,11 +42,15 @@ npx biome check src/lib/agents        # lint specific module
 src/app/api/         # 324 route handlers across 62 domains: /api/[feature]/[action]/route.ts
 src/components/      # 296 components organized by feature
 src/hooks/           # 18 custom hooks (useAuth, useChat, useRadio, etc.)
-src/lib/             # Utilities across 42 domains (auth, db, farcaster, music, publish, agents)
+src/lib/             # Utilities across 58 domains (auth, db, farcaster, music, publish, agents)
 src/providers/       # React providers (audio player, contexts)
 src/types/           # TypeScript type definitions
+bot/                 # Autonomous agent fleet: ZOE concierge, Cockpit CLI, Hermes, ZAI (94k lines)
+packages/            # Monorepo packages: agents, config, db, heart-fleet, publish
+plugins/             # Monorepo plugins: supabase-sync, farcaster notifications, research
+infra/               # Infrastructure services: bus, hindsight, n8n, portal, vps
 community.config.ts  # Branding, channels, contract addresses, nav - THE fork point
-research/            # ~1,275 active research docs (counts verified 2026-07-17, Doc 836)
+research/            # 2,340+ active research docs across 17 topics (Doc 836, Doc 2518)
 scripts/             # SQL migrations, wallet generation, webhooks
 ```
 

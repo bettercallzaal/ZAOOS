@@ -8,7 +8,7 @@
 
 **ZAOOS is the lab.** Where new ZAO-ecosystem things get prototyped before they earn their own home.
 
-The repo started as a gated Farcaster social client for **The ZAO** (188 members on Base) and grew into a monorepo where many ZAO experiments live side-by-side. Some have already graduated to their own repos (COC Concertz). Some are graduating now (ZAOstock 2026, Wed 2026-04-29). Some are paused (FISHBOWLZ). The rest are still being figured out.
+The repo started as a gated Farcaster social client for **The ZAO** (188 members on Base) and grew into a monorepo where many ZAO experiments live side-by-side. Some have already graduated to their own repos (COC Concertz, ZAOstock 2026 to ZAODEVZ/ZAOstock). Some are paused (FISHBOWLZ). The rest are being actively iterated.
 
 The pattern: **Monorepo as Lab.**
 
@@ -29,11 +29,16 @@ The pattern: **Monorepo as Lab.**
 | `src/components/` | 296 components by feature | Working on UI |
 | `src/hooks/` | 18 custom hooks (useAuth, useChat, useRadio, etc.) | Working on state |
 | `src/lib/` | Utils across 58 domains: auth, db, farcaster, music, publish, agents | Working on business logic |
-| `src/lib/agents/` | VAULT/BANKER/DEALER autonomous trading bots | Working on agents |
+| `src/lib/agents/` | VAULT/BANKER/DEALER autonomous trading bots | Working on web agents |
 | `src/lib/publish/` | Cross-platform posting (Farcaster, X, Bluesky) | Working on distribution |
 | `src/providers/` | Audio player, contexts | Working on player |
+| `bot/` | Autonomous agent fleet: ZOE concierge, Cockpit CLI, Hermes PR runner, ZAI (94k lines) | Working on bots or agents |
+| `packages/` | Monorepo packages: agents, config, db, heart-fleet, publish | Working on shared packages |
+| `plugins/` | Monorepo plugins: supabase-sync, farcaster notifications, research | Plugin development |
+| `infra/` | Infrastructure services: bus, hindsight, n8n, portal, vps | Infra and deployment |
+| `evals/` | Agent evaluations and model benchmarks | Evaluating agent performance |
 | `community.config.ts` | All branding, channels, admin FIDs, contract addresses, nav | Forking or configuring |
-| `research/` | The numbered research library - count lives in `research/README.md`, never here | Use grep, not bulk reads |
+| `research/` | The numbered research library (2,340+ docs, Doc 2518) | Use grep, not bulk reads |
 | `scripts/` | SQL migrations, wallet generation, webhook setup | DB or infra work |
 | `~/zao-vault/` | NOT in this repo - Zaal's vault: lane briefs, decisions, people, daily notes | Starting a lane, writing a handoff |
 

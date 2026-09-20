@@ -51,30 +51,31 @@ The pattern: **Monorepo as Lab.**
 
 | Thing | Status |
 |---|---|
-| Gated Farcaster client for The ZAO ([live at zaoos.com](https://zaoos.com)) | In production, also still being iterated |
-| ZAOstock 2026 dashboard + Telegram bot | **Graduating to its own repo + zaostock.com (Wed 2026-04-29)** |
-| Agent stack (ZOE, Hermes, others) | In R&D until one is solid + worth its own brand |
-| Music player components (Sonata-pattern, etc) | In R&D |
+| Gated Farcaster client for The ZAO ([live at zaoos.com](https://zaoos.com)) | In production, actively iterated |
+| Autonomous agent fleet (ZOE concierge, Cockpit CLI, Hermes PR runner, ZAI) | In active production and continuous R&D (code in `bot/`, 94k lines) |
+| Monorepo packages and plugins (agents, db, publish, sync) | In active development (`packages/`, `plugins/`) |
+| Music player and curation components (Sonata-pattern, playlist feeds) | In production and R&D |
 | Live audio: ZAO Spaces (Stream.io + 100ms) + Juke integration ([/spaces](https://zaoos.com/spaces), [/live](https://zaoos.com/live), [/juke-status](https://zaoos.com/juke-status)) | In production - 3 providers from one Go-Live button, public Juke dashboard for partner |
-| Research library (~1,400 active docs across 7 topic areas — [ZAOOS](./research/)) | Always stays here |
+| Research library (2,340+ active docs across 17 topic areas — [research/](./research/)) | Always stays here (Doc 2518) |
 
 ### What&rsquo;s already graduated
 
 - **COC Concertz** — own repo, virtual concert community
+- **ZAOstock 2026** — graduated to own repo [`ZAODEVZ/ZAOstock`](https://github.com/ZAODEVZ/ZAOstock) and zaostock.com (April 2026)
 - **FISHBOWLZ** — was its own thing, paused 2026-04-16 (partnership with Juke). Code stays in ZAOOS as-is.
 
 ### Repo & estate at a glance
 
 Full status census: [research/infrastructure/836](./research/infrastructure/836-zaoos-repo-estate-census/). Reproduce the cloud half with `scripts/estate-audit/audit.sh`.
 
-| Area | Snapshot (2026-06-10) |
+| Area | Snapshot (2026-09-20, Doc 2518) |
 |---|---|
-| Code | 302 API routes / 54 domains, ~360 components, 18 hooks, 41 lib domains |
-| Tests | 16 of 54 API domains have suites (38 untested = top gap) |
-| Agents | 5-surface model (ZOE, Hermes, ZAO Devz, Teams, ZAOstock bot), no zombie code |
-| Half-built | Music NFT mint (Arweave not wired), ambient mixer, Kick/festival stubs, Lens/Hive disabled |
-| Vercel estate | 86 projects — 32 live, **54 dead** (12 old NEXUS iterations + ~5 dupes lead the kill-list) |
-| Supabase estate | 4 projects — 2 active (ZAOOS, ZAO STOCK), 2 inactive/paused |
+| Code | 324 API routes / 62 domains, 296 components, 18 hooks, 58 lib domains, 5 packages, 4 plugins |
+| Bots & Agents | 94k lines across 500 files (`bot/`): ZOE concierge, Cockpit CLI, Hermes coder/critic, ZAI researcher |
+| Tests | API domain suites, bot unit suites (`bot/src/zoe/__tests__`), parity harnesses |
+| Monorepo | Next.js 16 app router (`src/`), Bot fleet (`bot/`), Packages (`packages/`), Plugins (`plugins/`) |
+| Research | 2,340+ active research documents across 17 topic areas (Doc 836, Doc 2518) |
+| Supabase estate | Production PostgreSQL with RLS, pgvector, auth and activity sync |
 
 ---
 
@@ -711,7 +712,7 @@ Detailed execution plans live in `docs/superpowers/plans/`. This is the high-lev
 | **Member Profiles** | Public directory + profiles, ENS resolution, cover images, respect breakdown, badges, completeness indicator | Done |
 | **On-Chain Distribution** | Music NFTs via Arweave atomic assets + BazAR/UCM + 0xSplits. Upload → mint → buy. (see docs 150-155) | Planned |
 | **5** | Hats & Treasury — Hats tree deployment on Optimism, Safe multisig, HSG v2 | Planned (Q3 2026) |
-| **6** | AI Agent — ElizaOS + Claude + pgvector, welcome DMs, music recs | Planned (Q4 2026) |
+| **6** | Autonomous Agent Fleet — ZOE concierge + Hermes coder/critic PR pipeline + Cockpit CLI (94k lines in `bot/`) | Done (production) |
 | **7** | Music Tier 4 — Farcaster embeds, Audius SDK, AI recs, Last.fm scrobbling | Planned (see doc 130) |
 
 ---
@@ -724,7 +725,7 @@ ZAO OS is open source (MIT). Fork it, build on it, make it yours.
 - **[CONTRIBUTING.md](./CONTRIBUTING.md)** — code conventions, PR process, how to contribute
 - **[AGENTS.md](./AGENTS.md)** — AI agent context for Claude Code, Cursor, Copilot, Windsurf
 - [GitHub Issues](https://github.com/bettercallzaal/zaoos/issues) — bugs and feature requests
-- [Research Library](./research/) — 155+ docs of context
+- [Research Library](./research/) — 2,340+ docs of context (Doc 2518)
 - [QA Test Checklist](./docs/QA-TEST-CHECKLIST.md) — testing procedures
 
 ---
@@ -759,13 +760,13 @@ ZAO OS is open source (MIT). Fork it, build on it, make it yours.
 - **COC Concertz** — virtual concert series, community-selected artists (7+ shows)
 - **ZABAL Games** — music/Web3 accelerator (32+ participants, cohort format)
 - **ZAOstock** — annual music festival (Oct 3 2026, Ellsworth ME)
-- **ZAOOS** — open-source research corpus (1,400+ documents, CC-BY)
+- **ZAOOS** — open-source research corpus (2,340+ documents, CC-BY, Doc 2518)
 
 **Governance:** 63+ consecutive weekly on-chain governance sessions via OREC (as of Jul 2026)  
 **Community:** 188 active members | 157 Respect holders | newsletter 500+ subscribers  
 **AI fleet:** ZOE (social automation), ZOL (Farcaster scout), ZAOscribe (transcription), ZAOOS Loop (research), Bonfire (knowledge graph)
 
-**Citation:** ZAO (2024–2026). ZAOOS: ZAO Open Source Research Corpus, 1,400+ documents. Creative Commons CC-BY. https://github.com/bettercallzaal/ZAOOS/
+**Citation:** ZAO (2024–2026). ZAOOS: ZAO Open Source Research Corpus, 2,340+ documents. Creative Commons CC-BY. https://github.com/bettercallzaal/ZAOOS/
 
 ---
 

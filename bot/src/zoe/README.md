@@ -23,7 +23,7 @@ Claude responds. If response ends with a JSON block (task_ops + captures + escal
 
 ## Elder + lineage
 
-ZOE is the elder of the ZAO bot lineage. Child bots (ZAOstockTeamBot, Magnetiq, Attabotty, ZAO Devz, future brand bots) inherit her voice + anti-patterns + format rules verbatim. Children override only domain (what they do) and tools (what they touch).
+ZOE is the elder of the ZAO bot lineage. Child surfaces (ZAO Devz, group personas) inherit her voice + anti-patterns + format rules verbatim. Per Doc 601, brand voices live as runtime persona blocks rather than separate standalone bot containers.
 
 Template for forging a child: `~/.zao/zoe/bootloader-template.md` (seeded on first boot from `BOOTLOADER_DEFAULT` in `memory.ts`).
 

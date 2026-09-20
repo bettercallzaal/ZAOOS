@@ -1,44 +1,72 @@
-# ZAOstock Team Bot (v1)
+# ZAO Autonomous Bot and Agent Fleet
 
-Telegram bot for the ZAOstock crew. Runs on VPS, talks to the `/stock/team` dashboard via Supabase.
+> **The agent layer of the ZAO ecosystem.** 94,000 lines of TypeScript running autonomous concierges, developer copilots, CLI cockpits, and background operational loops.
 
-## What v1 does
+## Subsystems
 
-- `/start` — first-time link: asks for your 4-letter dashboard login code, stores `telegram_id` on `stock_team_members`
-- `/help` — command list
-- `/status` — festival snapshot (sponsors, artists, volunteers, overdue follow-ups, overdue milestones)
-- `/mytodos` — your open todos from `stock_todos`
-- `/mycontributions` — your last 7 days from `stock_activity_log`
-- `/gemba <text>` — quick standup log, saved as activity log entry
-- `/idea <text>` — drop a suggestion into `stock_suggestions`
-- `/note <text>` — append a line to the next upcoming meeting's notes
+| Subsystem | Directory | Purpose | Key Entry Point |
+|---|---|---|---|
+| **ZOE** | `bot/src/zoe/` | Primary concierge orchestrator (@zaoclaw_bot). Handles DMs and group chat, task queue, multi-block memory, proactive digests, media ingestion, and cost-budgeted LLM routing. | `bot/src/zoe/index.ts` |
+| **ZAO Devz** | `bot/src/devz/` | Dual-bot Coder + Critic runner (@zaodevz_bot and @zoe_hermes_bot) in one process, narrating PR and issue fixes across developer channels. | `bot/src/devz/index.ts` |
+| **Cockpit** | `bot/src/cockpit/` | Terminal CLI agent interface and operator cockpit for executing tasks and monitoring live fleet state. | `bot/src/cockpit/index.ts` |
+| **Hermes** | `bot/src/hermes/` | Autonomous fix-PR engine (coder, critic, review pipeline) folded into ZOE. | `bot/src/hermes/index.ts` |
+| **ZAI** | `bot/src/zai/` | Autonomous researcher and reasoning agent loops. | `bot/src/zai/index.ts` |
+| **Fleet Agent** | `bot/src/fleet-agent/` | Multi-agent coordination and cross-surface fleet routing. | `bot/src/fleet-agent/index.ts` |
 
-Every write is logged to `stock_activity_log` with `action='bot_write'` so you can see everything in the dashboard Activity tab.
+---
 
-## What v1 does NOT do (yet)
+## Architectural Principles
 
-- Natural-language free-form ("I called Bangor, they committed $5K" → parse → contact log)
-- Voice notes → Whisper → parse
-- Collaborative builder mode (teammate DMs an idea for a page change → Claude Code opens a PR)
-- Push notifications (daily gemba prompt, morning digest)
+1. **Grounded Reality:** Agents read code and git status before proposing changes or assertions.
+2. **Deterministic Budgets:** Every send and LLM invocation passes through hard daily budget gates (`send-budget.ts`, `call-budget.ts`) to prevent runaway costs or Telegram rate limits.
+3. **Responsive Turn Model:** Telegram turns run off the polling loop via `turn-queue.ts` so slow LLM calls never block inbound messages or drop updates.
+4. **Multi-Block Memory:** Runtime memory is divided into explicit scopes (`persona.md`, `human.md`, per-chat `recent/*.json`, and `tasks.json`).
+5. **Fail Loudly and Safely:** Fatal errors log alarms with specific error classes; operational digests report deferred items honestly without false delivery confirmations.
 
-Those are v1.1 / v1.2. See `research/events/492-zaostock-sixsigma-ops-and-telegram-bot/` for the full spec.
+---
 
-## Deploy (VPS at 31.97.148.88)
+## Operations and Deployment
 
-1. SSH in: `ssh zaal@31.97.148.88`
-2. Clone/sync the `bot/` folder to `~/zaostock-bot/`
-3. `cd ~/zaostock-bot && npm install`
-4. Fill `.env` (copy from `.env.example`, paste TELEGRAM_BOT_TOKEN from @BotFather)
-5. Run `scripts/install-bot-service.sh` (creates a user systemd unit)
-6. `systemctl --user start zaostock-bot`
-7. Verify: `systemctl --user status zaostock-bot` and `journalctl --user -u zaostock-bot -f`
+### VPS Deployment (Ubuntu 24.04 LTS)
 
-## Prerequisites (DB)
+The production fleet runs as systemd user units under the `zaal` user on the primary VPS:
 
-Run `scripts/stock-team-bot-migration.sql` in Supabase SQL Editor once. Adds:
-- `stock_team_members.telegram_id BIGINT UNIQUE`
+- `zoe-bot.service` - runs the ZOE concierge bot (`bot/src/zoe/index.ts`)
+- `zao-devz-stack.service` - runs the ZAO Devz dual-bot stack
 
-## Two testers for week 1
+```bash
+# Check status
+systemctl --user status zoe-bot
+journalctl --user -u zoe-bot -f -n 100
 
-Zaal + Iman. After 48 hrs of no bugs, onboard Candy + DCoop.
+# Restart after updates
+systemctl --user restart zoe-bot
+```
+
+### Local Development
+
+```bash
+cd bot
+pnpm install
+# Set required env vars in bot/.env:
+# ZOE_BOT_TOKEN=...
+# ZAAL_TELEGRAM_ID=...
+pnpm tsx src/zoe/index.ts
+```
+
+### Testing
+
+Bot unit tests live in `bot/src/zoe/__tests__/` and run via Vitest:
+
+```bash
+npx vitest run bot/src/zoe/__tests__
+```
+
+---
+
+## References
+
+- Research Doc 601 - Hermes-as-ZOE-Brain Architecture Decision
+- Research Doc 869 - ZOE Cost Routing and Budget Gates
+- Research Doc 872 - ZOE Turn Queue and Responsiveness Model
+- Research Doc 2518 - ZAOOS Documentation Architecture and Census

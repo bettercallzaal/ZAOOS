@@ -5,7 +5,7 @@ status: research-complete
 last-validated: 2026-10-12
 superseded-by:
 related-docs: "2655, 2649, 2204"
-original-query: "Zaal's answer 'a' to the merge policy question, vault decisions grill-2026-10-09-seat-morning item 182 (2026-10-12): one numbered research doc with a single tier table replacing the conflicting merge texts, plus proposals for rulesets, a self-hosted runner and a stack rule. Proposals only, no settings changed."
+original-query: "Zaal's answer 'a' to the merge policy question, per a ruling by Zaal on 2026-10-12: a single research doc whose one table of tiers replaces the conflicting merge texts, plus proposals for rulesets, a self-hosted runner and a stack rule. Proposals only, no settings changed. (reconstructed)"
 tier: STANDARD
 ---
 
@@ -15,80 +15,80 @@ tier: STANDARD
 
 **This doc changes no setting.** No ruleset, branch protection, workflow, runner, billing or permission was touched to write it. Under "Proposals and remaining steps", items (b) and (c) are for Zaal to accept or refuse; item (a), the runner, is already ruled and that section lists what is left to do. Everything under "Measured" was read on 2026-10-12 with the command named beside it.
 
-**Zaal said this policy is "only for now".** Item 34a, verbatim: "if u think its good to go it is and when things go wrong i will correect adn we need to really keep that in mind this is only for now too". The table is the current state, to be revisited when he says.
+**Zaal said this policy is for now only.** Per his ruling of 2026-10-09 (18:51 EDT): if a lane judges something good to go, it is, he will correct things when they go wrong, and the arrangement is temporary. The table is the current state, to be revisited when he says.
 
 ## Key Decisions
 
 | # | Decision | Basis |
 |---|---|---|
-| 1 | Three tiers. Tier 1 docs and research merge by the docs workflow. Tier 2 reversible code merges through the merge lane on a CLEAN verdict at the exact head plus green CI. Tier 3 waits for Zaal. | Items 28 and 34, quoted below. The tier wording is the seat's draft, from the seat's build brief to this lane on 2026-10-12 (a session message, not a ruling and not in item 182). |
-| 2 | "CI never ran" is not green and is not a failed test. A head in that state does not meet tier 2. It goes to Zaal's hand until CI can run. | Items 26b, 26c and 110 of the same file. The merge tool names the state as of zaal-dotfiles PR 516 (open, not merged). |
-| 3 | Seven older texts are superseded, narrowed or left standing, each named below with path and date. None is edited by this PR. | Section "Older texts". |
+| 1 | Three tiers. Tier 1 docs and research merge by the docs workflow. Tier 2 reversible code merges through the merge lane on a CLEAN verdict at the exact head plus green CI. Tier 3 waits for Zaal. | Zaal's rulings of 2026-10-09 (16:43 EDT, and its narrowing later that day), summarised below. The tier wording is the seat's draft, from the seat's build brief to this lane on 2026-10-12 (a session message, not a ruling). |
+| 2 | "CI never ran" is not green and is not a failed test. A head in that state does not meet tier 2. It goes to Zaal's hand until CI can run. | Seat records of 2026-10-09 and 2026-10-10, and Zaal's hand-merges of 2026-10-10. The merge tool names the state as of zaal-dotfiles PR 516 (open, not merged). |
+| 3 | Seven older texts are superseded, narrowed or left standing, each described below with its date. None is edited by this PR. | Section "Older texts". |
 | 4 | Five points could not be reconciled from his words and are OPEN. Until he answers, each takes the stricter reading, which is the one that waits for him. | Section "OPEN for Zaal". |
-| 5 | Rulesets and the stack rule are PROPOSALS. The self-hosted runner is NOT a proposal: it is ruled, host included (item 179 point 8), and this doc only lists what remains to do. | Item 182: "Rulesets, runner and stack rule go in as proposals for him." Item 182 was written a day after item 179 point 8 and does not withdraw it. |
+| 5 | Rulesets and the stack rule are PROPOSALS. The self-hosted runner is NOT a proposal: it is ruled, host included (per a ruling by Zaal recorded 2026-10-11), and this doc only lists what remains to do. | Per Zaal's ruling of 2026-10-12, rulesets, the runner and the stack rule go in as proposals for him; that ruling came a day after the host ruling and does not withdraw it. |
 
-## The rulings, quoted
+## The rulings, summarised
 
-Source for all of these: `zao-vault` file `decisions/grill-2026-10-09-seat-morning.md`, read on origin/main on 2026-10-12.
+These are Zaal's rulings as recorded in a private decision log, read on 2026-10-12. They are summarised here, not quoted, because this repository is public.
 
-**Item 28** (2026-10-09 16:43 EDT), his words as recorded there, verbatim: "ask me what cant be merges by claude code or an agent of some kind i dont understnad why me the human who understands simple concpests of code and orcestartion are expected to be in the loop for reviewing code i need to know how many reivews were ran that it is reversable and if it is rock it out, most things are but like data base changes or things that will affect production sites with more than 5 users are things i wanna reveiw the impact not hte code does that make sense".
+**Per a ruling by Zaal on 2026-10-09 (16:43 EDT):** reviewing code should not need him. Before a merge he wants two facts, how many reviews ran and whether the change can be undone, and if both are good the change goes ahead. The exceptions he keeps are database changes and changes to live sites used by over five people, where he looks at the effect on users rather than the code.
 
-The file's own reading of it: "Ruling: agents merge anything reviewed and reversible. Zaal reviews IMPACT (not code) only for database/schema changes and changes to production sites with more than 5 users. Every PR surfaced to him states the review count, reversibility, and for those two classes the user impact."
+How that ruling was applied: a reviewed, reversible change merges without him. He looks only at the effect on users, never the code, for two kinds of change: databases and schemas, and production sites with over five users. Any PR that does reach him says how many reviews ran, whether it can be reverted, and, for those two kinds, what users would see.
 
-**Item 34**, as recorded: "Item 145 follow-up, \"None of those\": A. Ruling: no site needs his impact review now; the only impact gate is database and schema changes. Everything else merges on review (item 28 narrowed)."
+**Per a ruling by Zaal later on 2026-10-09:** the production-site gate is dropped, so databases and schemas are now the single kind of change whose user impact he reviews. All other changes merge once reviewed.
 
-**Item 34a** (2026-10-09 18:51 EDT), his words, verbatim: "A (rec) No site needs you to review its impact. Agents merge everything after review, and you only see what changed. if u think its good to go it is and when things go wrong i will correect adn we need to really keep that in mind this is only for now too".
+**Per a ruling by Zaal on 2026-10-09 (18:51 EDT):** no site needs him to review its impact; agents merge everything after review and he only sees what changed; and the arrangement is for now only.
 
-**Item 182** (2026-10-12 12:54 EDT), as recorded: "Asked what to open first; Zaal answered \"a\": one numbered research doc with a single tier table, plus a zao-merge PR that names \"CI never ran\" (billing, zero steps) apart from a real red, still refusing. Rulesets, runner and stack rule go in as proposals for him."
+**Per a ruling by Zaal on 2026-10-12:** write one research doc holding a single table of tiers, and a PR to the merge tool so it tells a check that never started (the billing block, zero steps) apart from a genuine failure while still refusing both. Rulesets, the runner and a rule for stacked PRs are to come to him as proposals.
 
 What those words do NOT say, stated so the table is not read as his. Each of these is in the table as a PROPOSAL or as someone else's wording:
-- Item 28 says "reviewed" and "reversable". It does not say "green CI". The CI requirement in tier 2 is the seat's wording. The nearest recorded support is item 5, where the seat's own record of the standing ruling reads "(seat evaluator CLEAN or its own verified review, CI green, head pinned)". Those are the seat's words about his "reviewed and verified", not his. See OPEN 4.
-- Item 28 names two gates (database and schema; production sites with more than 5 users) and item 34 narrows them to one, database and schema. Money, public copy and dotfiles settings are in tier 3 on other, older rulings, each cited in the table.
+- The 2026-10-09 rulings say "reviewed" and "reversible". They do not say "green CI". The CI requirement in tier 2 is the seat's wording. The nearest recorded support is the seat's own note of the standing ruling on the morning of 2026-10-09, which lists a CLEAN evaluator verdict or verified review, green CI and a pinned head. Those are the seat's words about his "reviewed and verified", not his. See OPEN 4.
+- The 16:43 ruling names two gates (database and schema; production sites with more than 5 users) and the later one narrows them to one, database and schema. Money, public copy and dotfiles settings are in tier 3 on other, older rulings, each cited in the table.
 - The definition of "reversible" in tier 2 is mine. He used the word and did not define it.
-- "Not the author, not the seat by hand" in tier 2 is mine, drawn from the 2026-09-27 decision file's rule that the reviewer is not the author or proposer and that the merge goes through the tool.
+- "Not the author, not the seat by hand" in tier 2 is mine, drawn from Zaal's ruling of 2026-09-27 that the reviewer is not the author or proposer and that the merge goes through the tool.
 - "A CLEAN verdict is still required first" in tier 3 is mine. His words for that tier are about what he reviews, not about what comes before it.
-- "Docs in a repo without that workflow go through the merge lane on a CLEAN verdict" in tier 1 is mine, built on item 44, which is the seat's overnight stance and not a ruling of his.
+- "Docs in a repo without that workflow go through the merge lane on a CLEAN verdict" in tier 1 is mine, built on the seat's overnight stance of 2026-10-09, which is not a ruling of his.
 - "Local test output in the PR body, labelled as local" in the last row is mine.
 
 ## The tier table
 
 | Tier | What is in it | Who merges | What must be true first | Basis |
 |---|---|---|---|---|
-| 1. Docs and research | A PR made only of `research/**` and `docs/**` in ZAOOS. | On ZAOOS the `docs-automerge.yml` workflow arms squash auto-merge and no lane merges it. Docs in a repo without that workflow go through the merge lane on a CLEAN verdict. | The repo's required checks pass (measured: Lint & Typecheck, Test, Bot Tests). The doc-number collision guard passes. No added line concludes about a licence or reuse permission. No `hold` label. | The workflow's own header (first written 2026-07-03, commit 856c3425e). Item 44: the seat "pins docs/research/vault/memory PRs to the merge lane for merge". |
-| 2. Reversible code | Everything that is not tier 1 and not tier 3. Reversible means a `git revert` of the merge commit restores the earlier behaviour, with nothing sent, spent, published or migrated in between. | The merge lane, with `zao-merge OWNER/REPO N --head <sha>`. Not the author, not the seat by hand. | A CLEAN verdict at that exact head from a reviewer who is neither the author nor the proposer. Green CI on that head: finished, not pending, not skipped, not "never ran". Every other gate in the merge tool. The PR states how many reviews ran and that it is reversible. | Items 28, 34, 34a. Item 5, verbatim: "a it merges i dont need to be in the loop for merges if the dotfiles believe its correct and its been reviewed and verified". |
-| 3. Waits for Zaal | (a) Database and schema changes. He reviews the impact, not the code. | Zaal | The PR states the review count, reversibility and the user impact. A CLEAN verdict is still required first. | Item 34: "the only impact gate is database and schema changes". |
-| 3. Waits for Zaal | (b) Money: spend, anything on-chain, keys. | Zaal | Same as above. | Not in items 28 or 34. Rests on `zao-vault` `decisions/zj-merges-on-review-approval-non-zaostock.md` (2026-09-27): "Outbound, money, public posts, on-chain and identity stay Zaal's tap", and on the one-way-door rule in the global CLAUDE.md (2026-09-28). |
-| 3. Waits for Zaal | (c) Public copy: words on a public page, brand copy, posts. | Zaal | Same as above. | OPEN 1. Item 9 (2026-10-09 11:30 EDT) kept "public page or brand copy still to him" for twelve ZAOstock PRs. Item 34a, seven hours later, says "No site needs you to review its impact". Held in tier 3 until he says which stands. |
-| 3. Waits for Zaal | (d) Dotfiles settings, hooks and permissions. | Zaal | He applies or commits them himself. | Item 14: "He adds them himself via /permissions (agents never self-grant). Committing .claude/settings.json stays his." |
-| Not a tier | A head where CI never ran (the runner was never started), or a repo with no CI at all. | Zaal, by hand, after a CLEAN verdict. | Local test output in the PR body, labelled as local. | Item 26c: merges on the three private repos "are HELD until Zaal fixes billing or the self-hosted runner is up". Item 110: he hand-merged nine such PRs from his phone. See OPEN 4. |
+| 1. Docs and research | A PR made only of `research/**` and `docs/**` in ZAOOS. | On ZAOOS the `docs-automerge.yml` workflow arms squash auto-merge and no lane merges it. Docs in a repo without that workflow go through the merge lane on a CLEAN verdict. | The repo's required checks pass (measured: Lint & Typecheck, Test, Bot Tests). The doc-number collision guard passes. No added line concludes about a licence or reuse permission. No `hold` label. | The workflow's own header (first written 2026-07-03, commit 856c3425e). The seat's overnight stance of 2026-10-09: docs and research PRs are pinned to the merge lane. |
+| 2. Reversible code | Everything that is not tier 1 and not tier 3. Reversible means a `git revert` of the merge commit restores the earlier behaviour, with nothing sent, spent, published or migrated in between. | The merge lane, with `zao-merge OWNER/REPO N --head <sha>`. Not the author, not the seat by hand. | A CLEAN verdict at that exact head from a reviewer who is neither the author nor the proposer. Green CI on that head: finished, not pending, not skipped, not "never ran". Every other gate in the merge tool. The PR states how many reviews ran and that it is reversible. | Zaal's rulings of 2026-10-09 above. Per his ruling that morning (09:40 EDT): a change merges without him once it has been reviewed and verified. |
+| 3. Waits for Zaal | (a) Database and schema changes. He reviews the impact, not the code. | Zaal | The PR states the review count, reversibility and the user impact. A CLEAN verdict is still required first. | Per Zaal's later ruling of 2026-10-09: databases and schemas are the one remaining kind of change whose impact he reviews. |
+| 3. Waits for Zaal | (b) Money: spend, anything on-chain, keys. | Zaal | Same as above. | Not in the 2026-10-09 rulings. Rests on Zaal's ruling of 2026-09-27 that outbound, money, public posts, on-chain and identity stay his tap, and on the one-way-door rule in the global agent instructions (2026-09-28). |
+| 3. Waits for Zaal | (c) Public copy: words on a public page, brand copy, posts. | Zaal | Same as above. | OPEN 1. Per his ruling of 2026-10-09 (11:30 EDT), public page and brand copy stayed with him for twelve ZAOstock PRs. His 18:51 ruling the same day says no site needs his impact review. Held in tier 3 until he says which stands. |
+| 3. Waits for Zaal | (d) Dotfiles settings, hooks and permissions. | Zaal | He applies or commits them himself. | Per Zaal's ruling of 2026-10-09 (12:18 EDT): he adds permission rules himself, agents never self-grant, and committing `.claude/settings.json` stays his. |
+| Not a tier | A head where CI never ran (the runner was never started), or a repo with no CI at all. | Zaal, by hand, after a CLEAN verdict. | Local test output in the PR body, labelled as local. | Per the seat's record of 2026-10-10, merges on the three private repos are held until billing is fixed or the self-hosted runner is up. On 2026-10-10 Zaal hand-merged nine such PRs from his phone. See OPEN 4. |
 
-Overnight is a separate constraint on tier 2, not a tier: item 44 has the seat hold code pins until morning and send only docs to the merge lane overnight. See OPEN 5.
+Overnight is a separate constraint on tier 2, not a tier: the seat's overnight stance of 2026-10-09 holds code pins until morning and sends only docs to the merge lane overnight. See OPEN 5.
 
 ## Older texts
 
-Every path was read on origin/main of its repo on 2026-10-12. Dates are the date written in the text, or the commit date where the text carries none. Nothing here is edited by this PR.
+Public texts were read on origin/main of their repo on 2026-10-12, and private texts are described, not quoted. Dates are the date written in the text, or the commit date where the text carries none. Nothing here is edited by this PR.
 
 | Text | Date | What it says | Status under this table |
 |---|---|---|---|
-| zaal-dotfiles `claude/memory/zaoos/feedback_workflow_contract_v2.md`, point 4 | 2026-07-15 | "AI auto-merges docs/research PRs; Zaal reviews CODE only ... Anything touching code waits for Zaal." | SUPERSEDED by item 28 for code. Its docs half is tier 1. The same file's later paragraph (2026-07-16, "Merge any verified-green PR, all repos") already contradicted point 4. |
-| ZAOOS `.github/workflows/docs-automerge.yml`, header comment | 2026-07-03 (commit 856c3425e) | "All other PRs (runtime code, config, CI changes) wait for Zaal." | SUPERSEDED in meaning by item 28: they wait for a verdict and the merge lane, and only tier 3 waits for him. The workflow's behaviour is unchanged and correct. The comment is stale. Changing it is a CI file edit, so it is a proposal, not part of this PR. |
-| zao-vault `decisions/zj-merges-on-review-approval-non-zaostock.md` | 2026-09-27, amended 2026-09-28 | zj may merge on a zaoos-review APPROVED "without a separate look from Zaal", non-ZAOstock only. ZAOstock "keeps the deep review: a reviewer subagent plus preview screenshots". | NARROWED. Since item 34a (2026-10-09) the fast path is every repo. Its unchanged parts still stand and are in tier 2: pinned head, reviewer is not author or proposer, merge through the tool. The ZAOstock deep review is OPEN 2. Its money line is the basis of tier 3 (b). |
-| zaal-dotfiles `claude/memory/zaoos/feedback_own_the_pr_merge_bar.md` | 2026-07-21 | The assistant owns the technical bar. Hard-gated: "outbound (posts/DMs), spend, on-chain, secrets/keys, prod DB migrations, settings changes". | STANDS. Consistent with tiers 2 and 3. |
-| zaal-dotfiles `claude/memory/zaoos/feedback_merge_policy_item28.md` | 2026-10-09 | A restatement of items 28, 34 and 34a. | STANDS. This table is the longer form of it. |
-| ZAOOS `.claude/rules/agent-loops.md` rule 35 | undated in the text | "Overnight/unsupervised loops are PR-only ... NOT merges". | CONFLICTS with item 44, which sends docs to the merge lane overnight. OPEN 5. |
-| Seat memory `feedback_deep_review_zaostock_merges` (this Mac's auto-memory, not in a repo) | 2026-09-27 | Every ZAOstock PR, and any PR Zaal did not write, gets an independent reviewer plus screenshots of the preview. | OPEN 2. |
+| A private standing note on the workflow contract, point 4 | 2026-07-15 | Docs and research PRs auto-merge; code waits for Zaal. | SUPERSEDED for code by the 2026-10-09 rulings. Its docs half is tier 1. A later paragraph of the same note (2026-07-16) already allowed merging any verified-green PR in any repo, which contradicted point 4. |
+| ZAOOS `.github/workflows/docs-automerge.yml`, header comment | 2026-07-03 (commit 856c3425e) | "All other PRs (runtime code, config, CI changes) wait for Zaal." | SUPERSEDED in meaning by the 2026-10-09 rulings: they wait for a verdict and the merge lane, and only tier 3 waits for him. The workflow's behaviour is unchanged and correct. The comment is stale. Changing it is a CI file edit, so it is a proposal, not part of this PR. |
+| Zaal's ruling on merging on review approval, outside ZAOstock | 2026-09-27, amended 2026-09-28 | A lane may merge on an approved review without a separate look from Zaal, outside ZAOstock only. ZAOstock keeps the deep review: a reviewer subagent plus preview screenshots. | NARROWED. Since his 18:51 ruling of 2026-10-09 the fast path covers every repo. Its unchanged parts still stand and are in tier 2: pinned head, reviewer is not author or proposer, merge through the tool. The ZAOstock deep review is OPEN 2. Its money line is the basis of tier 3 (b). |
+| A private standing note on who owns the merge bar | 2026-07-21 | The assistant owns the technical bar. Hard-gated: outbound posts and messages, spend, on-chain, secrets and keys, production database migrations, settings changes. | STANDS. Consistent with tiers 2 and 3. |
+| A private standing note restating the 2026-10-09 rulings | 2026-10-09 | A restatement of the three rulings of that day. | STANDS. This table is the longer form of it. |
+| ZAOOS `.claude/rules/agent-loops.md` rule 35 | undated in the text | "Overnight/unsupervised loops are PR-only ... NOT merges". | CONFLICTS with the seat's overnight stance of 2026-10-09, which sends docs to the merge lane overnight. OPEN 5. |
+| A standing note of the seat's on ZAOstock reviews (machine-local, not in a repo) | 2026-09-27 | Every ZAOstock PR, and any PR Zaal did not write, gets an independent reviewer plus screenshots of the preview. | OPEN 2. |
 
-Not found, and where I looked: I searched the three files named in the brief, `zao-vault` AGENTS.md, ZAOOS CLAUDE.md and `.claude/rules/`, and the dotfiles memory directory by the word "merge". I did not search the server, Telegram history, or the other dotfiles memory files that mention merging beyond the three read in full above (the search listed more than 50; I did not count them exactly). A sixth conflicting text may exist there.
+Not found, and where I looked: I searched the three texts named in the brief, the shared agent operating rules, ZAOOS CLAUDE.md and `.claude/rules/`, and the private memory notes by the word "merge". I did not search the server, Telegram history, or the other memory notes that mention merging beyond the three read in full above (the search listed more than 50; I did not count them exactly). A sixth conflicting text may exist there.
 
 ## OPEN for Zaal
 
 Each takes the stricter reading until he answers. One line each, recommendation first.
 
-1. **Public copy.** Recommend: it stays his. Item 9 said so at 11:30; item 34a at 18:51 says no site needs his impact review. I cannot tell whether "impact review" was meant to cover the words on a public page.
-2. **ZAOstock deep review.** Recommend: keep the screenshots for anything that renders, drop the "his look" part. His 27 Sep words: "make sure on zaostock or any non zaal merge is very well reviewed". The festival that ruling was written for was 3 Oct. Item 34a postdates it and names no exception. The merge tool still prints "a ZAOstock merge still needs the reviewer's screenshots".
+1. **Public copy.** Recommend: it stays his. His 11:30 ruling on 2026-10-09 said so; his 18:51 ruling that day says no site needs his impact review. I cannot tell whether "impact review" was meant to cover the words on a public page.
+2. **ZAOstock deep review.** Recommend: keep the screenshots for anything that renders, drop the "his look" part. Per his ruling of 2026-09-27, ZAOstock and any merge he did not write must get a thorough review. The festival that ruling was written for was 3 Oct. His 2026-10-09 rulings postdate it and name no exception. The merge tool still prints "a ZAOstock merge still needs the reviewer's screenshots".
 3. **Tests and new scripts in tier 1.** Recommend: leave as is. The workflow also auto-merges PRs made only of test files or newly added `scripts/**` tools. The draft tier says "docs and research" only. Nothing in his words covers this either way.
-4. **Is green CI required, and what about repos that have none?** Recommend: yes, required, and no-CI repos stay his hand. Item 28 does not mention CI. With it required, every code PR on zaal-dotfiles, zao-vault and wavewarz-protocol is his hand as of 2026-10-12, because CI there cannot run (measured below). Item 110 was nine hand merges in one sitting on that pattern, which is the kind of queue item 28 was meant to end. I did not count how many such PRs open per day. The runner proposal is the way out.
-5. **Overnight.** Recommend: item 44 as written (docs yes, code held till morning). Rule 35 says no merges at all overnight.
+4. **Is green CI required, and what about repos that have none?** Recommend: yes, required, and no-CI repos stay his hand. The 2026-10-09 rulings do not mention CI. With it required, every code PR on zaal-dotfiles, zao-vault and wavewarz-protocol is his hand as of 2026-10-12, because CI there cannot run (measured below). His nine hand merges on 2026-10-10 in one sitting were that pattern, which is the kind of queue the rulings were meant to end. I did not count how many such PRs open per day. The runner proposal is the way out.
+5. **Overnight.** Recommend: the seat's overnight stance as written (docs yes, code held till morning). Rule 35 says no merges at all overnight.
 
 Not asked, but he should know: tier 1 merges with no verdict. On 2026-10-10 (11:26:15Z, the UTC date) the docs workflow merged ZAOOS #3873 before the evaluator ran (doc 2655, incident 6), and doc 2661 records that its first version "merged before it was graded". The `hold` label (ZAOOS #3916, 2026-10-11) is the tool for a doc that should wait. This PR carries it.
 
@@ -119,13 +119,13 @@ None of these is done. Each needs his hand in GitHub settings or on the machine.
 
 ### (a) Self-hosted runner for the three private repos: ruled, not yet done
 
-**This is already ruled, including where it runs. What is left is doing it.** Four items of the same decisions file, in order:
-- Item 46 (2026-10-10): "a plus b works", A being a self-hosted runner.
-- Item 69 (2026-10-10): "I Dont wanna spend money on actions", then "a". The Actions budget stays at zero and the self-hosted runner is the path for every private repo.
-- Item 70 (2026-10-10): he asked about a different machine as the runner host; the seat owns the steps, with a recipe in the vault.
-- Item 179, point 8 (recorded 2026-10-11): names the host and says "Nothing is registered; registration needs a token from repo settings and is his tap. This answers the open runner question from items 69 and 70". **This is the current ruling.** Its standing, as the file itself states: it was relayed to the seat by another lane, not typed in the seat's pane.
+**This is already ruled, including where it runs. What is left is doing it.** Four rulings, in order:
+- Per a ruling by Zaal on 2026-10-10: a self-hosted runner, plus fewer runs.
+- Per a ruling by Zaal on 2026-10-10: no spend on Actions. The Actions budget stays at zero and every private repo is to use a self-hosted runner instead.
+- Per a ruling by Zaal on 2026-10-10: he asked about a different machine as the runner host; the seat owns the steps.
+- Per a ruling by Zaal recorded 2026-10-11: it names the host, notes that nothing is registered yet and that registration needs a token from repo settings, which is his tap, and it answers the open runner question. **This is the current ruling.** Its standing: it was relayed to the seat by another lane, not typed in the seat's pane.
 
-The first version of this doc cited only items 46 and 69 and treated the host as an open choice. That was wrong: my search for later rulings used the words merge, tier and auto-merge, not runner. Which host item 179 names is not repeated here, because this repo is public; it is in the decisions file and in the private vault note named below.
+The first version of this doc cited only the first two rulings and treated the host as an open choice. That was wrong: my search for later rulings used the words merge, tier and auto-merge, not runner. Which host was named is not repeated here, because this repo is public.
 
 So the rest of this section is not a case for the runner. It is what the GitHub docs say about the step that remains. What follows is what the GitHub docs say about doing it, read from the docs source at github/docs main (commit dbd054791b6d, fetched raw 2026-10-12T17:03Z), not from a summary.
 
@@ -142,7 +142,7 @@ So the rest of this section is not a case for the runner. It is what the GitHub 
 
 **What that means here.** Collaborator counts (measured, `gh api repos/.../collaborators`, 2026-10-12): zaal-dotfiles 2, zao-vault 1, wavewarz-protocol 2, the owner included in each. All three have 0 forks. So the outside-contributor risk is two accounts. The larger exposure is our own: every lane pushes as the same GitHub user, all three workflows run on `pull_request`, and on a pull request from a branch in the same repo the run uses that branch's version of the workflow file (GitHub's behaviour as I understand it; not one of the lines quoted above). So any agent branch runs its code on the runner machine before any review. That makes the docs' question the one to answer for the ruled host before a runner is registered on it: "What sensitive information resides on the machine configured as a self-hosted runner?"
 
-Runner host: ruled in item 179 point 8, and not named in this public repo. The host-specific detail, and what the docs' question means for that particular machine, is in the private vault note `notes/runner-host-detail-2026-10-12.md` (zao-vault PR 141, open and not merged as of 2026-10-12).
+Runner host: ruled on 2026-10-11, and not named in this public repo. The host-specific detail is kept out of this repository.
 
 **What remains under that ruling, in this order.** None of it reopens the choice of host; the first step is about how the runner is set up on it:
 1. A dedicated OS user with no sudo, whose home is the only thing it can write, and which cannot read any other service's env files or any SSH key on that machine. Verify by trying to read them as that user before registering anything.
@@ -165,9 +165,9 @@ Fork PRs are the catch. Doc 2655 records fork PRs #378 and #432 sitting in actio
 ### (c) The stack rule
 
 Three texts disagree on what to do with a PR stacked on another:
-- `zao-vault` AGENTS.md rule 7: "Retarget a stacked PR's base to main before merging the one underneath it."
+- The shared agent operating rules (private): retarget a stacked PR's base to main before merging the one underneath it.
 - ZAOOS doc 2655 (2026-10-10): after the base is squashed, "re-create each dependent PR as a fresh branch off main and close the old one as superseded".
-- Seat memory `feedback_prs_must_be_merge_ready` (2026-10-10): "no stacks; wait for the base to merge, then rebase".
+- A standing note of the seat's (2026-10-10, machine-local): no stacks; wait for the base to merge, then rebase.
 
 Proposal, the seat's draft from its build brief to this lane on 2026-10-12, which I think is right: **the lower PR merges first. The upper PR is then retargeted to main, and a verdict on it only counts once CI has run on its head against main.** Reasons: a verdict given while the upper PR targeted the lower branch graded a different diff; and after a squash of the base the upper PR's diff against main changes, so both the verdict and the CI result from before are about something else. This keeps rule 7's "base must be main" and changes its ordering (rule 7 retargets before merging the lower one). The cost is known and rule 7 says so itself: when the lower PR lands as a squash, the upper one usually conflicts against main (ZAOOS #3864 did). Where it does, doc 2655's re-create is the fallback, and the fresh PR needs its own verdict. Authors avoid the whole thing by not stacking, which is the memory's rule and stays the default.
 
@@ -179,9 +179,9 @@ Proposal, the seat's draft from its build brief to this lane on 2026-10-12, whic
 
 ## Sources
 
-- zao-vault `decisions/grill-2026-10-09-seat-morning.md`, items 5, 9, 14, 26b, 26c, 28, 34, 34a, 44, 46, 69, 70, 110, 179 point 8, 182 (private repo; read on origin/main 2026-10-12).
-- zao-vault `decisions/zj-merges-on-review-approval-non-zaostock.md` and `AGENTS.md` rule 7 (same).
+- Zaal's rulings of 2026-09-27, 2026-10-09 (09:40, 11:30, 12:18, 16:43 and 18:51 EDT), 2026-10-10 (four) and 2026-10-12, and one recorded 2026-10-11, all from a private decision log read on 2026-10-12. Summarised above, not quoted, because this repository is public.
+- The shared agent operating rules and the private standing notes named above (described, not quoted).
 - ZAOOS `.github/workflows/docs-automerge.yml`, `.claude/rules/agent-loops.md` rules 35 and 38, research docs 2655 and 2661 (origin/main at 1d028fd13).
-- zaal-dotfiles `claude/memory/zaoos/` files named above (origin/main at 9120986), and PR 516.
+- zaal-dotfiles PR 516.
 - GitHub docs source, https://github.com/github/docs at commit dbd054791b6d: [secure-use.md](https://github.com/github/docs/blob/main/content/actions/reference/security/secure-use.md), [self-hosted-runners.md](https://github.com/github/docs/blob/main/content/actions/concepts/runners/self-hosted-runners.md), [add-runners.md](https://github.com/github/docs/blob/main/content/actions/how-tos/manage-runners/self-hosted-runners/add-runners.md), [github-actions.md billing](https://github.com/github/docs/blob/main/content/billing/concepts/product-billing/github-actions.md). Fetch status: FULL for all four (HTTP 200, raw). Quotes have the docs' template variables written out as the product names they render to.
 - GitHub REST API via `gh api`, 2026-10-12: repos, rulesets, branch protection, collaborators, actions/runners, actions/runs, check-runs.

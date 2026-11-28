@@ -15,8 +15,9 @@ import type { WatcherAlert } from './watcher';
 
 const exec = promisify(execCb);
 
+// farscout is NOT listed: retired and stopped by Zaal on 2026-11-07 (doc 882); it must never be self-healed.
 export const FLEET_UNITS = (
-  process.env.ZOE_FLEET_UNITS || 'zoe-bot,zao-devz-stack,cowork-agent,farscout,zaostock-bot'
+  process.env.ZOE_FLEET_UNITS || 'zoe-bot,zao-devz-stack,cowork-agent,zaostock-bot'
 )
   .split(',')
   .map((s) => s.trim())

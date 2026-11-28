@@ -248,7 +248,9 @@ export async function persistDailyDigest(): Promise<DigestResult> {
               body: ep.body,
               name: ep.name,
               sourceTag: 'zoe:afferent-digest',
-            }).catch(() => {});
+            }).catch((err: unknown) => {
+              console.warn(`[zoe/bonfire] afferent-digest enqueue failed: ${(err instanceof Error ? err.message : String(err))}`);
+            });
           }
         }
       } catch (err) {

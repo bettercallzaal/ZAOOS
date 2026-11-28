@@ -150,7 +150,7 @@ interface AgentMailFetchResult {
  * Returns a one-line status like "ZOL: last cast 2h ago" or "ZOL: no recent cast (check it)".
  * Best-effort; returns null if Bonfire is unconfigured or query fails gracefully.
  */
-async function checkZOLStatus(): Promise<string | null> {
+export async function checkZOLStatus(): Promise<string | null> {
   try {
     const ageDays = await graphTopicAgeDays('zol-cast', Date.now());
     if (ageDays === null) {
@@ -169,8 +169,10 @@ async function checkZOLStatus(): Promise<string | null> {
     }
     // More than 1 day stale - flag it
     return `ZOL: no cast in ${ageDays} days (check it)`;
-  } catch {
-    // Silent failure - Bonfire query errors don't break the brief
+  } catch (err: unknown) {
+    // Bonfire query errors don't break the brief, but they are logged: a silent
+    // catch here hid a ~3 week Bonfire outage (ORD-962).
+    console.warn(`[zoe/bonfire] brief ZOL recall failed: ${(err instanceof Error ? err.message : String(err))}`);
     return null;
   }
 }

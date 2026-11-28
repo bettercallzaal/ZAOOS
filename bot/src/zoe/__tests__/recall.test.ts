@@ -25,7 +25,7 @@ const ORIGINAL_ENV = { ...process.env };
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  process.env = { ...ORIGINAL_ENV, BONFIRE_API_KEY: 'test-key', BONFIRE_ID: 'test-bonfire', ZOE_BONFIRE_ENABLED: '1' };
+  process.env = { ...ORIGINAL_ENV, BONFIRE_API_KEY: 'test-key', BONFIRE_ID: 'test-bonfire', ZOE_BONFIRE_DISABLED: '0' };
   vi.resetModules();
 });
 
@@ -111,7 +111,7 @@ describe('recall() - a DM turn does not wait 10 s on a hung delve (2026-10-17)',
 // no call may reach the network and none may read as a success.
 describe('Bonfire service down - every call fails loud, none is sent', () => {
   beforeEach(() => {
-    delete process.env.ZOE_BONFIRE_ENABLED;
+    delete process.env.ZOE_BONFIRE_DISABLED;
   });
 
   it('remember() sends nothing and returns ok:false with the unavailable error, logged at error level', async () => {
@@ -127,7 +127,7 @@ describe('Bonfire service down - every call fails loud, none is sent', () => {
     expect(r).toEqual({ ok: false, error: BONFIRE_UNAVAILABLE });
     // no `skipped`: the retry queues treat skipped as terminal and would drop the write
     expect(r.skipped).toBeUndefined();
-    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('Bonfire unavailable'));
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('Bonfire disabled'));
   });
 
   it('recall() sends nothing and returns kind unavailable, never sdk_response', async () => {
@@ -138,7 +138,7 @@ describe('Bonfire service down - every call fails loud, none is sent', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(r.kind).toBe('unavailable');
     expect(r.error).toBe(BONFIRE_UNAVAILABLE);
-    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('Bonfire unavailable'));
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('Bonfire disabled'));
   });
 
   it('graphTopicAgeDays() sends nothing, returns null, and logs', async () => {
@@ -147,7 +147,7 @@ describe('Bonfire service down - every call fails loud, none is sent', () => {
     const { graphTopicAgeDays } = await import('../recall');
     expect(await graphTopicAgeDays('zol-cast')).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('Bonfire unavailable'));
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('Bonfire disabled'));
   });
 
   it('a burst of failures is one error line per minute, carrying the folded count', async () => {
@@ -160,5 +160,44 @@ describe('Bonfire service down - every call fails loud, none is sent', () => {
     logBonfireUnavailable('remember', 61_000);
     expect(errSpy).toHaveBeenCalledTimes(2);
     expect(errSpy.mock.calls[1][0]).toContain('(2 more since the last line)');
+  });
+});
+
+// ORD-967 item 3, 2026-11-28: the switch is named for the off state, and an
+// unset variable must mean disabled. Only exactly '0' or 'false' turns it on.
+describe('ZOE_BONFIRE_DISABLED - unset means disabled', () => {
+  it('unset: disabled', async () => {
+    delete process.env.ZOE_BONFIRE_DISABLED;
+    const { bonfireServiceEnabled } = await import('../recall');
+    expect(bonfireServiceEnabled()).toBe(false);
+  });
+
+  it.each(['1', 'true', '', 'yes', 'FALSE', ' 0', 'off'])('explicit disable or anything else (%j): disabled', async (v) => {
+    process.env.ZOE_BONFIRE_DISABLED = v;
+    const { bonfireServiceEnabled } = await import('../recall');
+    expect(bonfireServiceEnabled()).toBe(false);
+  });
+
+  it.each(['0', 'false'])('explicit enable (%j): enabled', async (v) => {
+    process.env.ZOE_BONFIRE_DISABLED = v;
+    const { bonfireServiceEnabled } = await import('../recall');
+    expect(bonfireServiceEnabled()).toBe(true);
+  });
+
+  it('explicit enable lets remember() reach the network', async () => {
+    process.env.ZOE_BONFIRE_DISABLED = '0';
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ success: true }), { status: 200 }),
+    );
+    const { remember } = await import('../recall');
+    await remember({ body: 'ZOE captured a note', name: 'zoe-capture:2', sourceTag: 'zoe:capture' });
+    expect(fetchSpy).toHaveBeenCalled();
+  });
+
+  it('the disabled log line says Bonfire disabled', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { logBonfireUnavailable } = await import('../recall');
+    logBonfireUnavailable('recall', 0);
+    expect(errSpy.mock.calls[0][0]).toContain('Bonfire disabled');
   });
 });

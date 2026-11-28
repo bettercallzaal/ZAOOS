@@ -21,11 +21,13 @@
  *   BONFIRE_API_KEY  required for any API path; absent => manual relay only
  *   BONFIRE_ID       the ZABAL bonfire id
  *   BONFIRE_API_URL  default https://tnt-v2.api.bonfires.ai
- *   ZOE_BONFIRE_ENABLED  "1" turns the HTTP calls back on (see below)
+ *   ZOE_BONFIRE_DISABLED Bonfire is OFF unless this is exactly "0" or "false"
+ *                        (unset, "1", "true" or anything else = disabled)
  *
  * SERVICE DOWN (2026-11-28, ORD-950 item 2): Bonfires (bonfires.ai,
  * zabal.bonfires.ai) is dead. Every call in this file sits behind
- * bonfireServiceEnabled(), which is false unless ZOE_BONFIRE_ENABLED=1. With
+ * bonfireServiceEnabled(), which is false unless ZOE_BONFIRE_DISABLED is set to
+ * exactly "0" or "false" on purpose, so an unset variable keeps it off. With
  * the service off, nothing is sent: remember() returns ok:false with
  * BONFIRE_UNAVAILABLE (no `skipped`, so the retry queues keep the write),
  * recall() returns kind 'unavailable', graphTopicAgeDays() returns null, and
@@ -77,11 +79,17 @@ export function bonfireConfigured(): boolean {
 
 /** The error every disabled Bonfire call returns and logs. */
 export const BONFIRE_UNAVAILABLE =
-  'Bonfire unavailable: the Bonfires service (bonfires.ai) is down, so no call was made. Set ZOE_BONFIRE_ENABLED=1 only once it is back.';
+  'Bonfire disabled: the Bonfires service (bonfires.ai) is down, so no call was made. Set ZOE_BONFIRE_DISABLED=0 only once it is back.';
 
-/** The one check every Bonfire HTTP call goes through. Read per call so a test can flip it. */
+/**
+ * The one check every Bonfire HTTP call goes through. Read per call so a test can flip it.
+ * Safe default (Zaal 2026-11-28, ORD-967 item 3): Bonfire is DISABLED unless
+ * ZOE_BONFIRE_DISABLED is exactly '0' or 'false'. Unset, empty, '1', 'true',
+ * 'FALSE', ' 0' or a typo all keep it disabled, so no mistake turns it on.
+ */
 export function bonfireServiceEnabled(): boolean {
-  return process.env.ZOE_BONFIRE_ENABLED === '1';
+  const v = process.env.ZOE_BONFIRE_DISABLED;
+  return v === '0' || v === 'false';
 }
 
 // One error line per operation per minute, carrying how many were folded in, so

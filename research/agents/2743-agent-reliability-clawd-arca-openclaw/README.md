@@ -19,7 +19,7 @@ tier: STANDARD
 
 | # | Decision | Why | Evidence |
 |---|---|---|---|
-| 1 | **SKIP moving ZOE onto OpenClaw (or Hermes Agent).** | OpenClaw has 723 published security advisories (14 critical, 250 high) as of 2026-11-28, and its own docs say `agents.defaults.sandbox.mode` "defaults to `off`". Arca's OpenClaw gateway was down "3+ days" after a self-update. ZOE is one operator on one channel; it avoids most of that surface by not having it. | openclaw/openclaw security advisories (paginated API), `docs/gateway/sandboxing.md`, arcabotai/openclaw-gateway-incident-2026-03-29 |
+| 1 | **SKIP moving ZOE onto OpenClaw (or Hermes Agent).** | OpenClaw has 723 published security advisories (14 critical, 250 high) as of 2026-11-28, and its own docs say `agents.defaults.sandbox.mode` "defaults to `off`". Arca's OpenClaw gateway was down "3+ days" after a self-update. ZOE runs as one process for one operator, with no plugin gateway (bot/src/zoe/index.ts; its Discord and Farcaster paths are off by default), so it avoids most of that surface by not having it. | openclaw/openclaw security advisories (paginated API), `docs/gateway/sandboxing.md`, arcabotai/openclaw-gateway-incident-2026-03-29 |
 | 2 | **ADOPT the reliability patterns, not the runtimes.** | ZOE already has preflight, a retry queue, self-heal and a crash guard. What fails is how failures are reported and supervised: swallowed catches, sparse success logs, a stale heal list, a boot alert that fired every time. The patterns below fix those without a new engine. | Failure table below (ZOE code on origin/main 37d3ce180) |
 | 3 | **Any UNATTENDED worker runs on an Anthropic API key, not a subscription login.** | The Anthropic Consumer Terms forbid, "Except when you are accessing our Services via an Anthropic API Key or where we otherwise explicitly permit it, to access the Services through automated or non-human means, whether through a bot, script, or otherwise." Austin's clawd-harness drives interactive subscription sessions by sending keystrokes into the PTY; ZAO does not copy that. `clawdbotatg/harness-proxy` says of itself that it "violates the Consumer Terms of Service": never adopt it. | anthropic.com/legal/consumer-terms (curl + HTML strip, 2026-11-28) |
 | 4 | **The tart VM pilot is ATTENDED only.** | One Claude Code worker in a tart Ubuntu VM, Zaal signs in by hand, a human types or watches every session, 30-minute cap, throwaway repo, no shared folders, PR not merged. Unattended runs wait on decision 3 (an API key) and are a separate ruling. | Pilot plan, section "tart pilot" below |
@@ -67,7 +67,7 @@ Arca (`arcabotai`) is an agent account that maintains, with `felirami`, hypersna
 
 ## OpenClaw itself (ORD-968)
 
-`openclaw/openclaw`, MIT ("Copyright (c) 2026 OpenClaw Foundation"). One long-lived Gateway owns every messaging channel; control clients and device nodes connect over WebSocket (default `127.0.0.1:18789`). Plugins load "in-process with the Gateway and are treated as trusted code".
+`openclaw/openclaw`, MIT ("Copyright (c) 2026 OpenClaw Foundation"). One long-lived Gateway owns every messaging channel; control clients and device nodes connect over a local WebSocket (loopback by default). Plugins load "in-process with the Gateway and are treated as trusted code".
 
 | Pattern | OpenClaw quote | Adopt for ZOE? |
 |---|---|---|
@@ -147,7 +147,7 @@ Method key: gh = `gh api` raw content decoded; git = `git show` / `git grep` on 
 | 2 | [clawdbotatg/clawd-harness](https://github.com/clawdbotatg/clawd-harness) README | gh, 40 of 206 lines | PARTIAL | MIT |
 | 3 | [clawdbotatg/clawd-morning-update](https://github.com/clawdbotatg/clawd-morning-update) README | gh, all 50 lines | FULL | MIT |
 | 4 | [clawdbotatg/harness-proxy](https://github.com/clawdbotatg/harness-proxy) README | gh, 60 of 124 lines | PARTIAL | MIT |
-| 5 | [clawdbotatg/clawd-chronicle](https://github.com/clawdbotatg/clawd-chronicle) overview | gh, all 112 lines | FULL | not checked |
+| 5 | [clawdbotatg/clawd-chronicle](https://github.com/clawdbotatg/clawd-chronicle) overview | gh, all 112 lines | FULL | UNVERIFIED (LICENSE not read) |
 | 6 | [austintgriffith/openclaw-spine](https://github.com/austintgriffith/openclaw-spine) README | gh, all 115 lines | FULL | none (no LICENSE file) |
 | 7 | [openclaw/openclaw](https://github.com/openclaw/openclaw) README and LICENSE | gh | FULL | MIT |
 | 8 | openclaw/openclaw SECURITY.md | gh, trust-model half | PARTIAL | MIT |

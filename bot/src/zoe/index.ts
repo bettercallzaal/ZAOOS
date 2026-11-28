@@ -44,6 +44,7 @@ import {
   multiKeyboard,
 } from './grill';
 import { featureRan } from './feature-ran';
+import { logSwallowed } from './log-swallowed';
 import {
   isZaoMember,
   MEMBER_DM_EMPTY_LINE,
@@ -682,7 +683,7 @@ bot.command('learn', async (ctx) => {
     return;
   }
 
-  await ctx.api.sendChatAction(ctx.chat.id, 'typing').catch(() => {});
+  await ctx.api.sendChatAction(ctx.chat.id, 'typing').catch(logSwallowed('sendChatAction'));
   try {
     const proposal = await draftConversationLearn(source, repoDir);
     if (!proposal) {
@@ -867,6 +868,7 @@ let groupSuggestDelivery: Promise<void> = Promise.resolve();
 
 function serializeGroupSuggestDelivery(task: () => Promise<void>): Promise<void> {
   const next = groupSuggestDelivery.then(task, task);
+  // Deliberate: keeps the queue tail from rejecting so the next task still runs; the caller gets `next` and sees the error.
   groupSuggestDelivery = next.catch(() => {});
   return next;
 }
@@ -991,7 +993,7 @@ bot.callbackQuery(XD_CALLBACK, async (ctx) => {
 bot.command('fa', async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   if (!faWalkthroughEnabled()) {
-    await ctx.reply('The Fractured Atlas walkthrough is off.').catch(() => {});
+    await ctx.reply('The Fractured Atlas walkthrough is off.').catch(logSwallowed('reply'));
     return;
   }
   featureRan('fa-walkthrough', 'start');
@@ -1003,19 +1005,19 @@ bot.command('fa', async (ctx) => {
 bot.callbackQuery(FA_CALLBACK, async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   if (!faWalkthroughEnabled()) {
-    await ctx.answerCallbackQuery({ text: 'The Fractured Atlas walkthrough is off.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'The Fractured Atlas walkthrough is off.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
   const tap = parseFaCallback(ctx.callbackQuery.data);
   if (!tap) {
-    await ctx.answerCallbackQuery({ text: 'That step no longer exists. Type /fa to start again.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'That step no longer exists. Type /fa to start again.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
   const next = nextStep(tap);
-  await ctx.answerCallbackQuery().catch(() => {});
+  await ctx.answerCallbackQuery().catch(logSwallowed('answerCallbackQuery'));
   if (next === 'finished') {
     featureRan('fa-walkthrough', 'finished');
-    await ctx.editMessageText(FA_FINISHED_TEXT).catch(() => {});
+    await ctx.editMessageText(FA_FINISHED_TEXT).catch(logSwallowed('editMessageText'));
     return;
   }
   await ctx.editMessageText(faStepText(next), { reply_markup: faKeyboard(next) }).catch((e) =>
@@ -1029,31 +1031,31 @@ bot.callbackQuery(FA_CALLBACK, async (ctx) => {
 bot.callbackQuery(SLEEP_CALLBACK, async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   if (!sleepCheckinEnabled()) {
-    await ctx.answerCallbackQuery({ text: 'Sleep check-in is off.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Sleep check-in is off.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
   const tap = parseSleepCallback(ctx.callbackQuery.data);
   if (!tap) {
-    await ctx.answerCallbackQuery({ text: 'That button is not a valid check-in value.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'That button is not a valid check-in value.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
   try {
     const day = await recordSleepTap(tap);
     featureRan('sleep-checkin', 'tap');
-    await ctx.answerCallbackQuery({ text: `${tap.field === 'hours' ? 'Hours' : 'Energy'}: ${tap.value}` }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: `${tap.field === 'hours' ? 'Hours' : 'Energy'}: ${tap.value}` }).catch(logSwallowed('answerCallbackQuery'));
     await ctx
       .editMessageText(sleepCardText(tap.date, day), { reply_markup: sleepKeyboard(tap.date, day) })
-      .catch(() => {});
+      .catch(logSwallowed('editMessageText'));
   } catch (e) {
     console.error('[zoe/sleep-checkin] tap failed:', (e as Error)?.message);
-    await ctx.answerCallbackQuery({ text: 'Could not save that - nothing was logged. Tap again.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Could not save that - nothing was logged. Tap again.' }).catch(logSwallowed('answerCallbackQuery'));
   }
 });
 
 bot.callbackQuery(/^tw:([0-9a-z]+):([A-Za-z0-9_-]+):([A-D]|done|skip|type)$/, async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   if (!terminalGrillEnabled()) {
-    await ctx.answerCallbackQuery({ text: 'Terminal grill is off.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Terminal grill is off.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
   const [, sk, id, choice] = ctx.match;
@@ -1064,7 +1066,7 @@ bot.callbackQuery(/^tw:([0-9a-z]+):([A-Za-z0-9_-]+):([A-D]|done|skip|type)$/, as
         reply_markup: { force_reply: true, selective: true },
       });
       await setPendingType(ask.message_id, id, page.stamp);
-      await ctx.answerCallbackQuery().catch(() => {});
+      await ctx.answerCallbackQuery().catch(logSwallowed('answerCallbackQuery'));
       return;
     }
     const r = await recordTerminalAnswer({ page, id, choice, tapStampKey: sk });
@@ -1073,14 +1075,14 @@ bot.callbackQuery(/^tw:([0-9a-z]+):([A-Za-z0-9_-]+):([A-D]|done|skip|type)$/, as
       : r === 'already-answered' ? `${id} is already answered for this page.`
       : r === 'stale' ? 'That card is from an older seat page. /grill shows the current one.'
       : `${id} is not on the seat page any more.`;
-    await ctx.answerCallbackQuery({ text: note }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: note }).catch(logSwallowed('answerCallbackQuery'));
     if (r !== 'recorded') return;
     featureRan('terminal-grill', 'answer');
-    await ctx.editMessageText(`${ctx.callbackQuery.message?.text ?? id}\n\n-> ${note}`, { reply_markup: { inline_keyboard: [] } }).catch(() => {});
+    await ctx.editMessageText(`${ctx.callbackQuery.message?.text ?? id}\n\n-> ${note}`, { reply_markup: { inline_keyboard: [] } }).catch(logSwallowed('editMessageText'));
     await advanceAfterTerminalAnswer();
   } catch (e) {
     console.error('[zoe/terminal-grill] tap failed:', (e as Error)?.message);
-    await ctx.answerCallbackQuery({ text: 'Could not record that - nothing was sent to the seat.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Could not record that - nothing was sent to the seat.' }).catch(logSwallowed('answerCallbackQuery'));
   }
 });
 
@@ -1091,10 +1093,10 @@ bot.callbackQuery(/^tw:([0-9a-z]+):([A-Za-z0-9_-]+):([A-D]|done|skip|type)$/, as
 bot.callbackQuery(/^inb:(next|prs)$/, async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   if (!inboxNudgeEnabled()) {
-    await ctx.answerCallbackQuery({ text: 'Inbox nudge is off.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Inbox nudge is off.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
-  await ctx.answerCallbackQuery().catch(() => {});
+  await ctx.answerCallbackQuery().catch(logSwallowed('answerCallbackQuery'));
   try {
     if (ctx.match[1] === 'next') {
       if (!(await sendNextTerminalItem())) await ctx.reply('No seat card is waiting right now.');
@@ -1106,7 +1108,7 @@ bot.callbackQuery(/^inb:(next|prs)$/, async (ctx) => {
     featureRan('inbox-nudge', 'pr list');
   } catch (e) {
     console.error('[zoe/inbox-nudge] button failed:', (e as Error)?.message);
-    await ctx.reply('Could not read that right now; nothing was changed.').catch(() => {});
+    await ctx.reply('Could not read that right now; nothing was changed.').catch(logSwallowed('reply'));
   }
 });
 
@@ -1114,12 +1116,12 @@ bot.callbackQuery(/^inb:cmd:/, async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   const pr = parsePrCallback(ctx.callbackQuery.data ?? '');
   if (!pr) {
-    await ctx.answerCallbackQuery({ text: 'That button is not a PR.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'That button is not a PR.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
-  await ctx.answerCallbackQuery().catch(() => {});
+  await ctx.answerCallbackQuery().catch(logSwallowed('answerCallbackQuery'));
   // Plain text, no parse mode, so the line pastes as it reads (feedback: phone copyable text).
-  await ctx.reply(`${pr.repo} #${pr.number}, your call, run it yourself:\n${mergeCommand({ repo: pr.repo, number: pr.number, title: '', url: '', draft: false, createdAt: null })}`).catch(() => {});
+  await ctx.reply(`${pr.repo} #${pr.number}, your call, run it yourself:\n${mergeCommand({ repo: pr.repo, number: pr.number, title: '', url: '', draft: false, createdAt: null })}`).catch(logSwallowed('reply'));
   featureRan('inbox-nudge', 'merge command');
 });
 
@@ -1379,7 +1381,7 @@ bot.on('callback_query:data', async (ctx, next) => {
         await ctx.reply('Focus ON. Non-urgent pings queue until you tap Focus again.');
       }
       const newFocus = await isFocusMode();
-      await ctx.editMessageReplyMarkup({ reply_markup: buildCockpitKeyboard(newFocus) }).catch(() => {});
+      await ctx.editMessageReplyMarkup({ reply_markup: buildCockpitKeyboard(newFocus) }).catch(logSwallowed('editMessageReplyMarkup'));
       return;
     }
   }
@@ -1398,7 +1400,7 @@ bot.on('callback_query:data', async (ctx, next) => {
       await ctx.editMessageText(action === 'k' ? 'Kept.' : 'Dropped.');
     } catch (err) {
       console.error('[zoe/group-suggest] callback failed:', (err as Error)?.message);
-      await ctx.answerCallbackQuery().catch(() => {});
+      await ctx.answerCallbackQuery().catch(logSwallowed('answerCallbackQuery'));
     }
     return;
   }

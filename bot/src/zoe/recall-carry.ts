@@ -78,7 +78,10 @@ export async function turnRecall(
   carry.inFlight.add(chatKey);
   let settled = false;
   const running = search(query, opts.backgroundMs)
-    .catch(() => undefined)
+    .catch((err: unknown) => {
+      console.warn(`[zoe/bonfire] recall-carry search failed: ${(err instanceof Error ? err.message : String(err))}`);
+      return undefined;
+    })
     .then((text) => {
       settled = true;
       carry.inFlight.delete(chatKey);

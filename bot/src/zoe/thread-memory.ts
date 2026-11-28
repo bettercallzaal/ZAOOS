@@ -91,7 +91,9 @@ export async function emitThreadTransition(
   const r = await remember({ body, name, sourceTag: `zoe:thread-${transition}` });
   if (r.ok) {
     if (transition === 'open' && r.taskId) {
-      await setBonfireId(t.id, r.taskId).catch(() => {});
+      await setBonfireId(t.id, r.taskId).catch((err: unknown) => {
+        console.warn(`[zoe/bonfire] thread-memory setBonfireId (emit) failed: ${(err instanceof Error ? err.message : String(err))}`);
+      });
     }
     return { ok: true, episodeId: r.taskId };
   }
@@ -150,7 +152,11 @@ export async function flushEmitQueue(): Promise<{ sent: number; kept: number; dr
     const r = await remember({ body: item.body, name: item.name, sourceTag: `zoe:thread-${item.transition}` });
     if (r.ok) {
       sent += 1;
-      if (item.transition === 'open' && r.taskId) await setBonfireId(item.threadId, r.taskId).catch(() => {});
+      if (item.transition === 'open' && r.taskId) {
+        await setBonfireId(item.threadId, r.taskId).catch((err: unknown) => {
+          console.warn(`[zoe/bonfire] thread-memory setBonfireId (flush) failed: ${(err instanceof Error ? err.message : String(err))}`);
+        });
+      }
     } else if (r.skipped) {
       dropped += 1; // terminal skip
     } else {

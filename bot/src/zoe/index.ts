@@ -1674,7 +1674,6 @@ bot.on('callback_query:data', async (ctx, next) => {
 // checkmark = mark done, fire = mark urgent.
 bot.on('message_reaction', async (ctx) => {
   if (!isFromZaal(ctx)) {
-    await ctx.answerCallbackQuery().catch(logSwallowed('answerCallbackQuery'));
     return;
   }
 

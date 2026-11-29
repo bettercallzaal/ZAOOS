@@ -599,16 +599,19 @@ export async function runTeamDigest(opts?: { mirrorToBonfire?: boolean }): Promi
   if (opts?.mirrorToBonfire) {
     const ep = buildPrioritiesEpisode(tasks, members, new Date().toISOString());
     if (ep) {
-      const r = await remember({ body: ep.body, name: ep.name, sourceTag: 'zoe:priorities' }).catch(
-        () => ({ ok: false }) as { ok: boolean; skipped?: string },
-      );
+      const r = await remember({ body: ep.body, name: ep.name, sourceTag: 'zoe:priorities' }).catch((err: unknown) => {
+        console.warn(`[zoe/bonfire] team-tracker priorities remember failed: ${(err instanceof Error ? err.message : String(err))}`);
+        return { ok: false } as { ok: boolean; skipped?: string };
+      });
       mirrored = r.ok === true;
       // A send failure used to end here, with `mirrored = false` and the episode
       // gone. Queue it instead so the graph catches up when Bonfire returns. A
       // guard SKIP is terminal and must not be queued - it would fail identically
       // forever and the queue would never drain.
       if (!mirrored && !(r as { skipped?: string }).skipped) {
-        await enqueueWrite({ body: ep.body, name: ep.name, sourceTag: 'zoe:priorities' }).catch(() => {});
+        await enqueueWrite({ body: ep.body, name: ep.name, sourceTag: 'zoe:priorities' }).catch((err: unknown) => {
+          console.warn(`[zoe/bonfire] team-tracker priorities enqueue failed: ${(err instanceof Error ? err.message : String(err))}`);
+        });
       }
     }
   }

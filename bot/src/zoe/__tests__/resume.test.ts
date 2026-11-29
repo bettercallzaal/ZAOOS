@@ -89,7 +89,7 @@ describe('captureResume', () => {
     mockMkdir.mockResolvedValue(undefined);
     mockAccess.mockResolvedValue(undefined); // file exists → skip initial write
     mockAppendFile.mockResolvedValue(undefined);
-    mockRemember.mockResolvedValue(undefined);
+    mockRemember.mockResolvedValue({ ok: true, taskId: 't1' });
   });
 
   it('returns usage prompt when text is empty after stripping trigger', async () => {
@@ -141,5 +141,32 @@ describe('captureResume', () => {
     const r = await captureResume('/resume Eagle Scout');
     expect(r).toContain('Added to your resume');
     expect(r).toContain('**Eagle Scout**');
+  });
+
+  it('says "+ the graph" only when remember() returned ok', async () => {
+    mockCallClaudeCli.mockResolvedValue({ text: '- **Eagle Scout** (achievement, 2010) - Top rank.', isError: false, inputTokens: 10, outputTokens: 5 });
+    const r = await captureResume('/resume Eagle Scout');
+    expect(r).toContain('Added to your resume + the graph');
+  });
+
+  it.each([
+    ['Bonfire not configured', { ok: false, skipped: 'no-config' }, 'no-config'],
+    ['an HTTP error', { ok: false, error: 'HTTP 503 Service Unavailable' }, 'HTTP 503'],
+  ])('does not claim the graph write when remember() reports %s', async (_label, result, reason) => {
+    mockRemember.mockResolvedValue(result);
+    mockCallClaudeCli.mockResolvedValue({ text: '- **Eagle Scout** (achievement, 2010) - Top rank.', isError: false, inputTokens: 10, outputTokens: 5 });
+    const r = await captureResume('/resume Eagle Scout');
+    expect(r).not.toContain('+ the graph');
+    expect(r).toContain('Added to your resume (the graph write did not go through:');
+    expect(r).toContain(reason);
+    expect(mockAppendFile).toHaveBeenCalledOnce();
+  });
+
+  it('does not claim the graph write when remember() rejects', async () => {
+    mockRemember.mockRejectedValue(new Error('socket hang up'));
+    mockCallClaudeCli.mockResolvedValue({ text: '- **Eagle Scout** (achievement, 2010) - Top rank.', isError: false, inputTokens: 10, outputTokens: 5 });
+    const r = await captureResume('/resume Eagle Scout');
+    expect(r).not.toContain('+ the graph');
+    expect(r).toContain('socket hang up');
   });
 });

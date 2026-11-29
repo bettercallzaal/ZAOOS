@@ -118,3 +118,13 @@ describe('fleetConsensus', () => {
     expect(consensus).toContain('DOWN: down-b, down-c');
   });
 });
+
+describe('FLEET_UNITS default', () => {
+  it('does not contain the retired farscout unit (stopped 2026-11-07, doc 882)', async () => {
+    vi.stubEnv('ZOE_FLEET_UNITS', '');
+    vi.resetModules();
+    const { FLEET_UNITS } = await import('../fleet-health');
+    expect(FLEET_UNITS).not.toContain('farscout');
+    expect(FLEET_UNITS).toEqual(['zoe-bot', 'zao-devz-stack', 'cowork-agent', 'zaostock-bot']);
+  });
+});

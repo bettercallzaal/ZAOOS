@@ -86,18 +86,24 @@ export async function applyThreadOps(
         summary.opened += 1;
         summary.openedThreads.push(thread);
         // Layer B: emit to Bonfire (stamps bonfireEpisodeId on success).
-        void emitThreadTransition(thread, 'open').catch(() => {});
+        void emitThreadTransition(thread, 'open').catch((err: unknown) => {
+          console.warn(`[zoe/bonfire] thread-ops emit open failed: ${(err instanceof Error ? err.message : String(err))}`);
+        });
       } else if (op.op === 'resolve') {
         const t = await resolveThread(op.id);
         if (t) {
           summary.resolved += 1;
-          void emitThreadTransition(t, 'resolved').catch(() => {});
+          void emitThreadTransition(t, 'resolved').catch((err: unknown) => {
+          console.warn(`[zoe/bonfire] thread-ops emit resolved failed: ${(err instanceof Error ? err.message : String(err))}`);
+        });
         }
       } else if (op.op === 'drop') {
         const t = await dropThread(op.id);
         if (t) {
           summary.dropped += 1;
-          void emitThreadTransition(t, 'dropped').catch(() => {});
+          void emitThreadTransition(t, 'dropped').catch((err: unknown) => {
+          console.warn(`[zoe/bonfire] thread-ops emit dropped failed: ${(err instanceof Error ? err.message : String(err))}`);
+        });
         }
       } else if (op.op === 'snooze') {
         const hours = op.untilHours ?? 24;

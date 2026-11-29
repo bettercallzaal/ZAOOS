@@ -5,7 +5,7 @@
 // Trigger: the /resume (or /cv) command, or a voice/text message that starts with
 // "resume" / "add to my resume" (routed from the voice + text handlers).
 import { callClaudeCli } from '../hermes/claude-cli';
-import { remember } from './recall';
+import { type RememberResult, remember } from './recall';
 import { ZOE_PATHS } from './memory';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
@@ -58,11 +58,17 @@ Rules: stay factual, do not invent specifics not in the note. If the note only a
   }
   await fs.appendFile(RESUME_FILE, `${line}\n`, 'utf8');
 
-  await remember({
+  // Only claim the graph write when remember() says it landed; Bonfire can be
+  // unconfigured or down, and the reply must not hide that.
+  const graph: RememberResult = await remember({
     body: `Zaal resume credential: ${line.replace(/^- /, '')}`,
     name: `zaal-resume:${line.slice(0, 48).replace(/[^A-Za-z0-9]+/g, '-')}`,
     sourceTag: 'zaal-resume',
-  }).catch(() => {});
+  }).catch((err: unknown) => ({ ok: false, error: err instanceof Error ? err.message : String(err) }));
 
-  return `Added to your resume + the graph:\n${line}\n\nReply with more detail to enrich it.`;
+  if (graph.ok) {
+    return `Added to your resume + the graph:\n${line}\n\nReply with more detail to enrich it.`;
+  }
+  const reason = (graph.error || graph.skipped || 'unknown error').slice(0, 120);
+  return `Added to your resume (the graph write did not go through: ${reason}):\n${line}\n\nReply with more detail to enrich it.`;
 }

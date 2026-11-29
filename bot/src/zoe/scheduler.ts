@@ -115,6 +115,7 @@ import { sendToZaal as sendToZaalRouted, constructRoutingDeps, type SendToZaalOp
 import { getOpenTeamTasks, runTeamDigest } from './team-tracker';
 import { buildVetoKeyboard, type VetoTask } from './brief-veto';
 import { postBriefToDiscord } from './discord-webhook';
+import { agentOrdersEnabled, liveAgentOrdersDeps, runAgentOrdersTick } from './agent-orders';
 
 /** await-reflection waits overnight for Zaal's reply, so a 14h TTL not 30m. */
 const AWAIT_REFLECTION_TTL_MS = 14 * 60 * 60 * 1000;
@@ -2122,6 +2123,24 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
   // based on simple decision rules. DISABLED by default (ZOE_ORCHESTRATOR_ENABLED
   // env flag) so it never runs while a Claude Code terminal orchestrator is
   // active. Empty queue = silent. File-locked, daily-capped.
+  // Agent orders board: every 10 min, claim Open rows where Agent = ZOE and report
+  // finished ones (agent-orders.ts). No-op unless ZOE_AGENT_ORDERS=1 (default OFF).
+  tasks.push(
+    cron.schedule('*/10 * * * *', async () => {
+      if (!agentOrdersEnabled()) return;
+      const deps = liveAgentOrdersDeps();
+      if (!deps) {
+        console.error('[zoe/agent-orders] ZOE_AGENT_ORDERS=1 but NOTION_AGENT_ORDERS_TOKEN is unset; tick skipped');
+        return;
+      }
+      try {
+        await runAgentOrdersTick(deps);
+      } catch (err) {
+        console.error('[zoe/agent-orders] tick failed:', (err as Error).message);
+      }
+    }),
+  );
+
   // Nudge-ladder fast ping: every 2 min, re-ping Zaal for DUE unanswered questions
   // so the phase-1 burst hits the full 5-in-10-min. No-op unless ZOE_NUDGE_LADDER=1.
   tasks.push(

@@ -26,16 +26,16 @@ const nextConfig: NextConfig = {
         destination: 'https://bczyapz.com/:path*',
         permanent: true,
       },
-      // ZABAL hub re-homed to zabal.art (research Doc 708). Keep old
+      // ZABAL hub lives at zabal.thezao.com (Zaal 2026-11-29, ORD-989: zabal.art is not renewed). Keep old
       // shared links working - 301 to the canonical surface.
       {
         source: '/zabal',
-        destination: 'https://zabal.art',
+        destination: 'https://zabal.thezao.com',
         permanent: true,
       },
       {
         source: '/zabal/:path*',
-        destination: 'https://zabal.art/:path*',
+        destination: 'https://zabal.thezao.com/:path*',
         permanent: true,
       },
       // The partner embed at this route is retired (Zaal, 2026-09-17). 301, not

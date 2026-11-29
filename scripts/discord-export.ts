@@ -70,6 +70,16 @@ export function dateToSnowflake(date: string): bigint {
   return BigInt(ms - DISCORD_EPOCH) << 22n;
 }
 
+/**
+ * The cursor for an inclusive --after date. Discord's `after` query is exclusive, so the
+ * cursor sits one below the date's first snowflake (clamped at 0) and a message whose id
+ * is exactly that snowflake is still returned.
+ */
+export function afterCursorFor(date: string): bigint {
+  const edge = dateToSnowflake(date);
+  return edge > 0n ? edge - 1n : 0n;
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ID_RE = /^\d{5,25}$/;
 
@@ -173,35 +183,50 @@ export function toExported(m: RawMessage): ExportedMessage {
 
 const byId = (a: RawMessage, b: RawMessage): number => (BigInt(a.id) < BigInt(b.id) ? -1 : 1);
 
+export interface FetchResult {
+  messages: ExportedMessage[];
+  /** Hit MAX_PAGES: the export is partial. */
+  capped: boolean;
+  /** A page did not move the cursor past the previous one, so paging stopped: partial. */
+  stalled: boolean;
+}
+
 /**
- * Fetch every message in [afterCursor, beforeCursor), oldest first.
- * With an after cursor it walks forwards; without, it walks backwards from beforeCursor
- * (or the newest message) to the start of the channel.
+ * Fetch every message after afterCursor (exclusive, as Discord reads it) and before
+ * beforeCursor, oldest first. With an after cursor it walks forwards; without, it walks
+ * backwards from beforeCursor (or the newest message) to the start of the channel.
+ * A page that does not advance the cursor stops the walk instead of looping to the cap.
  */
 export async function fetchRange(
   get: Getter,
   channelId: string,
   afterCursor: bigint | null,
   beforeCursor: bigint | null,
-): Promise<{ messages: ExportedMessage[]; capped: boolean }> {
+): Promise<FetchResult> {
   const collected: RawMessage[] = [];
   const route = Routes.channelMessages(channelId);
+  const done = (capped: boolean, stalled = false): FetchResult => ({
+    messages: collected.map(toExported),
+    capped,
+    stalled,
+  });
   if (afterCursor !== null) {
     let cursor = afterCursor;
     for (let page = 0; page < MAX_PAGES; page += 1) {
       const query = new URLSearchParams({ limit: String(PAGE_SIZE), after: cursor.toString() });
       const batch = ((await get(route, query)) as RawMessage[]).slice().sort(byId);
-      if (batch.length === 0) return { messages: collected.map(toExported), capped: false };
+      if (batch.length === 0) return done(false);
+      const next = BigInt(batch[batch.length - 1].id);
+      if (next <= cursor) return done(false, true);
       for (const m of batch) {
-        if (beforeCursor !== null && BigInt(m.id) >= beforeCursor) {
-          return { messages: collected.map(toExported), capped: false };
-        }
+        if (BigInt(m.id) <= cursor) continue;
+        if (beforeCursor !== null && BigInt(m.id) >= beforeCursor) return done(false);
         collected.push(m);
       }
-      if (batch.length < PAGE_SIZE) return { messages: collected.map(toExported), capped: false };
-      cursor = BigInt(batch[batch.length - 1].id);
+      if (batch.length < PAGE_SIZE) return done(false);
+      cursor = next;
     }
-    return { messages: collected.map(toExported), capped: true };
+    return done(true);
   }
   let cursor = beforeCursor;
   for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -209,12 +234,15 @@ export async function fetchRange(
     if (cursor !== null) query.set('before', cursor.toString());
     const batch = ((await get(route, query)) as RawMessage[]).slice().sort(byId);
     if (batch.length === 0) break;
-    collected.unshift(...batch);
+    const next = BigInt(batch[0].id);
+    if (cursor !== null && next >= cursor) return done(false, true);
+    const bound = cursor;
+    collected.unshift(...batch.filter((m) => bound === null || BigInt(m.id) < bound));
     if (batch.length < PAGE_SIZE) break;
-    cursor = BigInt(batch[0].id);
-    if (page === MAX_PAGES - 1) return { messages: collected.map(toExported), capped: true };
+    cursor = next;
+    if (page === MAX_PAGES - 1) return done(true);
   }
-  return { messages: collected.map(toExported), capped: false };
+  return done(false);
 }
 
 export function renderMarkdown(
@@ -297,11 +325,17 @@ export async function runExport(
   get: Getter,
   logger: Logger,
 ): Promise<number> {
-  const afterCursor = args.after ? dateToSnowflake(args.after) : null;
+  const afterCursor = args.after ? afterCursorFor(args.after) : null;
   const beforeCursor = args.before ? dateToSnowflake(args.before) : null;
   const from = args.after ?? 'start';
   const to = args.before ?? 'now';
-  mkdirSync(dir, { recursive: true });
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error(`CANNOT RUN: cannot create --out ${dir}: ${message}`);
+    return 2;
+  }
   let exitCode = 0;
   for (const channelId of args.channels) {
     try {
@@ -323,7 +357,12 @@ export async function runExport(
         }
       }
       for (const target of targets) {
-        const { messages, capped } = await fetchRange(get, target.id, afterCursor, beforeCursor);
+        const { messages, capped, stalled } = await fetchRange(
+          get,
+          target.id,
+          afterCursor,
+          beforeCursor,
+        );
         const path = join(dir, `${target.file}-${from}-${to}.${args.format}`);
         const body =
           args.format === 'json'
@@ -334,6 +373,10 @@ export async function runExport(
         if (capped)
           logger.error(
             `WARNING: ${target.title} hit the ${MAX_PAGES}-page cap; the export is partial`,
+          );
+        if (stalled)
+          logger.error(
+            `WARNING: ${target.title}: cursor did not advance (Discord returned a page already seen); paging stopped and the export is partial`,
           );
         if (contentLooksBlocked(messages)) logger.error(EMPTY_CONTENT_WARNING);
       }
@@ -377,9 +420,13 @@ export async function main(
 
 const isMain = process.argv[1]?.endsWith('discord-export.ts');
 if (isMain) {
-  main(process.argv.slice(2), process.env, { log: console.log, error: console.error }).then(
-    (code) => {
+  main(process.argv.slice(2), process.env, { log: console.log, error: console.error })
+    .then((code) => {
       process.exit(code);
-    },
-  );
+    })
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`CANNOT RUN: unexpected error: ${message}`);
+      process.exit(2);
+    });
 }

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,7 @@ vi.mock('@discordjs/rest', () => ({
 }));
 
 import {
+  afterCursorFor,
   checkOutDir,
   contentLooksBlocked,
   DISCORD_EPOCH,
@@ -31,6 +32,7 @@ import {
   main,
   parseArgs,
   renderMarkdown,
+  runExport,
 } from '../discord-export';
 
 // One fake HOME for the whole file, made by mkdtemp and removed by its captured path.
@@ -94,6 +96,17 @@ describe('dateToSnowflake', () => {
   });
 });
 
+describe('afterCursorFor', () => {
+  it("sits one below the date edge, so Discord's exclusive after keeps the edge message", () => {
+    expect(afterCursorFor('2026-11-01')).toBe(dateToSnowflake('2026-11-01') - 1n);
+  });
+
+  it('clamps at 0 for dates at or before the discord epoch', () => {
+    expect(afterCursorFor('2010-01-01')).toBe(0n);
+    expect(afterCursorFor('2015-01-01')).toBe(0n);
+  });
+});
+
 describe('parseArgs', () => {
   it.each([
     [['--out', '/x'], 'at least one --channel'],
@@ -139,7 +152,7 @@ describe('fetchRange paging', () => {
 
   it('walks forwards from --after and stops at the --before edge', async () => {
     const { get, calls } = fakeChannel(ids);
-    const after = dateToSnowflake('2026-11-01') - 1n;
+    const after = afterCursorFor('2026-11-01');
     const before = sf('2026-11-01T03:00:00Z');
     const { messages, capped } = await fetchRange(get, '1', after, before);
     // 00:00 to 02:59 inclusive = 180 messages; the 60 before midnight and the 10 after 03:00 are out.
@@ -147,6 +160,7 @@ describe('fetchRange paging', () => {
     expect(messages[0].timestamp).toBe('2026-11-01T00:00:00.000Z');
     expect(messages.at(-1)?.timestamp).toBe('2026-11-01T02:59:00.000Z');
     expect(capped).toBe(false);
+    expect(calls[0].get('after')).toBe(after.toString());
     // Stopped on reaching the edge: pages of 100 starting at the cursor, no page after the edge.
     expect(calls).toHaveLength(2);
   });
@@ -166,6 +180,77 @@ describe('fetchRange paging', () => {
     expect(new Set(messages.map((m) => m.id)).size).toBe(250);
     expect(calls).toHaveLength(3);
     expect(calls[0].get('before')).toBeNull();
+  });
+});
+
+describe('runExport --after edge', () => {
+  it('includes a message whose id is exactly the --after edge snowflake', async () => {
+    const edge = dateToSnowflake('2026-11-01');
+    const fake = fakeChannel([edge - 1n, edge, edge + 1n]);
+    const get: Getter = async (route, query) =>
+      route === '/channels/123456' ? { id: '123456', name: 'edge' } : fake.get(route, query);
+    const dir = join(HOME, 'zao-vault', 'notes', 'edge');
+    const l = { log: vi.fn<(l: string) => void>(), error: vi.fn<(l: string) => void>() };
+    const args = {
+      channels: ['123456'],
+      after: '2026-11-01',
+      format: 'json' as const,
+      out: dir,
+      threads: false,
+    };
+    expect(await runExport(args, dir, get, l)).toBe(0);
+    const written = JSON.parse(readFileSync(join(dir, 'edge-2026-11-01-now.json'), 'utf8')) as {
+      messages: ExportedMessage[];
+    };
+    expect(written.messages.map((m) => m.id)).toEqual([edge.toString(), (edge + 1n).toString()]);
+  });
+});
+
+describe('fetchRange cursor that does not advance', () => {
+  // A broken or repeating API: every call returns the same full page of 100.
+  const base = sf('2026-11-01T00:00:00Z');
+  const page = Array.from({ length: 100 }, (_, i) => msg(base + BigInt(i) * 1000n)).reverse();
+
+  it.each([
+    ['forwards', 1n],
+    ['backwards', null],
+  ] as const)('%s: stops on the repeated page, marks it stalled, writes no duplicates', async (_dir, after) => {
+    const calls: URLSearchParams[] = [];
+    const get: Getter = async (_route, query) => {
+      calls.push(query ?? new URLSearchParams());
+      return page;
+    };
+    const { messages, capped, stalled } = await fetchRange(get, '1', after, null);
+    expect(stalled).toBe(true);
+    expect(capped).toBe(false);
+    expect(calls).toHaveLength(2);
+    expect(messages).toHaveLength(100);
+    expect(new Set(messages.map((m) => m.id)).size).toBe(100);
+  });
+
+  it('runExport logs the stall and says the export is partial', async () => {
+    const get: Getter = async (route) =>
+      route === '/channels/123456' ? { id: '123456', name: 'loop' } : page;
+    const dir = join(HOME, 'zao-vault', 'notes', 'loop');
+    const l = { log: vi.fn<(l: string) => void>(), error: vi.fn<(l: string) => void>() };
+    const args = { channels: ['123456'], format: 'md' as const, out: dir, threads: false };
+    expect(await runExport(args, dir, get, l)).toBe(0);
+    expect(l.error).toHaveBeenCalledWith(expect.stringContaining('cursor did not advance'));
+    expect(l.error).toHaveBeenCalledWith(expect.stringContaining('partial'));
+  });
+});
+
+describe('runExport output dir', () => {
+  it('exits 2 with a message when the output dir cannot be created, before any discord call', async () => {
+    const blocker = join(HOME, 'zao-vault', 'a-file');
+    writeFileSync(blocker, 'not a dir');
+    const dir = join(blocker, 'sub');
+    const get = vi.fn<Getter>();
+    const l = { log: vi.fn<(l: string) => void>(), error: vi.fn<(l: string) => void>() };
+    const args = { channels: ['123456'], format: 'md' as const, out: dir, threads: false };
+    expect(await runExport(args, dir, get, l)).toBe(2);
+    expect(l.error.mock.calls[0][0]).toMatch(/^CANNOT RUN: cannot create --out /);
+    expect(get).not.toHaveBeenCalled();
   });
 });
 

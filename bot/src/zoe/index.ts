@@ -2398,7 +2398,7 @@ bot.on('message:text', async (ctx) => {
       }
     } catch (e) {
       console.error('[zoe/terminal-grill] typed answer failed:', (e as Error)?.message);
-      await ctx.reply('Could not record that reply - nothing was sent to the seat.').catch(() => {});
+      await ctx.reply('Could not record that reply - nothing was sent to the seat.').catch(logSwallowed('reply'));
       return;
     }
   }
@@ -2488,7 +2488,7 @@ bot.on('message:text', async (ctx) => {
         await resolveTaskDecision(gr.key, gr.value).catch((e) =>
           console.error('[zoe/grill] board resolve failed:', (e as Error)?.message),
         );
-        await ctx.api.unpinChatMessage(zaalId, replyToId).catch(() => {});
+        await ctx.api.unpinChatMessage(zaalId, replyToId).catch(logSwallowed('unpinChatMessage'));
         // Strip the answered card's buttons. Zaal, 2026-08-11: "when I reply to
         // these they don't remove the buttons." Both other resolve paths (the
         // tap at grill:ans and the typed-answer capture in the DM path) already
@@ -2781,13 +2781,13 @@ bot.on('message:text', async (ctx) => {
         // NOT log [answer] (the tick would double-route). Non-relay (orchestrator
         // question) falls through to the tick path.
         if (await tryInstantRelayReply(armedQid, text, new Date().toISOString())) {
-          await ctx.reply(`Sent to ${armedQid.replace(/^rl-/, '')}.`).catch(() => {});
+          await ctx.reply(`Sent to ${armedQid.replace(/^rl-/, '')}.`).catch(logSwallowed('reply'));
           return;
         }
         await recordAnswer(armedQid, text, 'zaalbotz-general', String(zaalBotzGroupId)).catch((e) =>
           console.error('[zoe/index] general-answer log failed:', (e as Error)?.message),
         );
-        await ctx.reply(`Got your answer for "${armedQid}".`).catch(() => {});
+        await ctx.reply(`Got your answer for "${armedQid}".`).catch(logSwallowed('reply'));
         return;
       }
     }
@@ -2865,8 +2865,8 @@ bot.on('message:text', async (ctx) => {
     if (action.kind === 'coding') {
       // Full auto-PR: the coder+critic pipeline (PR-only, own daily-cap guard).
       // A human still merges. Progress + the PR link report back into the topic.
-      await ctx.reply('On it - running the coder+critic pipeline. PR link lands here.').catch(() => {});
-      const say = (t: string) => bot.api.sendMessage(chatId, t, threadOpt).catch(() => {});
+      await ctx.reply('On it - running the coder+critic pipeline. PR link lands here.').catch(logSwallowed('reply'));
+      const say = (t: string) => bot.api.sendMessage(chatId, t, threadOpt).catch(logSwallowed('sendMessage'));
       void dispatchHermesRun(
         { triggered_by_telegram_id: zaalId, triggered_in_chat_id: chatId, issue_text: text },
         {
@@ -3065,11 +3065,11 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
   try {
     transcript = await transcribeTelegramFile(token, fileId);
   } catch (err) {
-    await ctx.reply(`Could not transcribe that - ${sanitizeErrorForUser(err, { log: true })}`).catch(() => {});
+    await ctx.reply(`Could not transcribe that - ${sanitizeErrorForUser(err, { log: true })}`).catch(logSwallowed('reply'));
     return;
   }
   if (!transcript) {
-    await ctx.reply('(that voice note came through empty)').catch(() => {});
+    await ctx.reply('(that voice note came through empty)').catch(logSwallowed('reply'));
     return;
   }
   // ZAAL BOTZ group voice: a spoken answer to a pending "Type my own" question
@@ -3093,11 +3093,11 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
         { from: 'zaal', text: `[${topicName ?? 'General'}] ${transcript}`, sender: 'zaalbotz-voice' },
         String(zaalBotzGroupIdV),
       ).catch((e) => console.error('[zoe/index] voice bridge-log failed:', (e as Error)?.message));
-      await ctx.reply(`Heard: "${transcript.slice(0, 300)}"`, replyOpt).catch(() => {});
+      await ctx.reply(`Heard: "${transcript.slice(0, 300)}"`, replyOpt).catch(logSwallowed('reply'));
     }
     return;
   }
-  await ctx.reply(`Heard: "${transcript.slice(0, 300)}"`).catch(() => {});
+  await ctx.reply(`Heard: "${transcript.slice(0, 300)}"`).catch(logSwallowed('reply'));
   // Voice resume capture: "add to my resume that I am a National Ski Patroller..."
   if (looksLikeResume(transcript)) {
     captureResume(transcript)
@@ -3113,7 +3113,7 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
     if (ideas.length > 1) {
       try {
         for (const [i, idea] of ideas.entries()) await appendVoiceMemo(`idea ${i + 1}/${ideas.length} (voice): ${idea}`);
-        await ctx.reply(voiceIdeasReply(ideas)).catch(() => {});
+        await ctx.reply(voiceIdeasReply(ideas)).catch(logSwallowed('reply'));
         featureRan('voice-ideas', `${ideas.length} ideas`);
         return;
       } catch (e) {
@@ -3123,7 +3123,7 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
   }
   enqueueTurn(chatId, () => handlePrivateMessage(ctx, transcript), {
     onDeferred: () => {
-      ctx.reply("Got that - finishing what I'm on, then I'll pick it up.").catch(() => {});
+      ctx.reply("Got that - finishing what I'm on, then I'll pick it up.").catch(logSwallowed('reply'));
     },
   }).catch((e) => console.error('[zoe/index] voice turn failed:', (e as Error)?.message));
 });
@@ -3151,7 +3151,7 @@ bot.on(['message:photo', 'message:document'], async (ctx) => {
   try {
     savedPath = await downloadTelegramFile(token, fileId, join(ZOE_PATHS.home, 'inbox'), preferName);
   } catch (err) {
-    await ctx.reply(`Could not fetch that ${label} - ${sanitizeErrorForUser(err, { log: true })}`).catch(() => {});
+    await ctx.reply(`Could not fetch that ${label} - ${sanitizeErrorForUser(err, { log: true })}`).catch(logSwallowed('reply'));
     return;
   }
 
@@ -3174,7 +3174,7 @@ bot.on(['message:photo', 'message:document'], async (ctx) => {
     });
 
     if (!mediaResult.ok) {
-      await ctx.reply(mediaResult.message).catch(() => {});
+      await ctx.reply(mediaResult.message).catch(logSwallowed('reply'));
       return;
     }
 
@@ -3209,12 +3209,12 @@ bot.on(['message:photo', 'message:document'], async (ctx) => {
   }
 
   const vaultNote = vaultMediaSaved ? ` (vault: \`${basename(savedPath)}\`)` : '';
-  await ctx.reply(`Got the ${label === 'image' ? 'image' : `file (${label})`}${vaultNote} - ${autoRouteGuess}looking at it...`).catch(() => {});
+  await ctx.reply(`Got the ${label === 'image' ? 'image' : `file (${label})`}${vaultNote} - ${autoRouteGuess}looking at it...`).catch(logSwallowed('reply'));
   const note = caption ? `${caption}\n\n` : '';
   const turnText = `${note}[Zaal sent ${label === 'image' ? 'an image' : `a file named ${label}`}, saved at ${savedPath}. Use the Read tool to view it, then respond to ${caption ? 'the message above' : 'what it contains'}.]`;
   enqueueTurn(chatId, () => handlePrivateMessage(ctx, turnText), {
     onDeferred: () => {
-      ctx.reply("Got that - finishing what I'm on, then I'll pick it up.").catch(() => {});
+      ctx.reply("Got that - finishing what I'm on, then I'll pick it up.").catch(logSwallowed('reply'));
     },
   }).catch((e) => console.error('[zoe/index] media turn failed:', (e as Error)?.message));
 });
@@ -3239,7 +3239,7 @@ async function handleMemberDm(ctx: Context, text: string): Promise<void> {
   if (peopleLogEnabled()) {
     const seen = await recordPersonTurn({ platform: 'telegram', id: ctx.from.id, handle: name, text });
     if (seen?.nameOnlyReply) {
-      await ctx.reply(seen.nameOnlyReply).catch(() => {});
+      await ctx.reply(seen.nameOnlyReply).catch(logSwallowed('reply'));
       featureRan('people-log', 'telegram name');
       return;
     }
@@ -3282,7 +3282,7 @@ async function handleMemberDm(ctx: Context, text: string): Promise<void> {
     if (outcome === 'answered') featureRan('member-dm', `user ${ctx.from.id}`);
   } catch (err) {
     console.error('[zoe/index] member DM failed:', err instanceof Error ? err.message : String(err));
-    await ctx.reply("Something went wrong on my side. Try again in a bit.").catch(() => {});
+    await ctx.reply("Something went wrong on my side. Try again in a bit.").catch(logSwallowed('reply'));
   } finally {
     progress.stop();
   }
@@ -3609,7 +3609,7 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
   const delegation = detectDelegationIntent(text);
   if (delegation.isDelegated && delegationAllowed({ fromId: ctx.from?.id, zaalId, chatType: ctx.chat?.type })) {
     await dispatchDelegatedTask(delegation.cleanTask, delegation.kind, {
-      sendAck: (ack: string) => ctx.reply(ack).catch(() => {}),
+      sendAck: (ack: string) => ctx.reply(ack).catch(logSwallowed('reply')),
       workDeps: {
         sendToZaal: (t: string) => sendToZaalRouted(routingDeps, t, { kind: 'status' }),
         sendToChat: (chatId: number, threadId: number | undefined, t: string) =>
@@ -3752,7 +3752,7 @@ function startProgressNarration(
   // only, so a member asking in any other topic saw no sign of life at all.
   const threadOpt = ctx.msg?.is_topic_message ? { message_thread_id: ctx.msg.message_thread_id } : {};
   const sendTyping = (): void => {
-    ctx.api.sendChatAction(chatId, 'typing', threadOpt).catch(() => {});
+    ctx.api.sendChatAction(chatId, 'typing', threadOpt).catch(logSwallowed('sendChatAction'));
   };
   sendTyping();
   const typingInterval = setInterval(sendTyping, TYPING_REFRESH_MS);
@@ -3780,13 +3780,13 @@ function startProgressNarration(
   const firstAck =
     messages.first && !spinnerOn
       ? setTimeout(() => {
-          ctx.reply(messages.first as string).catch(() => {});
+          ctx.reply(messages.first as string).catch(logSwallowed('reply'));
         }, ACK_THRESHOLD_MS)
       : null;
   const secondAck =
     messages.second && !spinnerOn
       ? setTimeout(() => {
-          ctx.reply(messages.second as string).catch(() => {});
+          ctx.reply(messages.second as string).catch(logSwallowed('reply'));
         }, SECOND_NARRATION_MS)
       : null;
   const clearNarration = (): void => {
@@ -3947,7 +3947,7 @@ async function startDmBuild(chatId: number, task: string, reason: string): Promi
 
 /** Run the correction Zaal queued mid-build, once the first run has ended. */
 async function runQueuedFollowUp(chatId: number, text: string): Promise<void> {
-  const say = (t: string) => bot.api.sendMessage(chatId, t).catch(() => {});
+  const say = (t: string) => bot.api.sendMessage(chatId, t).catch(logSwallowed('sendMessage'));
   const intent = detectBuildIntent(text);
   if (!intent.build || !intent.task) {
     // It was a comment, not a build. Say so plainly rather than silently
@@ -4029,7 +4029,7 @@ async function dispatchConcierge(
         subject: replySubject(),
         body: busReply.text,
       });
-      await ctx.reply(res.reply).catch(() => {});
+      await ctx.reply(res.reply).catch(logSwallowed('reply'));
       if (!res.ok) {
         console.warn(`[zoe/index] bus reply not sent (${res.reason}) - text preserved in the chat`);
       }
@@ -4108,7 +4108,7 @@ async function dispatchConcierge(
     }
     if (budget.justCrossed) {
       console.error(`[zoe/index] ALERT daily LLM call cap exceeded (${budget.count}/${budget.cap}) — still answering (warn-only)`);
-      await ctx.reply(`Past today's ${budget.cap}-call budget (${budget.count}). Still answering, but worth a glance.`).catch(() => {});
+      await ctx.reply(`Past today's ${budget.cap}-call budget (${budget.count}). Still answering, but worth a glance.`).catch(logSwallowed('reply'));
     }
 
     const chatTitle =
@@ -4425,7 +4425,7 @@ async function dispatchConcierge(
     if (scope === 'private' && /https?:\/\/\S+/i.test(text) && /res[ae]arch/i.test(text)) {
       commitResearchDoc({ question: text, findings: result.reply })
         .then((d) => {
-          if (d.ok) ctx.reply(`Saved to main: doc ${d.num} -> ${d.prUrl}`).catch(() => {});
+          if (d.ok) ctx.reply(`Saved to main: doc ${d.num} -> ${d.prUrl}`).catch(logSwallowed('reply'));
         })
         .catch((e) => console.error('[zoe/index] inline research-doc failed:', (e as Error)?.message));
     }
@@ -4710,13 +4710,13 @@ async function runApprovedPlan(
       alreadyCompleted,
       hooks: {
         onSubtaskStart: async (st) => {
-          await ctx.reply(`▶ ${st.id} (${st.worker}): ${st.title}`.slice(0, 300)).catch(() => {});
+          await ctx.reply(`▶ ${st.id} (${st.worker}): ${st.title}`.slice(0, 300)).catch(logSwallowed('reply'));
         },
         // doc 872 progress narration: tick each subtask as it lands so a long
         // plan reads as live progress, not silence between start and summary.
         onSubtaskDone: async (st, res) => {
           const mark = res.status === 'completed' ? '✓' : res.status === 'failed' ? '✗' : '↻';
-          await ctx.reply(`${mark} ${st.id} ${res.status}`.slice(0, 120)).catch(() => {});
+          await ctx.reply(`${mark} ${st.id} ${res.status}`.slice(0, 120)).catch(logSwallowed('reply'));
           // Durability: a completed research-worker subtask becomes a numbered doc
           // + PR to main (trusted Node commit; the worker stays sandboxed).
           if (st.worker === 'research-worker' && res.status === 'completed' && res.output) {
@@ -4756,7 +4756,7 @@ async function runApprovedPlan(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error('[zoe/index] runApprovedPlan failed:', msg);
-    await ctx.reply(`(dispatch error - ${msg.slice(0, 200)})`).catch(() => {});
+    await ctx.reply(`(dispatch error - ${msg.slice(0, 200)})`).catch(logSwallowed('reply'));
   }
 }
 
@@ -4799,7 +4799,7 @@ async function runReflexionFlow(
 ): Promise<void> {
   if (!ctx.chat) return;
   const chatId = ctx.chat.id;
-  await ctx.api.sendChatAction(chatId, 'typing').catch(() => {});
+  await ctx.api.sendChatAction(chatId, 'typing').catch(logSwallowed('sendChatAction'));
   try {
     const [human_md, persona_md] = await Promise.all([readHuman(), readPersona()]);
     const result = await runReflexion({
@@ -4988,7 +4988,7 @@ bot.callbackQuery(/^bg:(done|keep|work|park|drop|skip)(?::(.+))?$/, async (ctx) 
       .editMessageText(`${ctx.callbackQuery.message?.text || ''}\n\n-> ${r.message}`)
       .catch(() => {});
   } catch (e) {
-    await ctx.answerCallbackQuery({ text: 'That did not land - try again.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'That did not land - try again.' }).catch(logSwallowed('answerCallbackQuery'));
     console.error('[zoe/backlog-grill] tap failed:', (e as Error)?.message);
   }
 });
@@ -4997,7 +4997,7 @@ bot.callbackQuery('grill:multi', async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   const active = await getActiveGrill();
   if (!active) {
-    await ctx.answerCallbackQuery({ text: 'Nothing active.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Nothing active.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
   await ctx.answerCallbackQuery().catch(() => {});
@@ -5010,7 +5010,7 @@ bot.callbackQuery(/^grill:tog:(.+)$/, async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   const r = await toggleGrillMulti(ctx.match[1]);
   if (!r) {
-    await ctx.answerCallbackQuery({ text: 'Nothing active.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Nothing active.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
   await ctx.answerCallbackQuery().catch(() => {});
@@ -5030,7 +5030,7 @@ bot.callbackQuery('grill:multicancel', async (ctx) => {
   if (active.options.length >= 3) tailRow.unshift({ text: 'Pick multiple', callback_data: 'grill:multi' });
   const rows = [answerRow, tailRow];
   if (grillStopEnabled()) rows.push(toGrammyRows([STOP_ROW])[0]);
-  await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: rows } }).catch(() => {});
+  await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: rows } }).catch(logSwallowed('editMessageReplyMarkup'));
 });
 
 // gpause:stop / gpause:resume - Zaal's Stop grill button (grill-pause.ts).
@@ -5042,12 +5042,12 @@ bot.callbackQuery(/^gpause:(stop|resume)$/, async (ctx) => {
     await setGrillPaused(stop);
   } catch (e) {
     console.error('[zoe/grill-pause] could not store the pause:', (e as Error)?.message);
-    await ctx.answerCallbackQuery({ text: 'Could not save that - the grill state did not change.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Could not save that - the grill state did not change.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
   featureRan('grill-pause', stop ? 'stopped' : 'resumed');
   console.log(`[zoe/grill-pause] ${stop ? 'stopped' : 'resumed'} by Zaal`);
-  await ctx.answerCallbackQuery({ text: stop ? 'Grill stopped.' : 'Grill back on.' }).catch(() => {});
+  await ctx.answerCallbackQuery({ text: stop ? 'Grill stopped.' : 'Grill back on.' }).catch(logSwallowed('answerCallbackQuery'));
   await ctx.reply(
     stop ? 'Grill stopped. No grill messages until you tap Resume.' : 'Grill back on. The next question comes on its usual schedule, or now with /grill.',
     stop ? { reply_markup: { inline_keyboard: toGrammyRows([RESUME_ROW]) } } : {},
@@ -5058,10 +5058,10 @@ bot.callbackQuery('grill:multisend', async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
   const r = await commitGrillMulti();
   if (!r) {
-    await ctx.answerCallbackQuery({ text: 'Toggle at least one option first.' }).catch(() => {});
+    await ctx.answerCallbackQuery({ text: 'Toggle at least one option first.' }).catch(logSwallowed('answerCallbackQuery'));
     return;
   }
-  await ctx.answerCallbackQuery({ text: r.note }).catch(() => {});
+  await ctx.answerCallbackQuery({ text: r.note }).catch(logSwallowed('answerCallbackQuery'));
   await ctx
     .editMessageText(grillResolvedText(ctx.callbackQuery.message?.text, `Locked in: ${r.value}`), {
       reply_markup: { inline_keyboard: [] },
@@ -5091,7 +5091,7 @@ bot.callbackQuery('grill:approve', async (ctx) => {
   const r = await applyGrillAnswer('approved', undefined, (messageId) =>
     ctx.api.unpinChatMessage(zaalId, messageId),
   );
-  await ctx.answerCallbackQuery({ text: r.note }).catch(() => {});
+  await ctx.answerCallbackQuery({ text: r.note }).catch(logSwallowed('answerCallbackQuery'));
   await ctx
     .editMessageText(grillResolvedText(ctx.callbackQuery.message?.text, 'Approved - on it.'), {
       reply_markup: { inline_keyboard: [] },
@@ -5120,7 +5120,7 @@ bot.callbackQuery(/^grill:(done|skip|snooze)$/, async (ctx) => {
   const note = await applyGrillAction(action, undefined, (messageId) =>
     ctx.api.unpinChatMessage(zaalId, messageId),
   );
-  await ctx.answerCallbackQuery({ text: note }).catch(() => {});
+  await ctx.answerCallbackQuery({ text: note }).catch(logSwallowed('answerCallbackQuery'));
   const outcome = action === 'done' ? 'Done.' : action === 'skip' ? 'Skipped.' : 'Later - I will bring it back.';
   await ctx
     .editMessageText(grillResolvedText(ctx.callbackQuery.message?.text, outcome), {

@@ -21,7 +21,7 @@
 
 ## The ZAO in one paragraph
 
-**The ZAO is a decentralized impact network for independent music artists.** The network runs weekly Fractal governance on Optimism mainnet — 100+ consecutive weeks of peer-ranked Respect votes (2024–2026), with 63 weeks of verified on-chain settlement. The flagship application is [WaveWarZ](https://wavewarz.com): live-traded music battles on Solana where artists earn automatically on every battle. As of July 2026: **1,289 battles**, **921 unique songs**, **34 Audius-rostered artists**, **$1,497 raised for charity** across 2 benefit-battle rounds, **878.30 SOL total volume** (~$64.8K). Mission: profit, data, and IP ownership back to independent artists.
+**The ZAO is a decentralized impact network for independent music artists.** The network runs weekly Fractal governance on Optimism mainnet — 120+ weekly sessions of peer-ranked Respect votes (2024–2026), with 63 weeks of verified on-chain settlement. The flagship application is [WaveWarZ](https://wavewarz.com): live-traded music battles on Solana where artists earn automatically on every battle. As of July 2026: **1,289 battles**, **921 unique songs**, **34 Audius-rostered artists**, **$1,497 raised for charity** across 2 benefit-battle rounds, **878.30 SOL total volume** (~$64.8K). Mission: profit, data, and IP ownership back to independent artists.
 
 ## WaveWarZ: citable platform data (July 2026)
 
@@ -38,7 +38,7 @@ Sources: [wwtracker open-source dashboard](https://wavewarz.info), ZAO OS resear
 
 ## What ZAOOS is
 
-ZAOOS is the lab. The repo started as a gated Farcaster social client for **The ZAO** (a decentralized music community of 188 members on Base) and grew into a monorepo where many ZAO experiments live side-by-side. Today it&rsquo;s the place where new ZAO-ecosystem things get prototyped before they earn their own home.
+ZAOOS is the lab. The repo started as a gated Farcaster social client for **The ZAO** (a decentralized music community of about 190 members on Base) and grew into a monorepo where many ZAO experiments live side-by-side. Today it&rsquo;s the place where new ZAO-ecosystem things get prototyped before they earn their own home.
 
 The pattern: **Monorepo as Lab.**
 
@@ -762,7 +762,7 @@ ZAO OS is open source (MIT). Fork it, build on it, make it yours.
 - **ZAOOS** — open-source research corpus (1,400+ documents, CC-BY)
 
 **Governance:** 63+ consecutive weekly on-chain governance sessions via OREC (as of Jul 2026)  
-**Community:** 188 active members | 157 Respect holders | newsletter 500+ subscribers  
+**Community:** about 190 members | 157 Respect holders | newsletter 500+ subscribers  
 **AI fleet:** ZOE (social automation), ZOL (Farcaster scout), ZAOscribe (transcription), ZAOOS Loop (research), Bonfire (knowledge graph)
 
 **Citation:** ZAO (2024–2026). ZAOOS: ZAO Open Source Research Corpus, 1,400+ documents. Creative Commons CC-BY. https://github.com/bettercallzaal/ZAOOS/

@@ -31,7 +31,7 @@ The Fisher Fund awards grants to Maine artists and arts organizations. Key facts
 
 **Applicant name:** The ZAO (fiscal sponsor: Fractured Atlas, 501(c)(3) #13-4022992)
 **Contact:** Zaal Panthaki
-**Email:** zaalp99@gmail.com
+**Email:** info@thezao.com
 **Address:** [Zaal's Maine address — confirm before submitting]
 **Phone:** [Zaal's phone — confirm]
 **Website:** wavewarz.info / zaoos.com

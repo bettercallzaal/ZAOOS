@@ -19,7 +19,7 @@ On Jul 25, Zaal sends 7 targeted partner DMs as part of the Jul 21-25 action wee
 ### DM 1 — Heart of Ellsworth (HoE) — ZAOstock Venue + Grant Partner
 
 **Platform:** Email (find contact at heartofellsworth.org)  
-**From:** zaalp99@gmail.com  
+**From:** info@thezao.com  
 **Subject:** ZAOstock Partnership — Oct 3 Ellsworth + MAC Grant
 
 ```
@@ -39,7 +39,7 @@ Would you be open to a 15-minute call this week? We're finalizing our grant appl
 by August 1.
 
 Zaal Panthaki
-zaalp99@gmail.com | wavewarz.info | ZAOstock Oct 3
+info@thezao.com | wavewarz.info | ZAOstock Oct 3
 ```
 
 **Follow-up:** If no reply by Jul 30, call the HoE main number (get from heartofellsworth.org).
@@ -84,7 +84,7 @@ We're targeting Aug 15 for Phase 1. Doc is in our public CC-BY research corpus.
 ### DM 4 — Monteux School / Maine Music Community
 
 **Platform:** Email (from monteux.org contact page)  
-**From:** zaalp99@gmail.com  
+**From:** info@thezao.com  
 **Subject:** ZAOstock Oct 3 Collaboration — Ellsworth ME
 
 ```
@@ -101,7 +101,7 @@ Would the Monteux School be interested in being listed as a community partner on
 promotional materials?
 
 Zaal
-zaalp99@gmail.com | ZAOstock Oct 3 | wavewarz.info
+info@thezao.com | ZAOstock Oct 3 | wavewarz.info
 ```
 
 ---

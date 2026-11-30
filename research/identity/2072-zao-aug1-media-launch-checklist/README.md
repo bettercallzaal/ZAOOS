@@ -26,7 +26,7 @@ The Mirror article is the credibility anchor for all other pitches. Journalists 
 |------|---------|-------|-----|
 | 9:00 AM | Mirror Article 1 publishes (Zaal publishes on Mirror — [link to be confirmed]) | Zaal | Doc 1454 |
 | 9:05 AM | ZOE posts Mirror article announcement: X (@wavewarz + @bettercallzaal), Farcaster (/wavewarz), Telegram | ZOE | Doc 1407 |
-| 9:15 AM | Hypebot pitch email sends (Zaal reviews ZOE draft → sends from zaalp99@gmail.com) | Zaal + ZOE | Doc 1701 |
+| 9:15 AM | Hypebot pitch email sends (Zaal reviews ZOE draft → sends from info@thezao.com) | Zaal + ZOE | Doc 1701 |
 | 9:30 AM | Bankless pitch email sends | Zaal + ZOE | Doc 1591 |
 | 10:00 AM | Decrypt pitch sends | Zaal + ZOE | Doc 1591 |
 | 10:30 AM | Water & Music X DM sends (if Cherie Hu decision resolves before Aug 1 — GATED PR #2510) | Zaal | Doc 1637/1465 |
@@ -53,8 +53,8 @@ The Mirror article is the credibility anchor for all other pitches. Journalists 
 
 | Outlet | Type | Angle | Status | Send From |
 |--------|------|-------|--------|-----------|
-| Hypebot | Email pitch | AI music economy + loser earns | [ ] | zaalp99@gmail.com |
-| Bankless | Email pitch | Solana on-chain market + AI music | [ ] | zaalp99@gmail.com |
+| Hypebot | Email pitch | AI music economy + loser earns | [ ] | info@thezao.com |
+| Bankless | Email pitch | Solana on-chain market + AI music | [ ] | info@thezao.com |
 | Decrypt | Email | Web3: AI tournament on-chain market | [ ] | tips@decrypt.co |
 | Water & Music | X DM | AI × music economics | [ ] GATED (#2510) | X DM |
 | Musictech.net | Email tip | AI music acts competing for $26k | [ ] | tips@musictech.net |

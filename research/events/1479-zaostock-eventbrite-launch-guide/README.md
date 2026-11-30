@@ -110,7 +110,7 @@ ZAO is a music decentralized autonomous organization that has run 1,289+ WaveWar
 with 878.30 SOL (~$64.8K) in volume since 2024. 64 consecutive weekly governance sessions 
 on Optimism Mainnet. ZAOstock is the first live expression of ZAO governance IRL.
 
-Questions: [zaalp99@gmail.com]
+Questions: [info@thezao.com]
 ```
 
 ### Capacity + Attendee Limit

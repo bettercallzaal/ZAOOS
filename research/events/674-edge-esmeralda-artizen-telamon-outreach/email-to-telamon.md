@@ -37,7 +37,7 @@ Looking forward to it,
 
 Zaal
 Founder, The ZAO | ZAO Fund for Emerging Culture
-zaal@thezao.com | x.com/bettercallzaal | thezao.com
+info@thezao.com | x.com/bettercallzaal | thezao.com
 
 ---
 

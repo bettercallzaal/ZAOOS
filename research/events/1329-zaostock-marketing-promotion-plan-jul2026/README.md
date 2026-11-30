@@ -162,7 +162,7 @@ industry connections.
 Tickets: [Eventbrite link] | [Price] GA / [Price] VIP
 More info: wavewarz.info | thezao.com
 
-Media contact: Zaal Panthaki, @bettercallzaal on X, zaalp99@gmail.com
+Media contact: Zaal Panthaki, @bettercallzaal on X, info@thezao.com
 ```
 
 ---

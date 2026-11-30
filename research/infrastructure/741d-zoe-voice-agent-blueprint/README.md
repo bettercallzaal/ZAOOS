@@ -416,7 +416,7 @@ Same Hermes subprocess model (coder = Sonnet, critic = Haiku or local Ollama for
 **Mitigation:** Per `.claude/rules/pii-hygiene.md`:
 - Call transcripts are written to `~/.zao/private/` (off-repo), not inside the ZAOOS working tree.
 - Before any transcript is added to a research doc or Bonfire episode, redact PII per the allowlist.
-- Email allowlist: zaal@thezao.com, zoe-zao@agentmail.to, etc. Any other email is redacted to `<redacted-email>`.
+- Email allowlist: info@thezao.com, zoe-zao@agentmail.to, etc. Any other email is redacted to `<redacted-email>`.
 - Telegram handles: only @zaoclaw_bot, @zoe_hermes_bot, @ZAOstockTeamBot, @zabal_bonfire are unredacted. Others become `<redacted-handle>`.
 
 **Cost impact:** Manual overhead. If call volume grows, add a pre-commit hook to scan transcripts for PII patterns.

@@ -186,7 +186,7 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
         'done',
         '[ "$repo" = "o/r" ] || exit 0', // only THIS repo, named with -R, has PRs
         'f="$(dirname "$0")/$(printf %s "$head" | tr / _)"',
-        '[ -f "$f" ] && cat "$f"',
+        'if [ -f "$f" ]; then cat "$f"; else echo "rows 0"; fi',
         'exit 0',
         '',
       ].join('\n'),
@@ -194,7 +194,11 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
     );
     return { dir, git, fake };
   }
-  /** What `gh pr list --head <head> --json ... --jq ...` prints, per head branch. */
+  /**
+   * What `gh pr list --head <head> --json ... --jq ...` prints, per head branch:
+   * "rows <n>", then "pr <isCrossRepository> <head> <base>" per row not provably a fork's.
+   * No file means no PR: "rows 0".
+   */
   const answer = (fake: string, head: string, text: string) =>
     writeFileSync(join(fake, head.replace(/\//g, '_')), text);
   const runWith = (
@@ -219,8 +223,8 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
     });
   /** The stack as GitHub sees it: ws/second's open PR is based on ws/first, itself an open PR. */
   const openStack = (fake: string) => {
-    answer(fake, 'ws/second', 'ws/second ws/first\n');
-    answer(fake, 'ws/first', 'ws/first\n');
+    answer(fake, 'ws/second', 'rows 1\npr false ws/second ws/first\n');
+    answer(fake, 'ws/first', 'rows 1\npr false ws/first main\n');
   };
 
   it(
@@ -285,26 +289,26 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
   );
 
   for (const [label, setup] of [
-    ['a base that is no open PR head', (f: string) => answer(f, 'ws/second', 'ws/second ws/first\n')],
+    ['a base that is no open PR head', (f: string) => answer(f, 'ws/second', 'rows 1\npr false ws/second ws/first\n')],
     [
       'a stack base that origin does not have',
       (f: string) => {
-        answer(f, 'ws/second', 'ws/second ws/random\n');
-        answer(f, 'ws/random', 'ws/random\n');
+        answer(f, 'ws/second', 'rows 1\npr false ws/second ws/random\n');
+        answer(f, 'ws/random', 'rows 1\npr false ws/random main\n');
       },
     ],
     [
       'two open PRs for this branch',
       (f: string) => {
-        answer(f, 'ws/second', 'ws/second ws/first\nws/second main\n');
-        answer(f, 'ws/first', 'ws/first\n');
+        answer(f, 'ws/second', 'rows 2\npr false ws/second ws/first\npr false ws/second main\n');
+        answer(f, 'ws/first', 'rows 1\npr false ws/first main\n');
       },
     ],
     [
       'two open PRs with the base as head',
       (f: string) => {
-        answer(f, 'ws/second', 'ws/second ws/first\n');
-        answer(f, 'ws/first', 'ws/first\nws/first\n');
+        answer(f, 'ws/second', 'rows 1\npr false ws/second ws/first\n');
+        answer(f, 'ws/first', 'rows 2\npr false ws/first main\npr false ws/first main\n');
       },
     ],
     [
@@ -347,8 +351,8 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
     'the stack base is matched as a literal name, not a pattern (ws/f.rst does not hide ws/fxrst)',
     () => {
       const { dir, git, fake } = stack('ws/f.rst');
-      answer(fake, 'ws/second', 'ws/second ws/f.rst\n');
-      answer(fake, 'ws/f.rst', 'ws/f.rst\n');
+      answer(fake, 'ws/second', 'rows 1\npr false ws/second ws/f.rst\n');
+      answer(fake, 'ws/f.rst', 'rows 1\npr false ws/f.rst main\n');
       expect(runWith(CHECK, dir, fake).status).toBe(0); // the stack alone passes
       git('checkout', '-q', '-b', 'ws/fxrst', 'origin/main');
       writeFileSync(join(dir, 'x.txt'), 'x\n');
@@ -368,7 +372,7 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
     'first push, no PR yet: INHERIT_STACK_BASE names the base, and it is still verified',
     () => {
       const { dir, fake } = stack();
-      answer(fake, 'ws/first', 'ws/first\n'); // ws/second has no PR yet
+      answer(fake, 'ws/first', 'rows 1\npr false ws/first main\n'); // ws/second has no PR yet
       expect(runWith(CHECK, dir, fake, ['--stack'], { INHERIT_STACK_BASE: 'ws/first' }).status).toBe(0);
       const fresh = stack();
       expect(
@@ -383,8 +387,8 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
     'an own PR based on main wins over INHERIT_STACK_BASE',
     () => {
       const { dir, fake } = stack();
-      answer(fake, 'ws/second', 'ws/second main\n');
-      answer(fake, 'ws/first', 'ws/first\n');
+      answer(fake, 'ws/second', 'rows 1\npr false ws/second main\n');
+      answer(fake, 'ws/first', 'rows 1\npr false ws/first main\n');
       const r = runWith(CHECK, dir, fake, ['--stack'], { INHERIT_STACK_BASE: 'ws/first' });
       expect(r.status).toBe(1);
     },
@@ -401,6 +405,53 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
       const r = runWith(CHECK, dir, fake, ['--stack'], { GH_REPO: 'o/r' });
       expect(r.status).toBe(1);
       expect(readFileSync(join(fake, 'calls'), 'utf8')).toContain('-R evil/r');
+    },
+    T,
+  );
+
+  for (const [label, own, base] of [
+    ['a full page of PRs for the base (uniqueness unprovable)', 'rows 1\npr false ws/second ws/first\n',
+      'rows 100\npr false ws/first main\n'],
+    ['a malformed second row for the base', 'rows 1\npr false ws/second ws/first\n',
+      'rows 2\npr false ws/first main\npr null null main\n'],
+    ['a malformed own row', 'rows 1\npr null ws/second ws/first\n', 'rows 1\npr false ws/first main\n'],
+    ['gh output with no row count', 'pr false ws/second ws/first\n', 'rows 1\npr false ws/first main\n'],
+  ] as const) {
+    it(
+      `still refuses: ${label}`,
+      () => {
+        const { dir, fake } = stack();
+        answer(fake, 'ws/second', own);
+        answer(fake, 'ws/first', base);
+        expect(runWith(CHECK, dir, fake).status).toBe(1);
+      },
+      T,
+    );
+  }
+
+  it(
+    'INHERIT_STACK_BASE is used only when gh PROVES there is no own PR',
+    () => {
+      for (const own of ['garbage\n', 'rows 2\npr false ws/second main\npr false ws/second main\n']) {
+        const { dir, fake } = stack();
+        answer(fake, 'ws/second', own);
+        answer(fake, 'ws/first', 'rows 1\npr false ws/first main\n');
+        const r = runWith(CHECK, dir, fake, ['--stack'], { INHERIT_STACK_BASE: 'ws/first' });
+        expect(r.status).toBe(1);
+      }
+    },
+    T,
+  );
+
+  it(
+    'a non-GitHub origin never borrows GitHub PRs (notgithub.com, a github.com path segment)',
+    () => {
+      for (const url of ['https://notgithub.com/o/r.git', 'https://gitlab.com/github.com/o/r.git']) {
+        const { dir, git, fake } = stack();
+        openStack(fake);
+        git('remote', 'set-url', 'origin', url);
+        expect(runWith(CHECK, dir, fake).status).toBe(1);
+      }
     },
     T,
   );

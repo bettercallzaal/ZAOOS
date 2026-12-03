@@ -42,34 +42,42 @@ origin_slug() {
   u=$(git config --get remote.origin.url 2>/dev/null) || return 1
   u=${u%/}
   u=${u%.git}
-  s=$(printf '%s\n' "$u" | sed -n -E 's#^.*github\.com[:/]([^/]+/[^/]+)$#\1#p')
+  # the HOST must be github.com (not notgithub.com, not a path segment elsewhere)
+  s=$(printf '%s\n' "$u" \
+    | sed -n -E 's#^((https?|ssh)://)?([^@/:]+@)?github\.com[:/]([^/:]+/[^/:]+)$#\4#p')
   [ -n "$s" ] || return 1
   printf '%s\n' "$s"
 }
-# own_base <slug> <branch>: the base of the branch's one open same-repo PR
-own_base() {
-  o=$(gh pr list -R "$1" --head "$2" --state open --limit 100 \
+# prs <slug> <head>: "rows <n>" (every open PR with that head, forks included),
+# then "pr <isCrossRepository> <head> <base>" for each one NOT provably a fork's.
+# Fails when gh fails, the count is missing, or the page is full (uniqueness
+# would be unprovable).
+prs() {
+  out=$(gh pr list -R "$1" --head "$2" --state open --limit 100 \
     --json headRefName,baseRefName,isCrossRepository \
-    --jq '.[] | select(.isCrossRepository == false) | .headRefName + " " + .baseRefName' \
-    2>/dev/null) || return 1
-  o=$(printf '%s\n' "$o" | sed '/^$/d')
-  [ "$(printf '%s\n' "$o" | sed '/^$/d' | wc -l | tr -d ' ')" = "1" ] || return 1
-  [ "${o%% *}" = "$2" ] || return 1
-  printf '%s\n' "${o#* }"
-}
-# open_head <slug> <branch>: is the branch the head of exactly one open same-repo PR?
-open_head() {
-  h=$(gh pr list -R "$1" --head "$2" --state open --limit 100 \
-    --json headRefName,isCrossRepository \
-    --jq '.[] | select(.isCrossRepository == false) | .headRefName' 2>/dev/null) || return 1
-  [ "$(printf '%s\n' "$h" | sed '/^$/d')" = "$2" ]
+    --jq '"rows \(length)", (.[] | select(.isCrossRepository != true)
+      | "pr \(.isCrossRepository) \(.headRefName) \(.baseRefName)")' 2>/dev/null) || return 1
+  out=$(printf '%s\n' "$out" | sed '/^$/d')
+  n=$(printf '%s\n' "$out" | sed -n 's/^rows \([0-9][0-9]*\)$/\1/p')
+  [ "$(printf '%s\n' "$n" | sed '/^$/d' | wc -l | tr -d ' ')" = "1" ] || return 1
+  [ "$n" -lt 100 ] || return 1
+  printf '%s\n' "$out" | grep '^pr ' || true
 }
 if [ "${1:-}" = "--stack" ] && command -v gh >/dev/null 2>&1 && slug=$(origin_slug); then
-  if ! cand=$(own_base "$slug" "$head_ref"); then
-    cand="${INHERIT_STACK_BASE:-}"
+  cand=""
+  if own=$(prs "$slug" "$head_ref"); then
+    case "$(printf '%s\n' "$own" | sed '/^$/d' | wc -l | tr -d ' ')" in
+      # no PR yet (proved, not assumed): zao-pr-open's first push may name the base
+      0) cand="${INHERIT_STACK_BASE:-}" ;;
+      # one own PR: its base, and only if the row is well-formed for this branch
+      1) case "$own" in "pr false $head_ref "*) cand=${own#"pr false $head_ref "} ;; esac ;;
+    esac
   fi
   case "$cand" in "" | main | master | "$head_ref" | *" "*) cand="" ;; esac
-  if [ -n "$cand" ] && open_head "$slug" "$cand" \
+  # the base must be the head of exactly one open same-repo PR, well-formed
+  if [ -n "$cand" ] && heads=$(prs "$slug" "$cand") \
+    && [ "$(printf '%s\n' "$heads" | sed '/^$/d' | wc -l | tr -d ' ')" = "1" ] \
+    && case "$heads" in "pr false $cand "*) true ;; *) false ;; esac \
     && git rev-parse --verify --quiet "refs/remotes/origin/$cand" >/dev/null 2>&1; then
     STACK="origin/$cand"
   fi

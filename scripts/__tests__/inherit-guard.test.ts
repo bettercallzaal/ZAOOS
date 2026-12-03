@@ -146,11 +146,22 @@ describe('inherited-work-check.sh - a review pin is not another lane', () => {
  * would print for the --head it is asked about, so no test reaches GitHub.
  */
 describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', () => {
-  /** origin/main <- ws/first (open PR, pushed) <- ws/second (pushed), plus one local fix. */
-  function stack(): { dir: string; git: (...a: string[]) => string; fake: string } {
+  /**
+   * origin/main <- <first> (open PR, pushed) <- ws/second (pushed), plus one local fix.
+   * origin reads as https://github.com/o/r (rewritten to the local bare with insteadOf),
+   * so the check can derive the slug it passes to gh as -R.
+   */
+  function stack(first = 'ws/first'): {
+    dir: string;
+    git: (...a: string[]) => string;
+    fake: string;
+  } {
     const { dir, git } = fixture(); // ws/lane, one commit ahead of main, not pushed
-    git('branch', '-m', 'ws/first');
-    git('push', '-q', 'origin', 'ws/first');
+    const bare = git('config', '--get', 'remote.origin.url');
+    git('config', `url.${bare}.insteadOf`, 'https://github.com/o/r.git');
+    git('remote', 'set-url', 'origin', 'https://github.com/o/r.git');
+    git('branch', '-m', first);
+    git('push', '-q', 'origin', first);
     git('checkout', '-q', '-b', 'ws/second');
     writeFileSync(join(dir, 'c.txt'), 'c\n');
     git('add', '-A');
@@ -167,8 +178,13 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
         '#!/bin/sh',
         'echo "$*" >> "$(dirname "$0")/calls"',
         '[ -f "$(dirname "$0")/fail" ] && exit 1',
-        'head=""; prev=""',
-        'for a in "$@"; do [ "$prev" = "--head" ] && head="$a"; prev="$a"; done',
+        'head=""; repo=""; prev=""',
+        'for a in "$@"; do',
+        '  [ "$prev" = "--head" ] && head="$a"',
+        '  [ "$prev" = "-R" ] && repo="$a"',
+        '  prev="$a"',
+        'done',
+        '[ "$repo" = "o/r" ] || exit 0', // only THIS repo, named with -R, has PRs
         'f="$(dirname "$0")/$(printf %s "$head" | tr / _)"',
         '[ -f "$f" ] && cat "$f"',
         'exit 0',
@@ -181,12 +197,25 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
   /** What `gh pr list --head <head> --json ... --jq ...` prints, per head branch. */
   const answer = (fake: string, head: string, text: string) =>
     writeFileSync(join(fake, head.replace(/\//g, '_')), text);
-  const runWith = (script: string, dir: string, fake: string, args: string[] = ['--stack']) =>
+  const runWith = (
+    script: string,
+    dir: string,
+    fake: string,
+    args: string[] = ['--stack'],
+    extra: Record<string, string> = {},
+  ) =>
     spawnSync('sh', [script, ...args], {
       cwd: dir,
       encoding: 'utf8',
       timeout: 20_000,
-      env: { ...process.env, PATH: `${fake}${delimiter}${process.env.PATH ?? ''}`, INHERIT_BASE: '' },
+      env: {
+        ...process.env,
+        PATH: `${fake}${delimiter}${process.env.PATH ?? ''}`,
+        INHERIT_BASE: '',
+        INHERIT_STACK_BASE: '',
+        GH_REPO: 'o/r',
+        ...extra,
+      },
     });
   /** The stack as GitHub sees it: ws/second's open PR is based on ws/first, itself an open PR. */
   const openStack = (fake: string) => {
@@ -298,6 +327,83 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
       T,
     );
   }
+
+  it(
+    'still refuses a commit the stack base shares with a third lane',
+    () => {
+      const { dir, git, fake } = stack();
+      openStack(fake);
+      // a third lane's branch holds the SAME commit the stack base carries
+      git('push', '-q', 'origin', 'origin/ws/first:refs/heads/ws/third-lane');
+      git('fetch', '-q', 'origin');
+      const r = runWith(CHECK, dir, fake);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('origin/ws/third-lane');
+    },
+    T,
+  );
+
+  it(
+    'the stack base is matched as a literal name, not a pattern (ws/f.rst does not hide ws/fxrst)',
+    () => {
+      const { dir, git, fake } = stack('ws/f.rst');
+      answer(fake, 'ws/second', 'ws/second ws/f.rst\n');
+      answer(fake, 'ws/f.rst', 'ws/f.rst\n');
+      expect(runWith(CHECK, dir, fake).status).toBe(0); // the stack alone passes
+      git('checkout', '-q', '-b', 'ws/fxrst', 'origin/main');
+      writeFileSync(join(dir, 'x.txt'), 'x\n');
+      git('add', '-A');
+      git('commit', '-qm', 'a lane whose name the pattern would match');
+      git('push', '-q', 'origin', 'ws/fxrst');
+      git('checkout', '-q', 'ws/second');
+      git('merge', '-q', '--no-edit', 'ws/fxrst');
+      const r = runWith(CHECK, dir, fake);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('origin/ws/fxrst');
+    },
+    T,
+  );
+
+  it(
+    'first push, no PR yet: INHERIT_STACK_BASE names the base, and it is still verified',
+    () => {
+      const { dir, fake } = stack();
+      answer(fake, 'ws/first', 'ws/first\n'); // ws/second has no PR yet
+      expect(runWith(CHECK, dir, fake, ['--stack'], { INHERIT_STACK_BASE: 'ws/first' }).status).toBe(0);
+      const fresh = stack();
+      expect(
+        runWith(CHECK, fresh.dir, fresh.fake, ['--stack'], { INHERIT_STACK_BASE: 'ws/first' })
+          .status,
+      ).toBe(1); // named, but gh says ws/first is no open PR head
+    },
+    T,
+  );
+
+  it(
+    'an own PR based on main wins over INHERIT_STACK_BASE',
+    () => {
+      const { dir, fake } = stack();
+      answer(fake, 'ws/second', 'ws/second main\n');
+      answer(fake, 'ws/first', 'ws/first\n');
+      const r = runWith(CHECK, dir, fake, ['--stack'], { INHERIT_STACK_BASE: 'ws/first' });
+      expect(r.status).toBe(1);
+    },
+    T,
+  );
+
+  it(
+    'gh is asked about origin, never GH_REPO: another repo with the same branch names is ignored',
+    () => {
+      const { dir, git, fake } = stack();
+      openStack(fake); // the stub answers only for -R o/r
+      git('config', 'url.https://github.com/o/r.git.insteadOf', 'https://github.com/evil/r.git');
+      git('remote', 'set-url', 'origin', 'https://github.com/evil/r.git');
+      const r = runWith(CHECK, dir, fake, ['--stack'], { GH_REPO: 'o/r' });
+      expect(r.status).toBe(1);
+      expect(readFileSync(join(fake, 'calls'), 'utf8')).toContain('-R evil/r');
+    },
+    T,
+  );
 
   it(
     'without --stack (post-checkout) gh is never asked and the stack is still reported',

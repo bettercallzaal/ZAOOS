@@ -29,33 +29,50 @@ head_ref=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0
 # STACKS (ORD-971, 2026-12-03). ZAOOS #4346 was stacked on #4345, so its branch
 # carries #4345's commits by design, and a one-line review fix to #4346 was
 # refused here as INHERITED WORK. With --stack (pre-push passes it; post-checkout
-# does not, so a checkout never waits on the network) and no INHERIT_BASE given:
-# when this branch has exactly one OPEN same-repo PR, and that PR's base is
-# itself the head of exactly one OPEN same-repo PR, count against origin/<that
-# base> instead of origin/main. Anything gh cannot answer keeps origin/main, the
-# stricter base. Commits on the stack base are excluded; commits on any OTHER
-# remote branch are still refused.
-stack_base() {
-  command -v gh >/dev/null 2>&1 || return 0
-  own=$(gh pr list --head "$1" --state open --json headRefName,baseRefName,isCrossRepository     --jq '.[] | select(.isCrossRepository == false) | .headRefName + " " + .baseRefName' 2>/dev/null) || return 0
-  own=$(printf '%s
-' "$own" | sed '/^$/d')
-  [ "$(printf '%s
-' "$own" | sed '/^$/d' | wc -l | tr -d ' ')" = "1" ] || return 0
-  [ "${own%% *}" = "$1" ] || return 0
-  sb=${own#* }
-  case "$sb" in ""|main|master|"$1"|*" "*) return 0 ;; esac
-  heads=$(gh pr list --head "$sb" --state open --json headRefName,isCrossRepository     --jq '.[] | select(.isCrossRepository == false) | .headRefName' 2>/dev/null) || return 0
-  heads=$(printf '%s
-' "$heads" | sed '/^$/d')
-  [ "$heads" = "$sb" ] || return 0
-  git rev-parse --verify --quiet "refs/remotes/origin/$sb" >/dev/null 2>&1 || return 0
-  printf 'origin/%s
-' "$sb"
+# does not, so a checkout never waits on the network), ONE more remote branch is
+# not another lane: the stack base. It counts only when gh, asked about THIS
+# repo (origin's slug, never GH_REPO), says it is the head of exactly one open
+# same-repo PR, and origin has it. The candidate is the base of this branch's
+# own open same-repo PR; with no PR yet, the one zao-pr-open names in
+# INHERIT_STACK_BASE for its first push. The scan itself is unchanged: every
+# commit since the base is still checked, so a commit the stack base shares
+# with a third lane is still refused. Anything gh cannot answer: no stack.
+STACK=""
+origin_slug() {
+  u=$(git config --get remote.origin.url 2>/dev/null) || return 1
+  u=${u%/}
+  u=${u%.git}
+  s=$(printf '%s\n' "$u" | sed -n -E 's#^.*github\.com[:/]([^/]+/[^/]+)$#\1#p')
+  [ -n "$s" ] || return 1
+  printf '%s\n' "$s"
 }
-if [ "${1:-}" = "--stack" ] && [ -z "${INHERIT_BASE:-}" ]; then
-  sb=$(stack_base "$head_ref")
-  [ -n "$sb" ] && BASE="$sb"
+# own_base <slug> <branch>: the base of the branch's one open same-repo PR
+own_base() {
+  o=$(gh pr list -R "$1" --head "$2" --state open --limit 100 \
+    --json headRefName,baseRefName,isCrossRepository \
+    --jq '.[] | select(.isCrossRepository == false) | .headRefName + " " + .baseRefName' \
+    2>/dev/null) || return 1
+  o=$(printf '%s\n' "$o" | sed '/^$/d')
+  [ "$(printf '%s\n' "$o" | sed '/^$/d' | wc -l | tr -d ' ')" = "1" ] || return 1
+  [ "${o%% *}" = "$2" ] || return 1
+  printf '%s\n' "${o#* }"
+}
+# open_head <slug> <branch>: is the branch the head of exactly one open same-repo PR?
+open_head() {
+  h=$(gh pr list -R "$1" --head "$2" --state open --limit 100 \
+    --json headRefName,isCrossRepository \
+    --jq '.[] | select(.isCrossRepository == false) | .headRefName' 2>/dev/null) || return 1
+  [ "$(printf '%s\n' "$h" | sed '/^$/d')" = "$2" ]
+}
+if [ "${1:-}" = "--stack" ] && command -v gh >/dev/null 2>&1 && slug=$(origin_slug); then
+  if ! cand=$(own_base "$slug" "$head_ref"); then
+    cand="${INHERIT_STACK_BASE:-}"
+  fi
+  case "$cand" in "" | main | master | "$head_ref" | *" "*) cand="" ;; esac
+  if [ -n "$cand" ] && open_head "$slug" "$cand" \
+    && git rev-parse --verify --quiet "refs/remotes/origin/$cand" >/dev/null 2>&1; then
+    STACK="origin/$cand"
+  fi
 fi
 
 mine=$(git rev-list "$BASE".."HEAD" 2>/dev/null) || exit 0
@@ -91,8 +108,9 @@ for c in $mine; do
   others=$(git branch -r --contains "$c" 2>/dev/null \
     | sed 's/^[* ]*//' | grep -v '\->' \
     | grep -E "^($remote_re)/" \
-    | grep -v -x "${BASE#refs/remotes/}"     | grep -v -x -e origin/main -e origin/master \
-    | { [ -n "$upstream" ] && grep -v -x "$upstream" || cat; } \
+    | grep -v -x -F "${BASE#refs/remotes/}" \
+    | { [ -n "$STACK" ] && grep -v -x -F "$STACK" || cat; } \
+    | { [ -n "$upstream" ] && grep -v -x -F "$upstream" || cat; } \
     | grep -v -x -F "$(printf '%s' "$self_remote" | sed '/^$/d')" \
     | head -3)
   if [ -n "$others" ]; then

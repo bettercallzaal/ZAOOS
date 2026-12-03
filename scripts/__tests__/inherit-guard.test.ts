@@ -186,7 +186,14 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
         'done',
         '[ "$repo" = "o/r" ] || exit 0', // only THIS repo, named with -R, has PRs
         'f="$(dirname "$0")/$(printf %s "$head" | tr / _)"',
-        'if [ -f "$f" ]; then cat "$f"; else echo "rows 0"; fi',
+        '[ -f "$f" ] || { echo "rows 0"; exit 0; }',
+        // a 4-field row gets headRefOid = where origin has that head NOW (as GitHub would say)
+        'while IFS= read -r l; do',
+        '  set -- $l',
+        '  if [ "$1" = pr ] && [ $# -eq 4 ]; then',
+        '    echo "$l $(git ls-remote origin "refs/heads/$3" | cut -f1)"',
+        '  else echo "$l"; fi',
+        'done < "$f"',
         'exit 0',
         '',
       ].join('\n'),
@@ -196,7 +203,8 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
   }
   /**
    * What `gh pr list --head <head> --json ... --jq ...` prints, per head branch:
-   * "rows <n>", then "pr <isCrossRepository> <head> <base>" per row not provably a fork's.
+   * "rows <n>", then "pr <isCrossRepository> <head> <base> <headRefOid>" per row not provably
+   * a fork's. A row written with 4 fields gets the oid origin really has for that head.
    * No file means no PR: "rows 0".
    */
   const answer = (fake: string, head: string, text: string) =>
@@ -452,6 +460,47 @@ describe('inherited-work-check.sh --stack - a follow-up fix on a stacked PR', ()
         git('remote', 'set-url', 'origin', url);
         expect(runWith(CHECK, dir, fake).status).toBe(1);
       }
+    },
+    T,
+  );
+
+  it(
+    'a stale or locally moved origin/<base> is no stack: it must sit at the PR head oid',
+    () => {
+      // evaluator repro (probe-stale.sh): GitHub's ws/first is at A; the local
+      // origin/ws/first carries one more commit, Z, from another lane, and ws/second sits on it
+      const { dir, git, fake } = stack();
+      const prHead = git('rev-parse', 'origin/ws/first');
+      git('checkout', '-q', '-b', 'tmp-z', 'origin/ws/first');
+      writeFileSync(join(dir, 'z.txt'), 'z\n');
+      git('add', '-A');
+      git('commit', '-qm', 'OTHER LANE Z');
+      git('update-ref', 'refs/remotes/origin/ws/first', 'HEAD');
+      git('checkout', '-q', '-b', 'ws/third');
+      writeFileSync(join(dir, 'd.txt'), 'd\n');
+      git('add', '-A');
+      git('commit', '-qm', 'the stacked branch own commit');
+      git('branch', '-q', '-D', 'tmp-z');
+      answer(fake, 'ws/first', `rows 1\npr false ws/first main ${prHead}\n`);
+      const r = runWith(CHECK, dir, fake, ['--stack'], { INHERIT_STACK_BASE: 'ws/first' });
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('origin/ws/first');
+      // green control: the same, with gh saying the PR head IS where origin/ws/first sits
+      // (origin/ws/second also holds ws/first's commit; drop its local ref so only the oid differs)
+      git('update-ref', '-d', 'refs/remotes/origin/ws/second');
+      answer(fake, 'ws/first', `rows 1\npr false ws/first main ${git('rev-parse', 'origin/ws/first')}\n`);
+      expect(runWith(CHECK, dir, fake, ['--stack'], { INHERIT_STACK_BASE: 'ws/first' }).status).toBe(0);
+    },
+    T,
+  );
+
+  it(
+    'a base row with no head oid is no stack',
+    () => {
+      const { dir, fake } = stack();
+      answer(fake, 'ws/second', 'rows 1\npr false ws/second ws/first\n');
+      answer(fake, 'ws/first', 'rows 1\npr false ws/first main null\n');
+      expect(runWith(CHECK, dir, fake).status).toBe(1);
     },
     T,
   );

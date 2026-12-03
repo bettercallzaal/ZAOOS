@@ -49,14 +49,15 @@ origin_slug() {
   printf '%s\n' "$s"
 }
 # prs <slug> <head>: "rows <n>" (every open PR with that head, forks included),
-# then "pr <isCrossRepository> <head> <base>" for each one NOT provably a fork's.
-# Fails when gh fails, the count is missing, or the page is full (uniqueness
-# would be unprovable).
+# then "pr <isCrossRepository> <head> <base> <headRefOid>" for each one NOT
+# provably a fork's. Fails when gh fails, the count is missing, or the page is
+# full (uniqueness would be unprovable).
 prs() {
   out=$(gh pr list -R "$1" --head "$2" --state open --limit 100 \
-    --json headRefName,baseRefName,isCrossRepository \
+    --json headRefName,baseRefName,isCrossRepository,headRefOid \
     --jq '"rows \(length)", (.[] | select(.isCrossRepository != true)
-      | "pr \(.isCrossRepository) \(.headRefName) \(.baseRefName)")' 2>/dev/null) || return 1
+      | "pr \(.isCrossRepository) \(.headRefName) \(.baseRefName) \(.headRefOid)")' \
+    2>/dev/null) || return 1
   out=$(printf '%s\n' "$out" | sed '/^$/d')
   n=$(printf '%s\n' "$out" | sed -n 's/^rows \([0-9][0-9]*\)$/\1/p')
   [ "$(printf '%s\n' "$n" | sed '/^$/d' | wc -l | tr -d ' ')" = "1" ] || return 1
@@ -70,16 +71,28 @@ if [ "${1:-}" = "--stack" ] && command -v gh >/dev/null 2>&1 && slug=$(origin_sl
       # no PR yet (proved, not assumed): zao-pr-open's first push may name the base
       0) cand="${INHERIT_STACK_BASE:-}" ;;
       # one own PR: its base, and only if the row is well-formed for this branch
-      1) case "$own" in "pr false $head_ref "*) cand=${own#"pr false $head_ref "} ;; esac ;;
+      1) case "$own" in "pr false $head_ref "*)
+           cand=${own#"pr false $head_ref "}
+           cand=${cand%% *} ;;
+         esac ;;
     esac
   fi
   case "$cand" in "" | main | master | "$head_ref" | *" "*) cand="" ;; esac
-  # the base must be the head of exactly one open same-repo PR, well-formed
+  # the base must be the head of exactly one open same-repo PR, well-formed, and
+  # the local origin/<base> must sit EXACTLY at that PR's head: a stale or
+  # locally moved tracking ref could otherwise carry another lane's commit past
+  # this check (evaluator on ORD-971). No match: no stack.
   if [ -n "$cand" ] && heads=$(prs "$slug" "$cand") \
-    && [ "$(printf '%s\n' "$heads" | sed '/^$/d' | wc -l | tr -d ' ')" = "1" ] \
-    && case "$heads" in "pr false $cand "*) true ;; *) false ;; esac \
-    && git rev-parse --verify --quiet "refs/remotes/origin/$cand" >/dev/null 2>&1; then
-    STACK="origin/$cand"
+    && [ "$(printf '%s\n' "$heads" | sed '/^$/d' | wc -l | tr -d ' ')" = "1" ]; then
+    case "$heads" in
+      "pr false $cand "*)
+        oid=${heads##* }
+        local_oid=$(git rev-parse --verify --quiet "refs/remotes/origin/$cand" 2>/dev/null || true)
+        if printf '%s\n' "$oid" | grep -qx '[0-9a-f]\{40\}' && [ "$local_oid" = "$oid" ]; then
+          STACK="origin/$cand"
+        fi
+        ;;
+    esac
   fi
 fi
 

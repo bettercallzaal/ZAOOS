@@ -3,7 +3,9 @@
 # This is the enforcing half. post-checkout can only warn, because git has no
 # pre-checkout hook; pushing is the moment the mistake becomes everyone else's.
 [ "${ZAO_SKIP_INHERIT_CHECK:-}" = "1" ] && exit 0
-if ! sh "$(dirname "$0")/inherited-work-check.sh"; then
+# --stack: a branch whose open PR is stacked on another open PR counts against
+# that PR's head, not origin/main (ORD-971). Only here: it asks gh.
+if ! sh "$(dirname "$0")/inherited-work-check.sh" --stack; then
   printf '%s\n' "" >&2
   printf '%s\n' "  Refusing the push. If you are certain this is intended:" >&2
   printf '%s\n' "    ZAO_SKIP_INHERIT_CHECK=1 git push ..." >&2

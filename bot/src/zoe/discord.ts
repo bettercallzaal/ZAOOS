@@ -103,8 +103,10 @@ import {
   feedbackProject,
   newFeedbackLimiter,
   shouldCaptureFeedback,
+  writeFeedbackOrder,
 } from './discord-feedback';
 import { addTeamTask } from './team-tracker';
+import { createOrderRow } from './agent-orders';
 import {
   ADMIN_REFUSAL_LINE,
   ARCHIVE_POST_PERMS,
@@ -153,18 +155,17 @@ async function captureFeedback(message: Message<true>): Promise<void> {
     console.log(`[zoe/discord-feedback] cap reached, not carded: ${message.url}`);
     return;
   }
-  const card = buildFeedbackCard(
-    {
-      guildName: message.guild.name,
-      channelName: name,
-      authorName: message.member?.displayName ?? message.author.username,
-      content: message.content,
-      url: message.url,
-      postedAt: message.createdAt,
-    },
-    feedbackProject(),
-  );
+  const post = {
+    guildName: message.guild.name,
+    channelName: name,
+    authorName: message.member?.displayName ?? message.author.username,
+    content: message.content,
+    url: message.url,
+    postedAt: message.createdAt,
+  };
+  const card = buildFeedbackCard(post, feedbackProject());
   const res = await addTeamTask(card);
+  await writeFeedbackOrder(post, createOrderRow);
   if (res.ok) {
     console.log(`[zoe/discord-feedback] carded ${message.url}`);
     featureRan('discord-feedback', name);

@@ -173,6 +173,28 @@ export function notionOrdersClient(opts: { token: string; fetchImpl?: FetchLike 
   };
 }
 
+/**
+ * Create one row on the Agent orders board (ORD-1349: Discord feedback). The
+ * caller builds the Notion `properties` object; this only sends it. Throws on a
+ * non-2xx so the caller can log it at error level.
+ */
+export async function createOrderRow(
+  opts: { token: string; fetchImpl?: FetchLike },
+  properties: Record<string, unknown>,
+): Promise<void> {
+  const doFetch: FetchLike = opts.fetchImpl ?? ((url, init) => fetch(url, init));
+  const res = await doFetch(`${NOTION_API}/pages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${opts.token}`,
+      'Notion-Version': NOTION_VERSION,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ parent: { type: 'data_source_id', data_source_id: AGENT_ORDERS_DATA_SOURCE_ID }, properties }),
+  });
+  if (!res.ok) throw new Error(`notion create failed: HTTP ${res.status}`);
+}
+
 function errText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }

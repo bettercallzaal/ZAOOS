@@ -164,6 +164,8 @@ const MESSAGE_CREATING = new Set([
   'sendGame',
   // grammY's sendGiftToChannel wraps this raw method. A gift to a user has no chat_id and stays exempt.
   'sendGift',
+  // Posts a visible service message in the group. See the throw below for the suppressed case.
+  'createForumTopic',
   'sendChecklist',
   'forwardMessage',
   'forwardMessages',
@@ -260,6 +262,12 @@ export function createGroupSendCap(opts: GroupSendCapOptions): GroupSendCap {
       }
     }
     console.log(`[group-send-cap] suppressed ${method} to chat ${key} (${v})`);
+    // Every other method resolves a stub so no caller's catch can react. createForumTopic
+    // returns a ForumTopic whose message_thread_id callers store and post into later, so a
+    // fake one would be worse than an error: it rejects instead. The chat is muted at this
+    // point, so a caller's error reply is itself suppressed here and cannot become a send.
+    if (method === 'createForumTopic')
+      throw new Error('group send cap: createForumTopic suppressed');
     return { ok: true, result: suppressedResult(method, key) } as never;
   };
   return { transformer, isMuted: (id) => limiter.isMuted(capKey(id) ?? String(id)) };

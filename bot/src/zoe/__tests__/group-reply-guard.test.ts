@@ -259,6 +259,38 @@ describe('group send cap (grammY transformer)', () => {
     expect(trips).toHaveLength(0);
   });
 
+  it('createForumTopic counts toward the 3; the 4th rejects, is not delivered, trips once', async () => {
+    const { delivered, trips, send } = setup();
+    for (let i = 0; i < 3; i++) await send('createForumTopic', { chat_id: -1, name: `t${i}` });
+    await expect(send('createForumTopic', { chat_id: -1, name: 't3' })).rejects.toThrow(
+      'group send cap: createForumTopic suppressed',
+    );
+    await expect(send('createForumTopic', { chat_id: -1, name: 't4' })).rejects.toThrow(
+      'createForumTopic suppressed',
+    );
+    expect(delivered).toHaveLength(3);
+    expect(trips).toHaveLength(1);
+  });
+
+  it('createForumTopic to the ops chat is exempt', async () => {
+    const { delivered, trips, send } = setup();
+    for (let i = 0; i < 6; i++) await send('createForumTopic', { chat_id: OPS, name: 't' });
+    expect(delivered).toHaveLength(6);
+    expect(trips).toHaveLength(0);
+  });
+
+  it('a rejected createForumTopic cannot produce a delivered message: the error reply is suppressed too', async () => {
+    const { delivered, call, send } = setup();
+    for (let i = 0; i < 3; i++) await send('createForumTopic', { chat_id: -1, name: `t${i}` });
+    // handler shaped like /inittopics: try create, catch, reply with the error
+    try {
+      await send('createForumTopic', { chat_id: -1, name: 'x' });
+    } catch {
+      await call('sendMessage', -1);
+    }
+    expect(delivered).toHaveLength(3);
+  });
+
   it('positive number and positive numeric string stay exempt; the ops chat is exempt in both forms', async () => {
     const { delivered, trips, call } = setup();
     for (let i = 0; i < 6; i++) await call('sendMessage', 42);

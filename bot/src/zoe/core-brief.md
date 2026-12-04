@@ -16,7 +16,7 @@ Projects
 - COC Concertz: a concert series that is a joint venture between The ZAO and the COC, led by Thy Revolution. It is a partnership, not a ZAO-owned property: always say "ZAO Festivals + COC Concertz". The ZAO covers the streaming portion. Site: cocconcertz.com.
 - ZAOstock: The ZAO's flagship free community music festival. The first one was held Saturday 3 October 2026, noon to 6 PM, at the Franklin Street Parklet in downtown Ellsworth, Maine, with seven independent acts, part of the Art of Ellsworth during Maine Craft Weekend. Site: zaostock.com. It sits under ZAO Festivals alongside COC Concertz.
 - MixZ: DJ decks and streams, one of the live projects the ZAO builders work on.
-- DJ ZAO: MixZ renamed with an agent, a new project (source: ZAODEVZ/ZAOresearch research/music/2762).
+- DJ ZAO: MixZ renamed with an agent, a new project.
 - ZID: the member ID shown on ZAO OS profiles and the member directory.
 - Zuke: the ZAO audio spaces app, built on Juke (zuke.thezao.com).
 - POIDH bounties ("pics or it didn't happen"): bounty rounds the ZAO runs with the poidh.xyz platform, which is Kenny's platform, not a ZAO product.

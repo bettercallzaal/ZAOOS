@@ -294,6 +294,8 @@ import { ackPush } from './proactive';
 import { touchLastSeen } from './events';
 import { sendToZaal as sendToZaalRouted, constructRoutingDeps, type SendToZaalOptions } from './telegram-routing';
 import { installAgentMarkupGuard } from '../agent-markup';
+import { botLoopGuard } from '../bot-loop-guard';
+import { createGroupSendCap, groupReplyVerdict, progressMessagesAllowed } from './group-reply-guard';
 import { installSendBudget, runWithSendClass } from './send-budget';
 import { readLaneSnapshot, renderLanes } from './lanes-board';
 import { getCompanionPulse, renderCompanionOverview } from './companion';
@@ -502,6 +504,30 @@ installAgentMarkupGuard(bot);
 // Readable Telegram (tg-format.ts, item 193): markdown the model writes is
 // turned into plain text at egress, so tables and ** never arrive raw.
 installTelegramFormat(bot);
+
+// BOT LOOP GUARD (ORD-1564). First middleware: an update whose sender is a bot
+// never reaches a handler, unless it is on ZOE_ALLOWED_BOT_SENDERS (our own
+// bots, default empty). See bot-loop-guard.ts for the exact rule.
+bot.use(botLoopGuard());
+
+// At most 3 messages per rolling minute per group chat, counted at the one outbound
+// choke point (a grammY API transformer, group-reply-guard.ts). The 4th is not sent;
+// it mutes the chat for 10 minutes and posts one line to ZAAL BOTZ (the ops chat is
+// exempt from the cap). Private chats are untouched. In-memory: a restart clears it.
+const groupSendCap = createGroupSendCap({
+  opsChatId: () => groupIds().zaalBotzGroup,
+  onTrip: (chatId) => {
+    const line = `ZOE loop guard: chat ${chatId} hit 3 messages in 60s, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
+    console.error(`[zoe/loop-guard] ${line}`);
+    const opsChat = groupIds().zaalBotzGroup;
+    if (opsChat) {
+      bot.api
+        .sendMessage(opsChat, line, { zoeSendClass: 'alarm' } as never)
+        .catch((e) => console.error('[zoe/loop-guard] ops line failed:', (e as Error)?.message));
+    }
+  },
+});
+bot.api.config.use(groupSendCap.transformer);
 
 const usernameHolder: { value: string | null } = { value: null };
 const botIdHolder: { value: number | null } = { value: null };
@@ -3027,6 +3053,9 @@ bot.on('message:text', async (ctx) => {
     return;
   }
 
+  // Muted chat: drop the turn before any model call, so no tokens are spent.
+  if (groupSendCap.isMuted(chatId)) return;
+
   // "@zoe fix: ..." in the ZAO Devz chat runs the Hermes loop, not the concierge.
   // The specific route goes first (first-handler-wins.md); a plain mention falls
   // through. No-op unless the devz fold is on.
@@ -3757,7 +3786,9 @@ function startProgressNarration(
   sendTyping();
   const typingInterval = setInterval(sendTyping, TYPING_REFRESH_MS);
 
-  const spinnerOn = thinkingSpinnerEnabled();
+  // Groups get no progress notes or placeholder (group-reply-guard.ts): the reply cap counts real sends.
+  const noteable = progressMessagesAllowed(ctx.chat?.type);
+  const spinnerOn = noteable && thinkingSpinnerEnabled();
   const replyTo = ctx.chat?.type !== 'private' && ctx.msg?.message_id ? { message_id: ctx.msg.message_id } : undefined;
   const spinner = spinnerOn
     ? startThinkingSpinner({
@@ -3778,13 +3809,13 @@ function startProgressNarration(
   // The native typing indicator still runs; a genuinely long turn can still emit
   // the honest `second` ping. Work turns keep both. (zoe-conversational spec).
   const firstAck =
-    messages.first && !spinnerOn
+    noteable && messages.first && !spinnerOn
       ? setTimeout(() => {
           ctx.reply(messages.first as string).catch(logSwallowed('reply'));
         }, ACK_THRESHOLD_MS)
       : null;
   const secondAck =
-    messages.second && !spinnerOn
+    noteable && messages.second && !spinnerOn
       ? setTimeout(() => {
           ctx.reply(messages.second as string).catch(logSwallowed('reply'));
         }, SECOND_NARRATION_MS)
@@ -4371,6 +4402,17 @@ async function dispatchConcierge(
           }
         })
         .catch((e) => console.error('[zoe/index] extract fan-out failed:', e));
+    }
+
+    // Stay silent means send nothing (group-reply-guard.ts). Checked before the
+    // reply is logged as sent and before the empty-reply notice below, which
+    // would otherwise post a message of its own into the group.
+    if (scope !== 'private') {
+      const gv = groupReplyVerdict(result.reply);
+      if (!gv.send) {
+        console.log(`[zoe/loop-guard] group reply suppressed in chat ${chatId}: ${gv.reason}`);
+        return;
+      }
     }
 
     await pushRecent({ from: 'zoe', text: result.reply }, scope);

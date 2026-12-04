@@ -2,6 +2,7 @@ import { config as loadEnv } from 'dotenv';
 loadEnv();
 
 import { Bot, Context } from 'grammy';
+import { botLoopGuard } from './bot-loop-guard';
 import { startHeartbeat, reportEvent, startCommandPoller } from './lib/cowork';
 import {
   resolveMember,
@@ -62,6 +63,10 @@ bot.use(async (_ctx, next) => {
   if (coworkPaused) return;
   await next();
 });
+
+// Bot-to-bot loop guard (ORD-1564): drop updates sent by bots, unless the sender
+// is on ZOE_ALLOWED_BOT_SENDERS (our own bots, default empty).
+bot.use(botLoopGuard());
 
 // Routing policy: bot must NEVER post in the ZAO Festivals General topic.
 // Anything that lacks an explicit message_thread_id when targeting that

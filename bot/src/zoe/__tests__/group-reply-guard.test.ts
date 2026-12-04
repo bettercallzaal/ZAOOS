@@ -30,6 +30,11 @@ describe('groupReplyVerdict', () => {
     '(Nothing to add here.)',
     '(No reply is necessary.)',
     '(Staying quiet - bot message.)',
+    '(I cannot answer.)',
+    "(I can't respond to this.)",
+    '[Unable to reply]',
+    '*I am unable to comment*',
+    '_I cannot reply here_',
   ])('sends nothing for %j', (text) => {
     expect(groupReplyVerdict(text).send).toBe(false);
   });
@@ -52,6 +57,11 @@ describe('groupReplyVerdict', () => {
     '(Nothing to add to the schedule: it still starts at 7.)',
     '(Stay quiet about the surprise guest and bring a friend.)',
     'I will respond tomorrow with the numbers.',
+    '(I cannot answer that yet, but doors are at 6.)',
+    "(I can't respond to DMs, but you can email the team instead.)",
+    '(Unable to reply right now, however the lineup is posted.)',
+    '(I cannot comment on the lineup until Zaal confirms it: doors are at 6.)',
+    'I cannot answer that without the schedule, which starts at 7.',
   ])('sends a real answer: %j', (text) => {
     expect(groupReplyVerdict(text).send).toBe(true);
   });
@@ -94,7 +104,7 @@ describe('group send cap (grammY transformer)', () => {
 
   const OPS = -500;
   function setup() {
-    const trips: number[] = [];
+    const trips: Array<number | string> = [];
     const cap = createGroupSendCap({ opsChatId: () => OPS, onTrip: (c) => trips.push(c) });
     const delivered: Array<{ method: string; chat: unknown }> = [];
     const prev = vi.fn(async (method: string, payload: { chat_id?: unknown }) => {
@@ -109,7 +119,15 @@ describe('group send cap (grammY transformer)', () => {
           pl: unknown,
         ) => Promise<{ ok: boolean; result: unknown }>
       )(prev, method, { chat_id: chat });
-    return { cap, trips, delivered, call };
+    const send = (method: string, payload: unknown) =>
+      (
+        cap.transformer as never as (
+          p: unknown,
+          m: string,
+          pl: unknown,
+        ) => Promise<{ ok: boolean; result: unknown }>
+      )(prev, method, payload);
+    return { cap, trips, delivered, call, send };
   }
 
   it('3 sends pass and the 4th inside 60 s is suppressed with a well-formed result', async () => {
@@ -133,7 +151,7 @@ describe('group send cap (grammY transformer)', () => {
     const { delivered, trips, call } = setup();
     for (let i = 0; i < 5; i++) await call('sendMessage', -1);
     expect(delivered).toHaveLength(3);
-    expect(trips).toEqual([-1]);
+    expect(trips).toEqual(['-1']);
   });
 
   it('trips exactly once, suppresses while muted, and lifts after 10 minutes', async () => {
@@ -196,6 +214,71 @@ describe('group send cap (grammY transformer)', () => {
     await expect(handler()).resolves.toBeUndefined();
     expect(errorReplies).toBe(0);
     expect(delivered).toHaveLength(3);
+  });
+
+  it.each([
+    ['numeric string', '-1001'],
+    ['@username', '@SomeChannel'],
+  ])('caps a %s chat_id like a numeric one', async (_n, id) => {
+    const { delivered, trips, call } = setup();
+    for (let i = 0; i < 5; i++) await call('sendMessage', id);
+    expect(delivered).toHaveLength(3);
+    expect(trips).toHaveLength(1);
+  });
+
+  it('treats "-1001" and -1001 as the same chat, and "@A" and "@a" as one', async () => {
+    const { delivered, call } = setup();
+    await call('sendMessage', -1001);
+    await call('sendMessage', '-1001');
+    await call('sendMessage', '@Chan');
+    await call('sendMessage', '@chan');
+    await call('sendMessage', -1001);
+    await call('sendMessage', '@CHAN');
+    // each chat is at its 3: a 4th in either spelling is suppressed
+    await call('sendMessage', '-1001');
+    await call('sendMessage', '@Chan');
+    expect(delivered).toHaveLength(6);
+  });
+
+  it('positive number and positive numeric string stay exempt; the ops chat is exempt in both forms', async () => {
+    const { delivered, trips, call } = setup();
+    for (let i = 0; i < 6; i++) await call('sendMessage', 42);
+    for (let i = 0; i < 6; i++) await call('sendMessage', '42');
+    for (let i = 0; i < 6; i++) await call('sendMessage', OPS);
+    for (let i = 0; i < 6; i++) await call('sendMessage', String(OPS));
+    expect(delivered).toHaveLength(24);
+    expect(trips).toHaveLength(0);
+  });
+
+  it('an edit or delete of a suppressed send (message_id 0) is never sent and resolves', async () => {
+    const { delivered, trips, send, call } = setup();
+    for (let i = 0; i < 3; i++) await call('sendMessage', -1);
+    const sent = await call('sendMessage', -1);
+    const id = (sent.result as { message_id: number }).message_id;
+    expect(id).toBe(0);
+    const before = delivered.length;
+    for (const m of [
+      'editMessageText',
+      'editMessageCaption',
+      'editMessageReplyMarkup',
+      'deleteMessage',
+      'pinChatMessage',
+      'setMessageReaction',
+    ]) {
+      await expect(send(m, { chat_id: -1, message_id: id })).resolves.toEqual({
+        ok: true,
+        result: true,
+      });
+    }
+    await expect(send('deleteMessages', { chat_id: -1, message_ids: [0, 0] })).resolves.toEqual({
+      ok: true,
+      result: true,
+    });
+    expect(delivered).toHaveLength(before);
+    expect(trips).toHaveLength(1);
+    // a real message id still goes through
+    await send('deleteMessage', { chat_id: -1, message_id: 7 });
+    expect(delivered).toHaveLength(before + 1);
   });
 
   it('progress notes are private-chat only', () => {

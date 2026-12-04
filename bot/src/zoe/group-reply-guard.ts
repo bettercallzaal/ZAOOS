@@ -30,7 +30,7 @@ const NO_REPLY_INTENT = new RegExp(
     // stay / staying silent or quiet
     String.raw`(?:i(?:${AP}ll|${AP}m| will| am)?\s+)?(?:staying|stay|remaining|remain|keeping|keep)\s+(?:silent|quiet|out of (?:this|it))`,
     // i won't / will not / am not going to / do not + respond / reply / answer / say / add
-    String.raw`(?:i\s+)?(?:won${AP}?t|will\s+not|wouldn${AP}?t|am\s+not\s+going\s+to|i${AP}m\s+not\s+going\s+to|not\s+going\s+to|do\s+not|don${AP}?t|not)\s+(?:be\s+)?(?:replying|reply|responding|respond|answering|answer|saying|say|adding|add)`,
+    String.raw`(?:i\s+)?(?:won${AP}?t|will\s+not|wouldn${AP}?t|am\s+not\s+going\s+to|i${AP}m\s+not\s+going\s+to|not\s+going\s+to|do\s+not|don${AP}?t|not|cannot|can\s+not|can${AP}?t|am\s+unable\s+to|unable\s+to|i${AP}m\s+unable\s+to)\s+(?:be\s+)?(?:replying|reply|responding|respond|answering|answer|commenting|comment|saying|say|adding|add)`,
     // no reply / no response / no answer, optionally "needed / required / necessary"
     String.raw`(?:no|not any)\s+(?:reply|response|answer)(?:\s+(?:is\s+)?(?:needed|required|necessary))?`,
     String.raw`(?:no need to|nothing to)\s+(?:reply|respond|answer|say|add)`,
@@ -172,8 +172,8 @@ const MESSAGE_CREATING = new Set([
 export interface GroupSendCapOptions extends GroupReplyLimiterOptions {
   /** The ZAAL BOTZ ops chat id, or 0 when unset. Exempt from the cap. */
   opsChatId: () => number;
-  /** Called once per mute, when the first suppressed send trips it. */
-  onTrip: (chatId: number) => void;
+  /** Called once per mute, when the first suppressed send trips it. chatId is the normalised key. */
+  onTrip: (chatId: number | string) => void;
 }
 
 export interface GroupSendCap {
@@ -183,34 +183,81 @@ export interface GroupSendCap {
   isMuted(chatId: number | string): boolean;
 }
 
+/**
+ * Normalise a chat_id to the key the cap counts under, or null when exempt.
+ * Negative number or numeric string: that id. "@name": the lower-cased name
+ * (a channel or public group, never a DM). Positive ids and anything else: exempt.
+ */
+function capKey(raw: unknown): string | null {
+  if (typeof raw === 'number') return raw < 0 ? String(raw) : null;
+  if (typeof raw !== 'string') return null;
+  const t = raw.trim();
+  if (/^-?\d+$/.test(t)) return Number(t) < 0 ? String(Number(t)) : null;
+  if (/^@\w+$/.test(t)) return t.toLowerCase();
+  return null;
+}
+
+/**
+ * Calls that act on an existing message. A suppressed send returns message_id 0,
+ * so a later edit or delete of it must not reach Telegram (it would be rejected
+ * and the caller's error handling could run). They resolve success instead.
+ */
+const MESSAGE_ID_METHODS = new Set([
+  'editMessageText',
+  'editMessageCaption',
+  'editMessageMedia',
+  'editMessageReplyMarkup',
+  'editMessageLiveLocation',
+  'editMessageChecklist',
+  'deleteMessage',
+  'pinChatMessage',
+  'unpinChatMessage',
+  'setMessageReaction',
+]);
+
+function isDeadMessageId(method: string, payload: unknown): boolean {
+  const p = payload as { message_id?: unknown; message_ids?: unknown };
+  if (method === 'deleteMessages') {
+    return (
+      Array.isArray(p.message_ids) &&
+      p.message_ids.length > 0 &&
+      p.message_ids.every((x) => x === 0)
+    );
+  }
+  return MESSAGE_ID_METHODS.has(method) && p.message_id === 0;
+}
+
 /** What a suppressed send resolves to: a well-formed result, never an error, so no caller's catch can send a second message. */
-function suppressedResult(method: string, chatId: number): unknown {
+function suppressedResult(method: string, chatId: string): unknown {
   if (method === 'sendMediaGroup' || method === 'forwardMessages' || method === 'copyMessages')
     return [];
   if (method === 'copyMessage') return { message_id: 0 };
-  return { message_id: 0, date: 0, chat: { id: chatId, type: 'supergroup' } };
+  const id = /^-?\d+$/.test(chatId) ? Number(chatId) : chatId;
+  return { message_id: 0, date: 0, chat: { id, type: 'supergroup' } };
 }
 
 export function createGroupSendCap(opts: GroupSendCapOptions): GroupSendCap {
   const limiter = createGroupReplyLimiter(opts);
   const transformer: Transformer = async (prev, method, payload, signal) => {
-    const raw = (payload as { chat_id?: unknown }).chat_id;
-    const chatId = typeof raw === 'number' ? raw : Number.NaN;
-    // Private chats (positive ids), usernames, the ops chat and non-sends pass untouched.
-    if (!MESSAGE_CREATING.has(method) || !(chatId < 0) || chatId === opts.opsChatId()) {
+    if (isDeadMessageId(method, payload)) {
+      return { ok: true, result: true } as never;
+    }
+    const key = capKey((payload as { chat_id?: unknown }).chat_id);
+    // Private chats, the ops chat (number or string form) and non-sends pass untouched.
+    if (!MESSAGE_CREATING.has(method) || key === null || key === capKey(opts.opsChatId())) {
       return prev(method, payload, signal);
     }
-    const v = limiter.attempt(chatId);
+    const v = limiter.attempt(key);
     if (v === 'allow') return prev(method, payload, signal);
     if (v === 'tripped') {
       try {
-        opts.onTrip(chatId);
+        opts.onTrip(key);
       } catch (e) {
         console.error('[group-send-cap] onTrip failed:', (e as Error)?.message);
       }
     }
-    console.log(`[group-send-cap] suppressed ${method} to chat ${chatId} (${v})`);
-    return { ok: true, result: suppressedResult(method, chatId) } as never;
+    console.log(`[group-send-cap] suppressed ${method} to chat ${key} (${v})`);
+    return { ok: true, result: suppressedResult(method, key) } as never;
   };
-  return { transformer, isMuted: (id) => limiter.isMuted(id) };
+  return { transformer, isMuted: (id) => limiter.isMuted(capKey(id) ?? String(id)) };
 }

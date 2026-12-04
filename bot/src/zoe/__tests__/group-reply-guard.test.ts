@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGroupReplyLimiter, groupReplyVerdict } from '../group-reply-guard';
+import {
+  createGroupReplyLimiter,
+  groupReplyVerdict,
+  progressMessagesAllowed,
+} from '../group-reply-guard';
 
 describe('groupReplyVerdict', () => {
   it.each([
@@ -10,6 +14,8 @@ describe('groupReplyVerdict', () => {
     '*staying silent*',
     "(I'll stay quiet - this is a bot loop)",
     '(Not responding to the other bot.)',
+    '(Staying silent - this message is from another bot.)',
+    '[No reply: bot loop]',
     '(Silent.)',
     '',
     '   ',
@@ -24,6 +30,10 @@ describe('groupReplyVerdict', () => {
     'I will stay silent about the lineup until Zaal confirms it, but doors are at 6.',
     'Staying silent is not an option: the festival is on 3 October.',
     'Not authorized is what the other bot said; here is what ZOE can do for you.',
+    '(I will stay silent about the lineup until Zaal confirms it, but doors are at 6.)',
+    '(Silent mode is off, the show starts at 7.)',
+    '(Staying silent on the lineup, but doors are at 6.)',
+    '(No reply needed from you; the sign-up closes on 12 December.)',
   ])('sends a real answer: %j', (text) => {
     expect(groupReplyVerdict(text).send).toBe(true);
   });
@@ -57,5 +67,39 @@ describe('createGroupReplyLimiter', () => {
     const l = createGroupReplyLimiter();
     const seen = Array.from({ length: 8 }, () => l.attempt(-1));
     expect(seen.filter((v) => v === 'tripped')).toHaveLength(1);
+  });
+});
+
+describe('the group cap bounds what is actually sent', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('progress notes are private-chat only', () => {
+    expect(progressMessagesAllowed('private')).toBe(true);
+    expect(progressMessagesAllowed('supergroup')).toBe(false);
+    expect(progressMessagesAllowed('group')).toBe(false);
+    expect(progressMessagesAllowed(undefined)).toBe(false);
+  });
+
+  it('a slow turn plus two more cannot put more than 3 messages in a group a minute; the 4th is not sent and trips once', () => {
+    const l = createGroupReplyLimiter();
+    const sent: string[] = [];
+    let trips = 0;
+    // One accepted turn sends its progress notes only where allowed, then its answer.
+    const turn = (chat: string, slow: boolean): void => {
+      const v = l.attempt(-9);
+      if (v === 'tripped') trips++;
+      if (v !== 'allow') return;
+      if (slow && progressMessagesAllowed(chat)) sent.push('ack', 'still on it');
+      sent.push('answer');
+    };
+    turn('supergroup', true);
+    vi.advanceTimersByTime(30_000);
+    turn('supergroup', false);
+    turn('supergroup', false);
+    turn('supergroup', true); // 4th: muted, nothing sent, not even a progress note
+    turn('supergroup', true); // still muted
+    expect(sent).toEqual(['answer', 'answer', 'answer']);
+    expect(trips).toBe(1);
   });
 });

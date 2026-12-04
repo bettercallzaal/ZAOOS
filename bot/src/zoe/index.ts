@@ -295,7 +295,7 @@ import { touchLastSeen } from './events';
 import { sendToZaal as sendToZaalRouted, constructRoutingDeps, type SendToZaalOptions } from './telegram-routing';
 import { installAgentMarkupGuard } from '../agent-markup';
 import { botLoopGuard } from '../bot-loop-guard';
-import { createGroupReplyLimiter, groupReplyVerdict } from './group-reply-guard';
+import { createGroupReplyLimiter, groupReplyVerdict, progressMessagesAllowed } from './group-reply-guard';
 import { installSendBudget, runWithSendClass } from './send-budget';
 import { readLaneSnapshot, renderLanes } from './lanes-board';
 import { getCompanionPulse, renderCompanionOverview } from './companion';
@@ -3784,7 +3784,9 @@ function startProgressNarration(
   sendTyping();
   const typingInterval = setInterval(sendTyping, TYPING_REFRESH_MS);
 
-  const spinnerOn = thinkingSpinnerEnabled();
+  // Groups get no progress notes or placeholder (group-reply-guard.ts): the reply cap counts real sends.
+  const noteable = progressMessagesAllowed(ctx.chat?.type);
+  const spinnerOn = noteable && thinkingSpinnerEnabled();
   const replyTo = ctx.chat?.type !== 'private' && ctx.msg?.message_id ? { message_id: ctx.msg.message_id } : undefined;
   const spinner = spinnerOn
     ? startThinkingSpinner({
@@ -3805,13 +3807,13 @@ function startProgressNarration(
   // The native typing indicator still runs; a genuinely long turn can still emit
   // the honest `second` ping. Work turns keep both. (zoe-conversational spec).
   const firstAck =
-    messages.first && !spinnerOn
+    noteable && messages.first && !spinnerOn
       ? setTimeout(() => {
           ctx.reply(messages.first as string).catch(logSwallowed('reply'));
         }, ACK_THRESHOLD_MS)
       : null;
   const secondAck =
-    messages.second && !spinnerOn
+    noteable && messages.second && !spinnerOn
       ? setTimeout(() => {
           ctx.reply(messages.second as string).catch(logSwallowed('reply'));
         }, SECOND_NARRATION_MS)

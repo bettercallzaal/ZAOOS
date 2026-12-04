@@ -39,12 +39,32 @@ const NO_REPLY_INTENT = new RegExp(
 const BARE_NO_REPLY =
   /^(?:i(?:'ll|'m| will| am)?\s+)?(?:staying|stay|remaining|keeping)\s+(?:silent|quiet)[\s.!…]*$|^no\s+(?:reply|response)(?:\s+needed)?[\s.!…]*$/i;
 
+/**
+ * Fail open: the span must be NOTHING BUT a no-reply note. After the intent
+ * phrase only punctuation may follow, or a short dash/colon aside with no digit
+ * and no "but/however/and" (so "(Staying silent - this is from another bot.)"
+ * is held back, while "(I will stay silent about the lineup ... but doors are
+ * at 6.)" carries content and is sent). Anything doubtful is sent: the bot
+ * sender drop and the reply limiter are the loop backstops.
+ */
+const MAX_STAGE_DIRECTION_CHARS = 80;
+function isOnlyStageDirection(span: string): boolean {
+  if (span.length > MAX_STAGE_DIRECTION_CHARS) return false;
+  const m = NO_REPLY_INTENT.exec(span);
+  if (!m) return false;
+  const rest = span.slice(m[0].length).trim();
+  if (/^[\s.!…]*$/.test(rest)) return true;
+  const aside = /^(?:[-:;,]|to\b)\s*(.+)$/.exec(rest);
+  if (!aside) return false;
+  return !/\d/.test(aside[1]) && !/\b(?:but|however|and)\b/i.test(aside[1]);
+}
+
 export function groupReplyVerdict(reply: string | null | undefined): GroupReplyVerdict {
   const t = (reply ?? '').trim();
   if (!t) return { send: false, reason: 'empty' };
   if (BARE_NO_REPLY.test(t)) return { send: false, reason: 'silent-stage-direction' };
   const m = WRAPPED.exec(t);
-  if (m && NO_REPLY_INTENT.test(m[1].trim())) {
+  if (m && isOnlyStageDirection(m[1].trim())) {
     return { send: false, reason: 'silent-stage-direction' };
   }
   return { send: true, reason: 'ok' };
@@ -95,4 +115,14 @@ export function createGroupReplyLimiter(opts: GroupReplyLimiterOptions = {}): Gr
       return 'allow';
     },
   };
+}
+
+/**
+ * Progress notes ("Got it. Working on this one") and the thinking placeholder
+ * are sent only in a private chat. In a group each extra message counts against
+ * the 3-a-minute cap, so the cap bounds what is really sent: one answer per
+ * accepted turn. The typing indicator is not a message and stays.
+ */
+export function progressMessagesAllowed(chatType: string | undefined): boolean {
+  return chatType === 'private';
 }

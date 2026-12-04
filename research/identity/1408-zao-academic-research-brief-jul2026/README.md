@@ -182,7 +182,7 @@ We're planning the first DAO-governed music festival for October 3, 2026 — inc
 If this is relevant to your research interests, I'd welcome a conversation.
 
 Best,
-Zaal Panthaki (zaalp99@gmail.com)
+Zaal Panthaki (info@thezao.com)
 zao.community | github.com/ZAOIP/zao-os
 ```
 

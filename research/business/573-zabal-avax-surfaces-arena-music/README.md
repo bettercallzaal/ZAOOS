@@ -172,7 +172,7 @@ Total uplift: ZAO becomes a SocialFi-active brand on Avalanche, $ZABAL gains a n
 2. Does the Cipher release timeline (Doc 475) overlap with Phase 1 here? If yes, Cipher could launch with both Base (release/royalty) and Arena (creator monetization) day-one.
 3. Who handles the ICTT bridge engineering for ZABAL — QuadWork, or ZOE/Hermes agent task?
 4. Liquidity bootstrap: where does the $5-25K Pharaoh LP capital come from? Treasury? Founder? Community LP campaign?
-5. Approval to reach out to Record Financial / 11am — and through what email (zaal@thezao.com per memory)?
+5. Approval to reach out to Record Financial / 11am — and through what email (info@thezao.com per memory)?
 
 ## Also See
 
@@ -187,7 +187,7 @@ Total uplift: ZAO becomes a SocialFi-active brand on Avalanche, $ZABAL gains a n
 |--------|-------|------|---------|
 | Create ZAO Arena profile (Zaal first) — single-user case study | @Zaal | Manual | This week |
 | Identify 10 ZAO leaders + Cipher artists for Arena profile rollout | @Zaal + community team | Spreadsheet | Next 2 weeks |
-| Send intro to Record Financial / 11am team about ZAO Music + Cipher | @Zaal | Email from zaal@thezao.com | Next 2 weeks |
+| Send intro to Record Financial / 11am team about ZAO Music + Cipher | @Zaal | Email from info@thezao.com | Next 2 weeks |
 | Spec ICTT bridge contract for $ZABAL Base → Avalanche C-Chain | @QuadWork | Tech spec | Q3 2026 |
 | Decide Pharaoh LP seed amount + capital source | @Zaal | Decision | Before Phase 4 |
 | Calendar reminder: Retro9000 C-Chain Round monthly application | @ZOE | Recurring task | Monthly starting Q4 2026 |

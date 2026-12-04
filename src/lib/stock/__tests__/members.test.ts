@@ -74,9 +74,9 @@ describe('parseLinks', () => {
   });
 
   it('converts an email to a mailto: href', () => {
-    const result = parseLinks('zaal@thezao.com');
+    const result = parseLinks('info@thezao.com');
     expect(result).toHaveLength(1);
-    expect(result[0]).toEqual({ href: 'mailto:zaal@thezao.com', display: 'zaal@thezao.com' });
+    expect(result[0]).toEqual({ href: 'mailto:info@thezao.com', display: 'info@thezao.com' });
   });
 
   it('converts a @handle to an x.com profile link', () => {

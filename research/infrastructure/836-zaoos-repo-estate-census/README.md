@@ -53,7 +53,7 @@ Sections 2-9 below are the 2026-06-09/10 baseline (kept for the delta). This blo
 | # | Decision |
 |---|----------|
 | 1 | KILL 54 dead Vercel projects (no deploy in 90+ days). Biggest cluster: 12 old NEXUS iterations (`nexusv-4` -> `nexusv-5-8-5`) + ~5 duplicate projects pointing at the same repo. |
-| 2 | DELETE the 2 INACTIVE Supabase projects (`zaalp99@gmail.com's Project`, `supabase-chestnut-pebble`) once confirmed no data is needed - they are auto-paused, cost $0, deletable. |
+| 2 | DELETE the 2 INACTIVE Supabase projects (`info@thezao.com's Project`, `supabase-chestnut-pebble`) once confirmed no data is needed - they are auto-paused, cost $0, deletable. |
 | 3 | KEEP the 32 live Vercel projects + 2 active Supabase projects (ZAOOS, ZAO STOCK). |
 | 4 | FIX the CLAUDE.md / project-map drift: it claims a `contracts/` Solidity dir that does not exist on disk. All contracts are external addresses in `community.config.ts`. |
 | 5 | CLOSE the biggest code gap: 38 of 54 API domains have no `__tests__`. Test debt, not comment debt (whole-repo TODO count is ~10). |
@@ -155,7 +155,7 @@ b-zbuild-2, plus 6 `v0-*` scratch deploys.
 |---------|--------|---------|--------|
 | ZAOOS | ACTIVE_HEALTHY | 2026-03-12 | us-west-2 |
 | ZAO STOCK | ACTIVE_HEALTHY | 2026-04-29 | us-west-2 |
-| zaalp99@gmail.com's Project | INACTIVE | 2025-12-26 | us-east-1 |
+| info@thezao.com's Project | INACTIVE | 2025-12-26 | us-east-1 |
 | supabase-chestnut-pebble | INACTIVE | 2026-02-27 | us-east-1 |
 
 INACTIVE = Supabase auto-paused (free-tier idle pause). Paused = $0, data

@@ -41,8 +41,8 @@ import re
 # in committed artifacts AND in graph episodes without redaction.
 # ---------------------------------------------------------------------------
 EMAIL_ALLOWLIST = {
-    "zaal@thezao.com",
-    "zaalp99@gmail.com",
+    "info@thezao.com",
+    "info@thezao.com",
     "zaal@bettercallzaal.com",
     "zoe-zao@agentmail.to",
     "hello@thezao.com",
@@ -228,7 +228,7 @@ if __name__ == "__main__":
     # SYNTHETIC fixtures only. The phone/SSN/CC values below are invalid /
     # reserved shapes chosen to match regexes — never paste real PII here.
     fixture = """
-    Allowlisted, must NOT flag: zaal@thezao.com, contact@somebrand.com
+    Allowlisted, must NOT flag: info@thezao.com, contact@somebrand.com
     Public bot handle, must NOT flag: @zabal_bonfire_bot @zaodevz_bot
     Bare epoch must NOT flag as phone: 1749081600
     ISO event date must NOT flag as DOB: 2026-04-29

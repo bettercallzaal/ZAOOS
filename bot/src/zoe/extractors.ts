@@ -72,13 +72,12 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const PHONE_RE = /\+?\d{1,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/;
 /** Public ZAO/BCZ emails that are allowed to appear (see pii-hygiene.md). */
 const EMAIL_ALLOW = [
-  'zaal@thezao.com',
-  'zaalp99@gmail.com',
+  'info@thezao.com',
   'zaal@bettercallzaal.com',
   'zoe-zao@agentmail.to',
   'hello@thezao.com',
   'support@thezao.com',
-  'info@thezao.com',
+
 ];
 
 export function containsPii(body: string): boolean {

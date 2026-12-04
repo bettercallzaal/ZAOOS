@@ -49,7 +49,7 @@ because a sync that always reports "no new items" is a check nobody reads
 
 ## The Calendly finding, which is real
 
-- `calendly.com/zaalp99/30minmeeting` is **active**, created 2023-05-26, last
+- `mailto:info@thezao.com is **active**, created 2023-05-26, last
   touched 2026-03-18. Its description points people to `discord.thezao.com`.
 - A second type, "Wavewarz 30 Minute Meeting", is **inactive**.
 - The brand glossary records **Cal.com** as the ZABAL Gamez workshop slot booker

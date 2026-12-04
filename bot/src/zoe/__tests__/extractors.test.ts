@@ -75,7 +75,7 @@ describe('containsPii', () => {
     expect(containsPii('reach Bob at bob@randomcorp.com today')).toBe(true);
   });
   it('allows an allowlisted ZAO email', () => {
-    expect(containsPii('email zaal@thezao.com for the deck')).toBe(false);
+    expect(containsPii('email info@thezao.com for the deck')).toBe(false);
   });
   it('flags a phone number', () => {
     expect(containsPii('call +1 415 555 1234 tomorrow')).toBe(true);

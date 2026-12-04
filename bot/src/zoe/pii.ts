@@ -15,8 +15,7 @@
 
 /** Public emails that may appear unredacted (pii-hygiene allowlist). */
 export const EMAIL_ALLOWLIST: ReadonlySet<string> = new Set([
-  'zaal@thezao.com',
-  'zaalp99@gmail.com',
+  'info@thezao.com',
   'zaal@bettercallzaal.com',
   'zoe-zao@agentmail.to',
   'hello@thezao.com',

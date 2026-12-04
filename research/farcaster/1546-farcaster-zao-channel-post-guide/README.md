@@ -124,7 +124,7 @@ WaveWarZ public REST API.
 
 For researchers: ZAO is available as a case study for 
 DAO governance, music economics, or AI/ops papers.
-zaalp99@gmail.com
+info@thezao.com
 ```
 
 ---

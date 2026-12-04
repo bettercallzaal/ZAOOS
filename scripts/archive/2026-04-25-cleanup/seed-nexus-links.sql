@@ -199,7 +199,7 @@ INSERT INTO nexus_links (title, url, description, category, subcategory, portal_
 INSERT INTO nexus_links (title, url, description, category, subcategory, portal_group, sort_order, tags, is_featured) VALUES
 ('BetterCallZaal Linktree', 'https://linktr.ee/bettercallzaal', 'Access all BetterCallZaal links and resources on Linktree.', 'ZAO Members', 'BetterCallZaal', 'SOCIAL', 1, ARRAY['founder', 'zaal'], true),
 ('Personal Meeting Room (Huddle01)', 'https://huddle01.app/room/zfp-tzyh-anm', 'Enter your personal meeting room.', 'ZAO Members', 'BetterCallZaal', 'SOCIAL', 2, ARRAY['founder', 'zaal', 'meeting'], false),
-('Meet with Zaal (Calendly)', 'https://calendly.com/zaalp99/30minmeeting', 'Schedule a meeting with Zaal.', 'ZAO Members', 'BetterCallZaal', 'SOCIAL', 3, ARRAY['founder', 'zaal', 'meeting'], false);
+('Meet with Zaal (Calendly)', 'mailto:info@thezao.com', 'Schedule a meeting with Zaal.', 'ZAO Members', 'BetterCallZaal', 'SOCIAL', 3, ARRAY['founder', 'zaal', 'meeting'], false);
 
 -- BetterCallZaal Interviews
 INSERT INTO nexus_links (title, url, description, category, subcategory, portal_group, sort_order, tags) VALUES

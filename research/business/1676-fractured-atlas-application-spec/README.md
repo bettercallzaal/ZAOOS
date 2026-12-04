@@ -98,7 +98,7 @@ Fill in Zaal's details:
 
 - **Name:** Zaal Panthaki
 - **Title:** Co-Founder, The ZAO
-- **Email:** zaalp99@gmail.com
+- **Email:** info@thezao.com
 - **Phone:** [Zaal fills in]
 - **Address:** [Zaal's Maine address]
 - **Role:** Primary artistic decision-maker and project lead
@@ -132,7 +132,7 @@ Complete in order:
 - [ ] Fill §5 contact info (Zaal)
 - [ ] Add §6 links
 - [ ] Submit and note confirmation number
-- [ ] Email confirmation to zaalp99@gmail.com
+- [ ] Email confirmation to info@thezao.com
 - [ ] Add to ZAO Ops Telegram: "FA application submitted — confirmation: [#] — approval expected [date]"
 
 ---

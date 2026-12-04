@@ -17,7 +17,7 @@ owner: Zaal (send) + ZOE (social support automation)
 
 ## Quick Summary (Copy for Artist DM)
 
-> You're confirmed for ZAOstock — Oct 3, 2026, Ellsworth, ME. Here's everything you need to know: your soundcheck slot, what to post, what we handle for you, and how the WaveWarZ loser-earns payout works. Full doc below. Questions: DM Zaal or email zaalp99@gmail.com.
+> You're confirmed for ZAOstock — Oct 3, 2026, Ellsworth, ME. Here's everything you need to know: your soundcheck slot, what to post, what we handle for you, and how the WaveWarZ loser-earns payout works. Full doc below. Questions: DM Zaal or email info@thezao.com.
 
 ---
 
@@ -112,7 +112,7 @@ ZOE pulls your WaveWarZ battle stats from the API and includes them in artist sp
 - [ ] **Confirm your attendance** — reply to this doc or DM Zaal by Aug 1
 - [ ] **Confirm your set length** — 10/15/20 min? DM Zaal by Sep 1
 - [ ] **Share your rider** — any special equipment, dietary restrictions, travel needs? Sep 1
-- [ ] **Submit 1 promo photo** — high-resolution, for social + newsletter (by Sep 1; send to zaalp99@gmail.com)
+- [ ] **Submit 1 promo photo** — high-resolution, for social + newsletter (by Sep 1; send to info@thezao.com)
 - [ ] **Run at least 1 WaveWarZ battle before Sep 1** — builds your stats for your artist spotlight
 - [ ] **Post about ZAOstock on your channels** when you get this doc — even a simple "performing at ZAOstock Oct 3" is gold
 

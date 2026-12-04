@@ -43,8 +43,7 @@ import unicodedata
 
 # From pii-hygiene.md's "Email allowlist" section. These are already public.
 EMAIL_ALLOW = {
-    "zaal@thezao.com",
-    "zaalp99@gmail.com",
+    "info@thezao.com",
     "zaal@bettercallzaal.com",
     "zoe-zao@agentmail.to",
     "hello@thezao.com",

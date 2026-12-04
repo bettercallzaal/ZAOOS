@@ -151,7 +151,7 @@ const linksData = [
     { subTitle: "ZAO Founder BetterCallZaal Links", links: [
       { title: "BetterCallZaal Linktree", url: "https://linktr.ee/bettercallzaal", description: "Access all BetterCallZaal links and resources on Linktree." },
       { title: "Personal Meeting Room (Huddle01)", url: "https://huddle01.app/room/zfp-tzyh-anm", description: "Enter your personal meeting room." },
-      { title: "Meet with Zaal (Calendly)", url: "https://calendly.com/zaalp99/30minmeeting", description: "Schedule a meeting with Zaal." }
+      { title: "Meet with Zaal (Calendly)", url: "mailto:info@thezao.com", description: "Schedule a meeting with Zaal." }
     ]},
     { subTitle: "ZAO Founder BetterCallZaal Interviews", links: [
       { title: "Interview #0 (3/28/24): Blitzscaling w/Bayo", url: "https://youtu.be/FKyIS-h3fNY", description: "Interview #0: Blitzscaling a Startup w/Bayo." },

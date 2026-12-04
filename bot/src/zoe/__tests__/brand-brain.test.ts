@@ -189,6 +189,7 @@ describe('Discord ZAO grounding', () => {
     ['who won wave warz last night', ['WaveWarZ']],
     ['ZAO Stock recap and WaveWarZ', ['WaveWarZ', 'ZAOstock']],
     ['anything on zaolingo or Better Call Zaal', ['ZAOlingo', 'BetterCallZaal']],
+    ['is Sparkz live yet?', ['Sparkz']],
     ['how are you doing', []],
     ['zabal update', []],
   ])('%j names %j', (text, want) => {

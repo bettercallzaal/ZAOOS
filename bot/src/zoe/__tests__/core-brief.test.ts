@@ -65,11 +65,10 @@ describe('core brief in the Telegram group prompt', () => {
 
 // Each row: the basic question and the fact strings a prompt must carry to answer it.
 // Subjects with no public source found are listed in NO_PUBLIC_SOURCE and are
-// it.todo, so the score stays honest (8 of 10), never forced to 10.
+// it.todo, so the score stays honest (7 of 10), never forced to 10.
 const ANSWERABLE: Array<[string, string[]]> = [
   ['What is Sparkz?', ['Sparkz (trysparkz.com)', 'start with a Hearth, not a token']],
   ['What is The ZAO?', ['ZTalent Artist Organization', 'decentralized impact network']],
-  ['Who is IMan?', ['IMan (Iman)', 'ZAO Desk']],
   ['What is WaveWarZ?', ['live-traded music battles', 'Hurric4n3ike']],
   ['What is ZABAL?', ['ZABAL Gamez', 'build-a-thon']],
   ['What is COC Concertz?', ['joint venture between The ZAO and the COC', 'Thy Revolution']],
@@ -77,7 +76,7 @@ const ANSWERABLE: Array<[string, string[]]> = [
   ['Where do I find ZAO projects?', ['thezao.com', 'trysparkz.com', 'github.com/bettercallzaal/zaoos']],
 ];
 
-const NO_PUBLIC_SOURCE = ['What is DJ ZAO?', 'Who is Gustavo?'];
+const NO_PUBLIC_SOURCE = ['What is DJ ZAO?', 'Who is IMan?', 'Who is Gustavo?'];
 
 describe('ten basic questions: the group prompt carries the facts', () => {
   const prompt = buildSystemBlocks(GROUP_BLOCKS, DATE);
@@ -90,9 +89,9 @@ describe('ten basic questions: the group prompt carries the facts', () => {
     it.todo(`${q} (no public source found yet; leave out of the brief rather than guess)`);
   }
 
-  it('scores 8 of 10 today', () => {
+  it('scores 7 of 10 today', () => {
     expect(ANSWERABLE.length + NO_PUBLIC_SOURCE.length).toBe(10);
-    expect(ANSWERABLE.length).toBe(8);
+    expect(ANSWERABLE.length).toBe(7);
   });
 });
 

@@ -154,6 +154,9 @@ const BRAND_MENTIONS: Array<[string, RegExp]> = [
   ['ZAOstock', /\bzao\s*stock\b/i],
   ['ZAOlingo', /\bzao\s*lingo\b/i],
   ['BetterCallZaal', /\bbetter\s*call\s*zaal\b/i],
+  // No BRAND_BRAINS id: Sparkz's public box is only at context.thezao.com, and this
+  // registry fetches useicm.com ids. Its facts reach group turns via core-brief.md.
+  ['Sparkz', /\bsparkz\b/i],
 ];
 
 /** Registered brands a message names, in registry order. */

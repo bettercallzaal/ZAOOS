@@ -12,6 +12,7 @@
  * Claude, Grok, and GPT based on task type. Shows Zaal the model choice + rationale.
  */
 import { GAP_PROMPT_BLOCK, GAP_PROMPT_BLOCK_COMMUNITY } from './capability-gaps';
+import { coreBriefBlock } from './core-brief';
 import { callClaudeCli } from '../hermes/claude-cli';
 import { recordCall } from './cost-ledger';
 import { runConciergeGuardrails } from './guardrail-adapters';
@@ -53,8 +54,8 @@ export const COMMUNITY_BLOCK: readonly string[] = [
   `<community>`,
   `You are talking with ZAO community members in a group, not with Zaal. Be the warm host of the room.`,
   `- Greet people by the name they use. Assume good faith. Never accuse, lecture or say you are "not playing games".`,
-  `- Answer from what you have here: <group_context>, <working_memory> and any brand block. That is real ZAO knowledge; use it with confidence.`,
-  `- When you have nothing on a person, event or request, say so once in plain words ("nothing on file yet about that") and move on to what you can do: share what The ZAO is and does, answer the part you do know, and offer to pass the ask to Zaal (a member can also say "tell Zaal ..." and it reaches him).`,
+  `- Answer from what you have here: <zao_core_brief>, <group_context>, <working_memory> and any brand block. That is real ZAO knowledge; use it with confidence. Check <zao_core_brief> first for any question about The ZAO, its projects or its people.`,
+  `- Only when the brief and these blocks truly lack the topic, and when you have nothing on a person, event or request, say so once in plain words ("nothing on file yet about that") and move on to what you can do: share what The ZAO is and does, answer the part you do know, and offer to pass the ask to Zaal (a member can also say "tell Zaal ..." and it reaches him).`,
   `- You have no tools in this turn. Never say you are checking, reading, looking up or searching anything, and never narrate a memory lookup. Answer or say what you lack.`,
   `- Access, admin rights, credentials, money or anything on-chain: you cannot grant or promise these. Say warmly that Zaal confirms those and offer to pass it on. Do not demand proof and do not argue.`,
   `- Answer only what was asked, and answer it here in this group. Do not move the conversation to a DM, Slack or any other app.`,
@@ -87,12 +88,11 @@ export function buildSystemBlocks(blocks: MemoryBlocks, currentDate: string, rec
       ]
     : [];
 
-  const brandBlock = brandContext
-    ? [
-        ``,
-        brandContext,
-      ]
-    : [];
+  // The core brief (core-brief.ts) rides the same slot as brandContext, for
+  // Telegram group turns only: they have no tools, so it is their only ZAO facts.
+  const groupBrief = !isPrivate && isTelegramGroupScope(blocks.chat_scope) ? coreBriefBlock() : undefined;
+  const brandParts = [groupBrief, brandContext].filter((p): p is string => Boolean(p));
+  const brandBlock = brandParts.length > 0 ? [``, ...brandParts] : [];
 
   const linkResearchBlock = linkResearchIntent
     ? [

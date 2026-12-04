@@ -294,6 +294,8 @@ import { ackPush } from './proactive';
 import { touchLastSeen } from './events';
 import { sendToZaal as sendToZaalRouted, constructRoutingDeps, type SendToZaalOptions } from './telegram-routing';
 import { installAgentMarkupGuard } from '../agent-markup';
+import { botLoopGuard } from '../bot-loop-guard';
+import { createGroupReplyLimiter, groupReplyVerdict } from './group-reply-guard';
 import { installSendBudget, runWithSendClass } from './send-budget';
 import { readLaneSnapshot, renderLanes } from './lanes-board';
 import { getCompanionPulse, renderCompanionOverview } from './companion';
@@ -502,6 +504,15 @@ installAgentMarkupGuard(bot);
 // Readable Telegram (tg-format.ts, item 193): markdown the model writes is
 // turned into plain text at egress, so tables and ** never arrive raw.
 installTelegramFormat(bot);
+
+// BOT LOOP GUARD (ORD-1564). First middleware: an update whose sender is a bot
+// never reaches a handler, unless it is on ZOE_ALLOWED_BOT_SENDERS (our own
+// bots, default empty). See bot-loop-guard.ts for the exact rule.
+bot.use(botLoopGuard());
+
+// At most 3 group turns per rolling minute per chat; the 4th mutes the chat for
+// 10 minutes and posts one line to ZAAL BOTZ. In-memory: a restart clears it.
+const groupReplyLimiter = createGroupReplyLimiter();
 
 const usernameHolder: { value: string | null } = { value: null };
 const botIdHolder: { value: number | null } = { value: null };
@@ -3027,6 +3038,22 @@ bot.on('message:text', async (ctx) => {
     return;
   }
 
+  const limit = groupReplyLimiter.attempt(chatId);
+  if (limit !== 'allow') {
+    if (limit === 'tripped') {
+      const title = 'title' in ctx.chat ? (ctx.chat.title ?? '(untitled)') : '(untitled)';
+      const line = `ZOE loop guard: chat ${chatId} ("${title}") hit 3 replies in 60s, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
+      console.error(`[zoe/loop-guard] ${line}`);
+      const opsChat = groupIds().zaalBotzGroup;
+      if (opsChat) {
+        bot.api
+          .sendMessage(opsChat, line, { zoeSendClass: 'alarm' } as never)
+          .catch((e) => console.error('[zoe/loop-guard] ops line failed:', (e as Error)?.message));
+      }
+    }
+    return;
+  }
+
   // "@zoe fix: ..." in the ZAO Devz chat runs the Hermes loop, not the concierge.
   // The specific route goes first (first-handler-wins.md); a plain mention falls
   // through. No-op unless the devz fold is on.
@@ -4371,6 +4398,17 @@ async function dispatchConcierge(
           }
         })
         .catch((e) => console.error('[zoe/index] extract fan-out failed:', e));
+    }
+
+    // Stay silent means send nothing (group-reply-guard.ts). Checked before the
+    // reply is logged as sent and before the empty-reply notice below, which
+    // would otherwise post a message of its own into the group.
+    if (scope !== 'private') {
+      const gv = groupReplyVerdict(result.reply);
+      if (!gv.send) {
+        console.log(`[zoe/loop-guard] group reply suppressed in chat ${chatId}: ${gv.reason}`);
+        return;
+      }
     }
 
     await pushRecent({ from: 'zoe', text: result.reply }, scope);

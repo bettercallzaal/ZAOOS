@@ -12,6 +12,8 @@
  * Pure functions, no imports with side effects, so both are unit tested.
  */
 
+import type { Transformer } from 'grammy';
+
 export interface GroupReplyVerdict {
   send: boolean;
   reason: 'ok' | 'empty' | 'silent-stage-direction';
@@ -22,16 +24,19 @@ const WRAPPED = /^[([{*_]{1,3}\s*([^()[\]{}]{1,120}?)\s*[)\]}*_]{1,3}$/;
 
 // What such a span says. Anchored at the START of the span so a real answer
 // that merely mentions the word ("(Silent Night is a song)") is not caught.
+const AP = String.raw`['’]`;
 const NO_REPLY_INTENT = new RegExp(
-  '^(?:' +
-    [
-      String.raw`(?:i(?:'ll|'m| will| am)?\s+)?(?:staying|stay|remaining|remain|keeping|keep)\s+(?:silent|quiet|out of (?:this|it))\b`,
-      String.raw`(?:no|not)\s+(?:reply|response|replying|responding)\b`,
-      String.raw`(?:not|won'?t|will not|no need to|nothing to)\s+(?:reply|respond|answer|say|add)\b`,
-      String.raw`silent(?:ly)?\s*(?:[-:,.…]|$)`,
-      String.raw`silence\s*(?:[-:,.…]|$)`,
-    ].join('|') +
-    ')',
+  `^(?:please\\s+)?(?:${[
+    // stay / staying silent or quiet
+    String.raw`(?:i(?:${AP}ll|${AP}m| will| am)?\s+)?(?:staying|stay|remaining|remain|keeping|keep)\s+(?:silent|quiet|out of (?:this|it))`,
+    // i won't / will not / am not going to / do not + respond / reply / answer / say / add
+    String.raw`(?:i\s+)?(?:won${AP}?t|will\s+not|wouldn${AP}?t|am\s+not\s+going\s+to|i${AP}m\s+not\s+going\s+to|not\s+going\s+to|do\s+not|don${AP}?t|not)\s+(?:be\s+)?(?:replying|reply|responding|respond|answering|answer|saying|say|adding|add)`,
+    // no reply / no response / no answer, optionally "needed / required / necessary"
+    String.raw`(?:no|not any)\s+(?:reply|response|answer)(?:\s+(?:is\s+)?(?:needed|required|necessary))?`,
+    String.raw`(?:no need to|nothing to)\s+(?:reply|respond|answer|say|add)`,
+    String.raw`silent(?:ly)?\s*(?:[-:,.…]|$)`,
+    String.raw`silence\s*(?:[-:,.…]|$)`,
+  ].join('|')})`,
   'i',
 );
 
@@ -52,7 +57,10 @@ function isOnlyStageDirection(span: string): boolean {
   if (span.length > MAX_STAGE_DIRECTION_CHARS) return false;
   const m = NO_REPLY_INTENT.exec(span);
   if (!m) return false;
-  const rest = span.slice(m[0].length).trim();
+  const rest = span
+    .slice(m[0].length)
+    .replace(/^\s+(?:here|now|for now|this time)\b/i, '')
+    .trim();
   if (/^[\s.!…]*$/.test(rest)) return true;
   const aside = /^(?:[-:;,]|to\b)\s*(.+)$/.exec(rest);
   if (!aside) return false;
@@ -85,8 +93,9 @@ interface ChatState {
 }
 
 export interface GroupReplyLimiter {
-  /** Call once per reply ZOE is about to produce in a group chat. */
+  /** Call once per message about to be sent to a group chat. */
   attempt(chatId: number | string): LimiterVerdict;
+  isMuted(chatId: number | string): boolean;
 }
 
 export function createGroupReplyLimiter(opts: GroupReplyLimiterOptions = {}): GroupReplyLimiter {
@@ -114,6 +123,9 @@ export function createGroupReplyLimiter(opts: GroupReplyLimiterOptions = {}): Gr
       s.stamps.push(t);
       return 'allow';
     },
+    isMuted(chatId) {
+      return (chats.get(String(chatId))?.mutedUntil ?? 0) > now();
+    },
   };
 }
 
@@ -125,4 +137,80 @@ export function createGroupReplyLimiter(opts: GroupReplyLimiterOptions = {}): Gr
  */
 export function progressMessagesAllowed(chatType: string | undefined): boolean {
   return chatType === 'private';
+}
+
+// ---- Send cap at the single outbound choke point (grammY API transformer) ----
+
+// Methods that CREATE a message. Edits, deletes, sendChatAction and
+// answerCallbackQuery are not here and are never counted.
+const MESSAGE_CREATING = new Set([
+  'sendMessage',
+  'sendPhoto',
+  'sendAudio',
+  'sendDocument',
+  'sendVideo',
+  'sendAnimation',
+  'sendVoice',
+  'sendVideoNote',
+  'sendPaidMedia',
+  'sendMediaGroup',
+  'sendLocation',
+  'sendVenue',
+  'sendContact',
+  'sendPoll',
+  'sendDice',
+  'sendSticker',
+  'sendInvoice',
+  'sendGame',
+  'sendChecklist',
+  'forwardMessage',
+  'forwardMessages',
+  'copyMessage',
+  'copyMessages',
+]);
+
+export interface GroupSendCapOptions extends GroupReplyLimiterOptions {
+  /** The ZAAL BOTZ ops chat id, or 0 when unset. Exempt from the cap. */
+  opsChatId: () => number;
+  /** Called once per mute, when the first suppressed send trips it. */
+  onTrip: (chatId: number) => void;
+}
+
+export interface GroupSendCap {
+  /** Install with bot.api.config.use(cap.transformer). */
+  transformer: Transformer;
+  /** True while the chat is muted: the turn gate drops the update before any model call. */
+  isMuted(chatId: number | string): boolean;
+}
+
+/** What a suppressed send resolves to: a well-formed result, never an error, so no caller's catch can send a second message. */
+function suppressedResult(method: string, chatId: number): unknown {
+  if (method === 'sendMediaGroup' || method === 'forwardMessages' || method === 'copyMessages')
+    return [];
+  if (method === 'copyMessage') return { message_id: 0 };
+  return { message_id: 0, date: 0, chat: { id: chatId, type: 'supergroup' } };
+}
+
+export function createGroupSendCap(opts: GroupSendCapOptions): GroupSendCap {
+  const limiter = createGroupReplyLimiter(opts);
+  const transformer: Transformer = async (prev, method, payload, signal) => {
+    const raw = (payload as { chat_id?: unknown }).chat_id;
+    const chatId = typeof raw === 'number' ? raw : Number.NaN;
+    // Private chats (positive ids), usernames, the ops chat and non-sends pass untouched.
+    if (!MESSAGE_CREATING.has(method) || !(chatId < 0) || chatId === opts.opsChatId()) {
+      return prev(method, payload, signal);
+    }
+    const v = limiter.attempt(chatId);
+    if (v === 'allow') return prev(method, payload, signal);
+    if (v === 'tripped') {
+      try {
+        opts.onTrip(chatId);
+      } catch (e) {
+        console.error('[group-send-cap] onTrip failed:', (e as Error)?.message);
+      }
+    }
+    console.log(`[group-send-cap] suppressed ${method} to chat ${chatId} (${v})`);
+    return { ok: true, result: suppressedResult(method, chatId) } as never;
+  };
+  return { transformer, isMuted: (id) => limiter.isMuted(id) };
 }

@@ -295,7 +295,7 @@ import { touchLastSeen } from './events';
 import { sendToZaal as sendToZaalRouted, constructRoutingDeps, type SendToZaalOptions } from './telegram-routing';
 import { installAgentMarkupGuard } from '../agent-markup';
 import { botLoopGuard } from '../bot-loop-guard';
-import { createGroupReplyLimiter, groupReplyVerdict, progressMessagesAllowed } from './group-reply-guard';
+import { createGroupSendCap, groupReplyVerdict, progressMessagesAllowed } from './group-reply-guard';
 import { installSendBudget, runWithSendClass } from './send-budget';
 import { readLaneSnapshot, renderLanes } from './lanes-board';
 import { getCompanionPulse, renderCompanionOverview } from './companion';
@@ -510,9 +510,24 @@ installTelegramFormat(bot);
 // bots, default empty). See bot-loop-guard.ts for the exact rule.
 bot.use(botLoopGuard());
 
-// At most 3 group turns per rolling minute per chat; the 4th mutes the chat for
-// 10 minutes and posts one line to ZAAL BOTZ. In-memory: a restart clears it.
-const groupReplyLimiter = createGroupReplyLimiter();
+// At most 3 messages per rolling minute per group chat, counted at the one outbound
+// choke point (a grammY API transformer, group-reply-guard.ts). The 4th is not sent;
+// it mutes the chat for 10 minutes and posts one line to ZAAL BOTZ (the ops chat is
+// exempt from the cap). Private chats are untouched. In-memory: a restart clears it.
+const groupSendCap = createGroupSendCap({
+  opsChatId: () => groupIds().zaalBotzGroup,
+  onTrip: (chatId) => {
+    const line = `ZOE loop guard: chat ${chatId} hit 3 messages in 60s, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
+    console.error(`[zoe/loop-guard] ${line}`);
+    const opsChat = groupIds().zaalBotzGroup;
+    if (opsChat) {
+      bot.api
+        .sendMessage(opsChat, line, { zoeSendClass: 'alarm' } as never)
+        .catch((e) => console.error('[zoe/loop-guard] ops line failed:', (e as Error)?.message));
+    }
+  },
+});
+bot.api.config.use(groupSendCap.transformer);
 
 const usernameHolder: { value: string | null } = { value: null };
 const botIdHolder: { value: number | null } = { value: null };
@@ -3038,21 +3053,8 @@ bot.on('message:text', async (ctx) => {
     return;
   }
 
-  const limit = groupReplyLimiter.attempt(chatId);
-  if (limit !== 'allow') {
-    if (limit === 'tripped') {
-      const title = 'title' in ctx.chat ? (ctx.chat.title ?? '(untitled)') : '(untitled)';
-      const line = `ZOE loop guard: chat ${chatId} ("${title}") hit 3 replies in 60s, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
-      console.error(`[zoe/loop-guard] ${line}`);
-      const opsChat = groupIds().zaalBotzGroup;
-      if (opsChat) {
-        bot.api
-          .sendMessage(opsChat, line, { zoeSendClass: 'alarm' } as never)
-          .catch((e) => console.error('[zoe/loop-guard] ops line failed:', (e as Error)?.message));
-      }
-    }
-    return;
-  }
+  // Muted chat: drop the turn before any model call, so no tokens are spent.
+  if (groupSendCap.isMuted(chatId)) return;
 
   // "@zoe fix: ..." in the ZAO Devz chat runs the Hermes loop, not the concierge.
   // The specific route goes first (first-handler-wins.md); a plain mention falls

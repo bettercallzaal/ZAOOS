@@ -25,6 +25,8 @@ Projects
 
 People
 - Zaal Panthaki (BetterCallZaal): founder; Farcaster @zaal, X and YouTube @bettercallzaal, bettercallzaal.com.
+- IMan (IMan Afrikah): a ZAO collaborator on content and music who builds with Zaal on Sparkz and made the ZAO Hats app.
+- Gustavo (DvlsMojo): from the Bonfires crew, a ZABAL Bonfire admin, and is building DeepMeeting.
 - Candytoybox (Samantha): see WaveWarZ. Thy Revolution: see COC Concertz. Brandon Ducar: Sparkz co-developer.
 
 Where to find ZAO projects

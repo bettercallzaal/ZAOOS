@@ -162,6 +162,8 @@ const MESSAGE_CREATING = new Set([
   'sendSticker',
   'sendInvoice',
   'sendGame',
+  // grammY's sendGiftToChannel wraps this raw method. A gift to a user has no chat_id and stays exempt.
+  'sendGift',
   'sendChecklist',
   'forwardMessage',
   'forwardMessages',
@@ -232,6 +234,7 @@ function suppressedResult(method: string, chatId: string): unknown {
   if (method === 'sendMediaGroup' || method === 'forwardMessages' || method === 'copyMessages')
     return [];
   if (method === 'copyMessage') return { message_id: 0 };
+  if (method === 'sendGift') return true; // the real method returns true, not a Message
   const id = /^-?\d+$/.test(chatId) ? Number(chatId) : chatId;
   return { message_id: 0, date: 0, chat: { id, type: 'supergroup' } };
 }

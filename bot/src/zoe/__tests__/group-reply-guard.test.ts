@@ -240,6 +240,25 @@ describe('group send cap (grammY transformer)', () => {
     expect(delivered).toHaveLength(6);
   });
 
+  it.each([
+    ['negative chat_id', -1001],
+    ['@channel string', '@SomeChannel'],
+  ])('sendGift to a %s counts toward the cap; the 4th is suppressed and resolves true', async (_n, id) => {
+    const { delivered, trips, call } = setup();
+    for (let i = 0; i < 3; i++) await call('sendGift', id);
+    const r = await call('sendGift', id);
+    expect(r).toEqual({ ok: true, result: true });
+    expect(delivered).toHaveLength(3);
+    expect(trips).toHaveLength(1);
+  });
+
+  it('sendGift with only user_id (a gift to a user) is never counted', async () => {
+    const { delivered, trips, send } = setup();
+    for (let i = 0; i < 10; i++) await send('sendGift', { user_id: 42, gift_id: 'g' });
+    expect(delivered).toHaveLength(10);
+    expect(trips).toHaveLength(0);
+  });
+
   it('positive number and positive numeric string stay exempt; the ops chat is exempt in both forms', async () => {
     const { delivered, trips, call } = setup();
     for (let i = 0; i < 6; i++) await call('sendMessage', 42);

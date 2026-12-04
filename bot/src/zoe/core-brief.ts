@@ -76,6 +76,12 @@ export function _resetCoreBriefCache(): void {
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const PHONE_RE = /\+?\d[\d\s().-]{8,}\d/;
 const HEX64_RE = /[0-9a-fA-F]{64}/;
+// Money and percentages are not for a public prompt: a currency sign then a digit,
+// a digit then a percent sign or the word percent, and N/N split figures (50/50).
+// Dates, "31 workshops", "72-hour" and "about 190 members" carry none of these.
+const MONEY_RE = /[$\u20AC\u00A3]\s?\d/;
+const PERCENT_RE = /\d\s?(?:%|percent\b)/i;
+const SPLIT_RE = /\b\d{1,3}\/\d{1,3}\b/;
 const KEY_RE = /PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|sk-ant-|sk-[A-Za-z0-9]{32,}/;
 const EMOJI_OR_EM_DASH_RE = /[—–]|\p{Extended_Pictographic}/u;
 
@@ -87,6 +93,9 @@ export function coreBriefProblems(text: string | undefined): string[] {
   if (EMAIL_RE.test(text)) problems.push('contains an email address');
   if (PHONE_RE.test(text)) problems.push('contains a phone-number-like string');
   if (HEX64_RE.test(text)) problems.push('contains a 64-character hex string');
+  if (MONEY_RE.test(text)) problems.push('contains a money amount');
+  if (PERCENT_RE.test(text)) problems.push('contains a percentage');
+  if (SPLIT_RE.test(text)) problems.push('contains an N/N split figure');
   if (KEY_RE.test(text)) problems.push('contains a key or token pattern');
   if (EMOJI_OR_EM_DASH_RE.test(text)) problems.push('contains an emoji or a dash character the house style bans');
   if (text.split('\n').some((l) => namesRetiredPartner(l))) problems.push('names a retired partner');

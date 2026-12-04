@@ -72,7 +72,7 @@ const ANSWERABLE: Array<[string, string[]]> = [
   ['Who is IMan?', ['IMan (Iman)', 'ZAO Desk']],
   ['What is WaveWarZ?', ['live-traded music battles', 'Hurric4n3ike']],
   ['What is ZABAL?', ['ZABAL Gamez', 'build-a-thon']],
-  ['What is COC Concertz?', ['50/50 joint venture', 'Thy Revolution']],
+  ['What is COC Concertz?', ['joint venture between The ZAO and the COC', 'Thy Revolution']],
   ['What is ZAOstock?', ['3 October 2026', 'Ellsworth, Maine']],
   ['Where do I find ZAO projects?', ['thezao.com', 'trysparkz.com', 'github.com/bettercallzaal/zaoos']],
 ];
@@ -103,6 +103,12 @@ describe('the brief file', () => {
     expect(text?.length).toBeLessThanOrEqual(CORE_BRIEF_MAX_CHARS);
   });
 
+  it('the gate does not trip on the legitimate numbers, and the old brief text is refused', () => {
+    expect(coreBriefProblems('Held 3 October 2026, noon to 6 PM. 31 workshops, 72-hour windows, about 190 members, since 30 July 2024.')).toEqual([]);
+    const old = 'Artists earn about 1 percent per trade. A 50/50 joint venture.';
+    expect(coreBriefProblems(old)).toEqual(['contains a percentage', 'contains an N/N split figure']);
+  });
+
   it('a missing file does not throw; it logs one error and the group prompt still builds', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const missing = readCoreBrief('/nonexistent/core-brief.md');
@@ -123,6 +129,10 @@ describe('the brief file', () => {
     expect(coreBriefProblems('mail someone@example.com').join()).toContain('email');
     expect(coreBriefProblems('call 12-34-56-78-90 now').join()).toContain('phone');
     expect(coreBriefProblems(`key ${'ab'.repeat(32)}`).join()).toContain('64-character hex');
+    expect(coreBriefProblems('fees of $5 apiece').join()).toContain('money');
+    expect(coreBriefProblems('about 1 percent per trade').join()).toContain('percentage');
+    expect(coreBriefProblems('a 12% cut').join()).toContain('percentage');
+    expect(coreBriefProblems('a 50/50 split').join()).toContain('split');
     expect(coreBriefProblems('a dash — here').join()).toContain('dash');
   });
 });

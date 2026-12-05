@@ -20,6 +20,10 @@
  *   - BOT_READ_ONLY=1 resolves a stub above this layer and never reaches Telegram.
  * Installed after the guards, the retry would sit outside them and each retry
  * would pass through the cap again, spending the cap on one logical send.
+ *
+ * KNOWN RESIDUAL: a send the cap already admitted that then gets a 429 will retry
+ * even if concurrent sends mute the chat during its wait. That is bounded to
+ * already-admitted sends, 3 retries and 30 s each, and adds no new slot.
  */
 import { autoRetry } from '@grammyjs/auto-retry';
 import type { Bot, Context } from 'grammy';
@@ -29,6 +33,13 @@ export const MAX_DELAY_SECONDS = 30;
 
 export function installTelegramAutoRetry<C extends Context>(bot: Bot<C>): void {
   bot.api.config.use(
-    autoRetry({ maxRetryAttempts: MAX_RETRY_ATTEMPTS, maxDelaySeconds: MAX_DELAY_SECONDS }),
+    autoRetry({
+      maxRetryAttempts: MAX_RETRY_ATTEMPTS,
+      maxDelaySeconds: MAX_DELAY_SECONDS,
+      // Only a 429 is retried. Network errors and 5xx retry on their own backoff,
+      // which ignores both limits above, so they are thrown to the caller as before.
+      rethrowHttpErrors: true,
+      rethrowInternalServerErrors: true,
+    }),
   );
 }

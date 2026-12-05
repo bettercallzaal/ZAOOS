@@ -285,16 +285,33 @@ describe('isBotMentioned', () => {
 // ── autoRegisterGroup ─────────────────────────────────────────────────────────
 
 describe("autoRegisterGroup", () => {
-  it("creates group with mode=mention and wildcard -1 allowlist", async () => {
+  it("defaults to mode=silent (ORD-1598) with the wildcard -1 allowlist", async () => {
     mockReadFile.mockRejectedValue(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));
     mockMkdir.mockResolvedValue(undefined);
     mockWriteFile.mockResolvedValue(undefined);
     const cfg = await autoRegisterGroup(555, "Auto Group", 888);
     expect(cfg.chat_id).toBe(555);
     expect(cfg.chat_title).toBe("Auto Group");
-    expect(cfg.mode).toBe("mention");
+    expect(cfg.mode).toBe("silent");
     expect(cfg.member_allowlist).toContain(-1);
     expect(cfg.member_allowlist).toContain(888);
+  });
+
+  it("registers mode=mention only when the caller asks for it, and a silent group never responds", async () => {
+    mockReadFile.mockRejectedValue(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));
+    mockMkdir.mockResolvedValue(undefined);
+    mockWriteFile.mockResolvedValue(undefined);
+    const asked = await autoRegisterGroup(556, "Zaal Group", 1, "mention");
+    expect(asked.mode).toBe("mention");
+    const silent = await autoRegisterGroup(557, "Third Party", 2);
+    const gate = shouldRespond(silent, {
+      fromId: 2,
+      botUsername: "zoe_bot",
+      botId: 99,
+      messageText: "@zoe_bot hello",
+      entities: [{ type: "mention", offset: 0, length: 8 }],
+    });
+    expect(gate.allow).toBe(false);
   });
 });
 

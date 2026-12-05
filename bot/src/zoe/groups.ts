@@ -139,13 +139,17 @@ export async function setGroupMode(chatId: number, mode: GroupMode): Promise<Gro
 
 /**
  * Automatically register a group when ZOE is added or activated.
- * Defaults to mode="mention" with wildcard -1 allowlist so any member
- * can mention the bot, while keeping Zaal recognized.
+ * Defaults to mode="silent" (ORD-1598): adding the bot to an unfamiliar group
+ * must not make it answer anyone until Zaal enables the group with
+ * `/zg mode mention`. The wildcard -1 allowlist stays, so enabling needs no
+ * second step; Zaal and the adder are kept recognized. Only Zaal's own message
+ * in a new group passes mode="mention" (the caller decides).
  */
 export async function autoRegisterGroup(
   chatId: number,
   chatTitle: string,
   addedByUserId?: number,
+  mode: GroupMode = 'silent',
 ): Promise<GroupConfig> {
   const allowlist: number[] = [-1];
   const zaalId = Number(process.env.ZAAL_TELEGRAM_ID ?? process.env.ZAAL_DM_ID ?? 1447437687);
@@ -156,7 +160,7 @@ export async function autoRegisterGroup(
   return upsertGroup({
     chat_id: chatId,
     chat_title: chatTitle,
-    mode: "mention",
+    mode,
     member_allowlist: allowlist,
   });
 }

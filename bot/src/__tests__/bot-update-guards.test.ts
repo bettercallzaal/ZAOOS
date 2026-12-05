@@ -1,20 +1,23 @@
 // @vitest-environment node
 
-import { Bot, Composer, Context } from 'grammy';
-import type { Api, RawApi } from 'grammy';
-import type { UserFromGetMe } from 'grammy/types';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Api, RawApi } from 'grammy';
+import { Bot, Composer, Context } from 'grammy';
+import type { UserFromGetMe } from 'grammy/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  chatCircuitBreaker,
   createReplyDepthTracker,
   createSeenCache,
   dedupeMessages,
   dropSenderChatViaBot,
   installLoopGuards,
+  installUpdateGuards,
   isReadOnly,
   readOnlyTransformer,
+  retryAfterTransformer,
   userCooldown,
 } from '../bot-update-guards';
 
@@ -52,7 +55,9 @@ describe('dropSenderChatViaBot', () => {
     expect(await reaches(mw, ctxFor({ sender_chat: { id: GROUP.id } }))).toBe(false);
   });
   it('blocks a message carrying via_bot', async () => {
-    expect(await reaches(dropSenderChatViaBot(), ctxFor({ via_bot: { id: 5, is_bot: true } }))).toBe(false);
+    expect(
+      await reaches(dropSenderChatViaBot(), ctxFor({ via_bot: { id: 5, is_bot: true } })),
+    ).toBe(false);
   });
   it('allows an ordinary human message', async () => {
     expect(await reaches(dropSenderChatViaBot(), ctxFor({}))).toBe(true);
@@ -115,7 +120,10 @@ describe('userCooldown', () => {
   });
   it('counts a reply to the bot and a slash command as addressed', async () => {
     const mw = userCooldown({ cooldownMs: 15_000, now: () => 0 });
-    const reply = { text: 'ok', reply_to_message: { message_id: 3, from: { id: 1, is_bot: true } } };
+    const reply = {
+      text: 'ok',
+      reply_to_message: { message_id: 3, from: { id: 1, is_bot: true } },
+    };
     expect(await reaches(mw, ctxFor(reply))).toBe(true);
     expect(await reaches(mw, ctxFor(reply))).toBe(false);
     expect(await reaches(mw, ctxFor({ text: '/ask hi', from: { ...HUMAN, id: 50 } }))).toBe(true);
@@ -134,7 +142,10 @@ describe('reply depth counter', () => {
     // Each message replies to the previous one, parent payload shows only one level.
     let allowed = 0;
     for (let id = 11; id <= 15; id++) {
-      const ok = await reaches(d.middleware, ctxFor({ message_id: id, reply_to_message: { message_id: id - 1 } }));
+      const ok = await reaches(
+        d.middleware,
+        ctxFor({ message_id: id, reply_to_message: { message_id: id - 1 } }),
+      );
       if (ok) allowed++;
     }
     expect(allowed).toBe(3);
@@ -143,8 +154,12 @@ describe('reply depth counter', () => {
   it('lets a message with no parent through, and a fresh chain starts over', async () => {
     const d = createReplyDepthTracker(1);
     expect(await reaches(d.middleware, ctxFor({ message_id: 20 }))).toBe(true);
-    expect(await reaches(d.middleware, ctxFor({ message_id: 21, reply_to_message: { message_id: 20 } }))).toBe(true);
-    expect(await reaches(d.middleware, ctxFor({ message_id: 22, reply_to_message: { message_id: 21 } }))).toBe(false);
+    expect(
+      await reaches(d.middleware, ctxFor({ message_id: 21, reply_to_message: { message_id: 20 } })),
+    ).toBe(true);
+    expect(
+      await reaches(d.middleware, ctxFor({ message_id: 22, reply_to_message: { message_id: 21 } })),
+    ).toBe(false);
   });
   it('records the depth of our own outbound replies, so the next inbound reply counts them', async () => {
     const d = createReplyDepthTracker(2);
@@ -156,15 +171,23 @@ describe('reply depth counter', () => {
     } as never);
     expect(d.depthOf(GROUP.id, 501)).toBe(1);
     // A human replies to our reply (depth 2), then to that (depth 3: over the cap of 2).
-    expect(await reaches(d.middleware, ctxFor({ message_id: 31, reply_to_message: { message_id: 501 } }))).toBe(true);
-    expect(await reaches(d.middleware, ctxFor({ message_id: 32, reply_to_message: { message_id: 31 } }))).toBe(false);
+    expect(
+      await reaches(
+        d.middleware,
+        ctxFor({ message_id: 31, reply_to_message: { message_id: 501 } }),
+      ),
+    ).toBe(true);
+    expect(
+      await reaches(d.middleware, ctxFor({ message_id: 32, reply_to_message: { message_id: 31 } })),
+    ).toBe(false);
   });
 });
 
 describe('BOT_READ_ONLY kill switch', () => {
   it('compares to the string 1 exactly', () => {
     expect(isReadOnly({ BOT_READ_ONLY: '1' })).toBe(true);
-    for (const v of ['true', 'yes', '0', '', ' 1', '1 ']) expect(isReadOnly({ BOT_READ_ONLY: v })).toBe(false);
+    for (const v of ['true', 'yes', '0', '', ' 1', '1 '])
+      expect(isReadOnly({ BOT_READ_ONLY: v })).toBe(false);
     expect(isReadOnly({})).toBe(false);
   });
   it('sends nothing when set: the real call is never made, a stub resolves', async () => {
@@ -178,10 +201,161 @@ describe('BOT_READ_ONLY kill switch', () => {
   });
   it('passes every send through when unset, and passes reads (getUpdates) even when set', async () => {
     const prev = vi.fn(async () => ({ ok: true, result: { message_id: 9 } }));
-    await readOnlyTransformer({})(prev as never, 'sendMessage', { chat_id: 42, text: 'hi' } as never);
+    await readOnlyTransformer({})(prev as never, 'sendMessage', {
+      chat_id: 42,
+      text: 'hi',
+    } as never);
     expect(prev).toHaveBeenCalledTimes(1);
     await readOnlyTransformer({ BOT_READ_ONLY: '1' })(prev as never, 'getUpdates', {} as never);
     expect(prev).toHaveBeenCalledTimes(2);
+  });
+});
+
+const rateLimited = (retryAfter?: number) => ({
+  ok: false,
+  error_code: 429,
+  description: 'Too Many Requests',
+  ...(retryAfter === undefined ? {} : { parameters: { retry_after: retryAfter } }),
+});
+
+describe('429 retry_after transformer', () => {
+  const ok = { ok: true, result: { message_id: 9 } };
+  it('waits retry_after seconds, retries, and returns the success', async () => {
+    const sleep = vi.fn(async (_ms: number) => {});
+    const prev = vi.fn().mockResolvedValueOnce(rateLimited(3)).mockResolvedValueOnce(ok);
+    const res = await retryAfterTransformer({ sleep })(prev as never, 'sendMessage', {
+      chat_id: 1,
+    } as never);
+    expect(res).toEqual(ok);
+    expect(prev).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledWith(3000);
+  });
+  it('does not wait when retry_after is over the 60 s cap, logs an error and returns the 429', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const sleep = vi.fn(async (_ms: number) => {});
+    const prev = vi.fn().mockResolvedValue(rateLimited(61));
+    const res = await retryAfterTransformer({ sleep })(prev as never, 'sendMessage', {
+      chat_id: 1,
+    } as never);
+    expect(res).toMatchObject({ ok: false, error_code: 429 });
+    expect(sleep).not.toHaveBeenCalled();
+    expect(prev).toHaveBeenCalledTimes(1);
+    expect(err).toHaveBeenCalledTimes(1);
+    err.mockRestore();
+  });
+  it('retries at most twice: the third 429 is returned', async () => {
+    const sleep = vi.fn(async (_ms: number) => {});
+    const prev = vi.fn().mockResolvedValue(rateLimited(1));
+    const res = await retryAfterTransformer({ sleep })(prev as never, 'sendMessage', {
+      chat_id: 1,
+    } as never);
+    expect(res).toMatchObject({ ok: false, error_code: 429 });
+    expect(prev).toHaveBeenCalledTimes(3);
+    expect(sleep).toHaveBeenCalledTimes(2);
+  });
+  it('passes a success and a non-429 error through untouched, with no wait', async () => {
+    const sleep = vi.fn(async (_ms: number) => {});
+    const t = retryAfterTransformer({ sleep });
+    const bad = { ok: false, error_code: 400, description: 'bad' };
+    expect(await t(vi.fn().mockResolvedValue(ok) as never, 'sendMessage', {} as never)).toEqual(ok);
+    expect(await t(vi.fn().mockResolvedValue(bad) as never, 'sendMessage', {} as never)).toEqual(
+      bad,
+    );
+    expect(sleep).not.toHaveBeenCalled();
+  });
+  it('uses real timers through the default sleep (fake timers)', async () => {
+    vi.useFakeTimers();
+    try {
+      const prev = vi.fn().mockResolvedValueOnce(rateLimited(2)).mockResolvedValueOnce(ok);
+      const p = retryAfterTransformer()(prev as never, 'sendMessage', { chat_id: 1 } as never);
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(prev).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await p).toEqual(ok);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('per-chat circuit breaker', () => {
+  const okRes = { ok: true, result: { message_id: 1 } };
+  const send = (
+    t: ReturnType<typeof chatCircuitBreaker>,
+    prev: unknown,
+    chat: number,
+    method = 'sendMessage',
+  ) => t(prev as never, method as never, { chat_id: chat } as never);
+
+  it('opens on the 9th send in the window, refuses, and closes after the cooldown', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let now = 0;
+    const t = chatCircuitBreaker({ max: 8, windowMs: 60_000, cooldownMs: 300_000, now: () => now });
+    const prev = vi.fn(async () => okRes);
+    for (let i = 0; i < 8; i++) expect(await send(t, prev, 42)).toEqual(okRes);
+    expect(prev).toHaveBeenCalledTimes(8);
+    expect(await send(t, prev, 42)).toMatchObject({ ok: false, error_code: 429 });
+    now = 200_000;
+    expect(await send(t, prev, 42, 'editMessageText')).toMatchObject({
+      ok: false,
+      error_code: 429,
+    });
+    expect(prev).toHaveBeenCalledTimes(8);
+    now = 301_000;
+    expect(await send(t, prev, 42)).toEqual(okRes);
+    expect(prev).toHaveBeenCalledTimes(9);
+    const opened = logs.log.mock.calls.filter((c) => String(c[0]).includes('circuit closed'));
+    expect(opened).toHaveLength(1);
+  });
+  it('does not trip when sends are spread outside the window', async () => {
+    let now = 0;
+    const t = chatCircuitBreaker({ max: 8, windowMs: 60_000, now: () => now });
+    const prev = vi.fn(async () => okRes);
+    for (let i = 0; i < 20; i++) {
+      now = i * 10_000;
+      expect(await send(t, prev, 42)).toEqual(okRes);
+    }
+    expect(prev).toHaveBeenCalledTimes(20);
+  });
+  it('does not affect another chat, and ignores non-send methods', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const t = chatCircuitBreaker({ max: 2, now: () => 0 });
+    const prev = vi.fn(async () => okRes);
+    for (let i = 0; i < 3; i++) await send(t, prev, 42);
+    expect(await send(t, prev, 42)).toMatchObject({ ok: false });
+    expect(await send(t, prev, 43)).toEqual(okRes);
+    expect(await send(t, prev, 42, 'getChat')).toEqual(okRes);
+    expect(await send(t, prev, 42, 'sendChatAction')).toEqual(okRes);
+  });
+});
+
+describe('installUpdateGuards installs the 429 retry and the breaker (real Bot, no polling)', () => {
+  function build(env: NodeJS.ProcessEnv = {}) {
+    const bot = new Bot('123:test-token-not-real');
+    const sent = vi.fn(async (_payload: unknown) => ({ ok: true, result: { message_id: 1 } }));
+    bot.api.config.use(async (_prev, method, payload) => {
+      if (method === 'sendMessage') return (await sent(payload)) as never;
+      return { ok: true, result: true } as never;
+    });
+    installUpdateGuards(bot, { env });
+    return { bot, sent };
+  }
+  it('stops sending to one chat after 8 sends, and tells the caller', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { bot, sent } = build();
+    for (let i = 0; i < 8; i++) await bot.api.sendMessage(42, `m${i}`);
+    await expect(bot.api.sendMessage(42, 'm8')).rejects.toThrow(/circuit breaker/);
+    expect(sent).toHaveBeenCalledTimes(8);
+    await bot.api.sendMessage(43, 'other chat');
+    expect(sent).toHaveBeenCalledTimes(9);
+  });
+  it('reads BOT_BREAKER_MAX from the env', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { bot, sent } = build({ BOT_BREAKER_MAX: '2' });
+    await bot.api.sendMessage(42, 'a');
+    await bot.api.sendMessage(42, 'b');
+    await expect(bot.api.sendMessage(42, 'c')).rejects.toThrow();
+    expect(sent).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -227,7 +401,9 @@ describe('wiring: every file that builds a grammy Bot installs the loop guards',
     }
     return out;
   }
-  const botFiles = tsFiles(SRC).filter((f) => /\bnew\s+Bot\s*(<[^>]*>)?\s*\(/.test(readFileSync(f, 'utf8')));
+  const botFiles = tsFiles(SRC).filter((f) =>
+    /\bnew\s+Bot\s*(<[^>]*>)?\s*\(/.test(readFileSync(f, 'utf8')),
+  );
 
   it('finds the bot entrypoints at all, so an empty scan cannot pass', () => {
     expect(botFiles.length).toBeGreaterThanOrEqual(4);

@@ -118,17 +118,69 @@ describe('installTelegramAutoRetry', () => {
 
   describe('production wiring', () => {
     const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
-    for (const f of ['index.ts', 'zoe/index.ts', 'helper/index.ts', 'devz/index.ts']) {
-      it(`${f} installs the retry before any other transformer or guard`, () => {
-        const src = readFileSync(join(SRC, f), 'utf8');
-        const retry = src.indexOf('installTelegramAutoRetry(');
-        expect(retry).toBeGreaterThan(-1);
-        for (const other of ['installLoopGuards(', 'installUpdateGuards(', 'installSendBudget(', 'installAgentMarkupGuard(', 'api.config.use(', 'trackPolling(']) {
-          const at = src.indexOf(other, src.indexOf('installTelegramAutoRetry(') > 0 ? src.indexOf('= new Bot') : 0);
-          if (at !== -1 && !src.slice(0, at).includes('function ')) expect(retry, other).toBeLessThan(at);
-        }
-      });
+    const BOTS: Array<[string, string[]]> = [
+      ['index.ts', ['bot']],
+      ['zoe/index.ts', ['bot']],
+      ['helper/index.ts', ['bot']],
+      ['devz/index.ts', ['devz', 'hermes']],
+    ];
+    const OTHERS = ['installLoopGuards', 'installUpdateGuards', 'installSendBudget', 'installAgentMarkupGuard', 'installTelegramFormat', 'trackPolling'];
+    for (const [file, names] of BOTS) {
+      for (const name of names) {
+        it(`${file}: ${name} gets the retry, before every other install on it`, () => {
+          const src = readFileSync(join(SRC, file), 'utf8');
+          const made = src.search(new RegExp(String.raw`\bconst\s+${name}\s*=\s*new\s+Bot\b`));
+          expect(made, `${name} constructed`).toBeGreaterThan(-1);
+          const retry = src.indexOf(`installTelegramAutoRetry(${name})`, made);
+          expect(retry, `installTelegramAutoRetry(${name}) present`).toBeGreaterThan(-1);
+          const others = new RegExp(String.raw`\b(?:${OTHERS.join('|')})\(\s*(?:${name}|b)\b|\b${name}\.api\.config\.use\(`, 'g');
+          others.lastIndex = made;
+          let m: RegExpExecArray | null;
+          let seen = 0;
+          while ((m = others.exec(src)) !== null) {
+            seen++;
+            expect(retry, `retry before: ${m[0]}`).toBeLessThan(m.index);
+          }
+          expect(seen).toBeGreaterThan(0);
+        });
+      }
     }
+  });
+
+  it('a retry pending when the mute trips still finishes, bounded, and adds no cap slot', async () => {
+    // Send A is admitted, then 429s (retry_after 5) and waits. While it waits, 3 more sends
+    // arrive and the 4th (the one after A) trips the mute.
+    let aCalls = 0;
+    const fetchFn = vi.fn(async (_url: unknown, init?: { body?: unknown }) => {
+      const body = String(init?.body ?? '');
+      if (body.includes('"A"') || body.includes('=A') || body.includes('text=A')) {
+        aCalls++;
+        return aCalls === 1 ? tooMany(5) : ok({ message_id: 100 });
+      }
+      return ok({ message_id: 1 });
+    });
+    const bot = new Bot('123:test-token-not-real', { botInfo: ME, client: { fetch: fetchFn as never } });
+    installTelegramAutoRetry(bot);
+    const onTrip = vi.fn();
+    installLoopGuards(bot, { opsChatId: () => 0, onTrip, cooldownMs: 0, env: {} });
+    const a = bot.api.sendMessage(GROUP, 'A'); // slot 1, now waiting out retry_after
+    await vi.advanceTimersByTimeAsync(10);
+    await bot.api.sendMessage(GROUP, 'B'); // slot 2
+    await bot.api.sendMessage(GROUP, 'C'); // slot 3
+    const d = await bot.api.sendMessage(GROUP, 'D'); // 4th: suppressed, trips the mute
+    expect(d.message_id).toBe(0);
+    expect(onTrip).toHaveBeenCalledTimes(1);
+    const callsBeforeWake = fetchFn.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(6000);
+    // The already-admitted send finishes: exactly one retry, no new slot, no new trip.
+    await expect(a).resolves.toMatchObject({ message_id: 100 });
+    expect(aCalls).toBe(2);
+    expect(fetchFn.mock.calls.length).toBe(callsBeforeWake + 1);
+    expect(onTrip).toHaveBeenCalledTimes(1);
+    // A fresh send is still blocked by the mute, with no network call.
+    const e = await bot.api.sendMessage(GROUP, 'E');
+    expect(e.message_id).toBe(0);
+    expect(fetchFn.mock.calls.length).toBe(callsBeforeWake + 1);
   });
 
   describe('under the loop guards (retry must sit below the cap and the mute)', () => {

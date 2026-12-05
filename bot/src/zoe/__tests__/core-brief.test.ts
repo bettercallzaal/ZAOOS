@@ -123,6 +123,10 @@ describe('the brief file', () => {
     expect(coreBriefProblems('mail someone@example.com').join()).toContain('email');
     expect(coreBriefProblems('call 12-34-56-78-90 now').join()).toContain('phone');
     expect(coreBriefProblems(`key ${'ab'.repeat(32)}`).join()).toContain('64-character hex');
+    expect(coreBriefProblems(`send to 0x${'ab'.repeat(20)} please`).join()).toContain(
+      'EVM wallet address',
+    );
+    expect(coreBriefProblems('plain text about 0x and wallets')).toEqual([]);
     expect(coreBriefProblems('fees of $5 apiece').join()).toContain('money');
     expect(coreBriefProblems('about 1 percent per trade').join()).toContain('percentage');
     expect(coreBriefProblems('a 12% cut').join()).toContain('percentage');

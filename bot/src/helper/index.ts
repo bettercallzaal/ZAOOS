@@ -36,6 +36,7 @@ import { dirname, join } from 'node:path';
 
 import { installAgentMarkupGuard } from '../agent-markup';
 import { installLoopGuards } from '../bot-update-guards';
+import { installTelegramAutoRetry } from '../telegram-auto-retry';
 import { newOwnerOnlyState } from '../zoe/owner-only';
 import { acquireTickLock, releaseTickLock } from '../zoe/tick-lock';
 import { DEFAULT_MODEL } from './answer';
@@ -110,6 +111,8 @@ async function main(): Promise<void> {
   if ((await readCap()) === 'unreadable') fail(`${CAP_PATH} exists but cannot be read as a cap state`);
 
   const bot = new Bot(token);
+  // First transformer installed = innermost: retries sit below every guard (telegram-auto-retry.ts).
+  installTelegramAutoRetry(bot);
   // Strips model scratchpad tags at egress, as on every bot in this tree.
   installAgentMarkupGuard(bot);
   // Loop guards (ORD-1598): bot senders dropped, sender_chat/via_bot drop, dedupe,

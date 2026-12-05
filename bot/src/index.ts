@@ -3,6 +3,7 @@ loadEnv();
 
 import { Bot, Context } from 'grammy';
 import { installLoopGuards } from './bot-update-guards';
+import { installTelegramAutoRetry } from './telegram-auto-retry';
 import { startHeartbeat, reportEvent, startCommandPoller } from './lib/cowork';
 import {
   resolveMember,
@@ -45,6 +46,8 @@ const ADMIN_IDS = (process.env.BOT_ADMIN_TELEGRAM_IDS ?? '')
   .filter((n) => Number.isFinite(n) && n > 0);
 
 const bot = new Bot<Context>(token);
+// First transformer installed = innermost: retries sit below every guard (telegram-auto-retry.ts).
+installTelegramAutoRetry(bot);
 
 // ---- Cowork control plane ---------------------------------------------------
 // Reconciled from the VPS deploy, 2026-08-17. This wiring ran in production for

@@ -27,6 +27,7 @@ import * as http from 'node:http';
 import { startHeartbeat, startHeartbeatAs } from '../lib/cowork';
 import { installAgentMarkupGuard } from '../agent-markup';
 import { installLoopGuards } from '../bot-update-guards';
+import { installTelegramAutoRetry } from '../telegram-auto-retry';
 import { safeEqual, isValidDocPath } from './dispatch-auth';
 import { newTracker, pollStatus, startBeat, trackPolling } from './liveness';
 import { featureRan } from '../zoe/feature-ran';
@@ -91,6 +92,9 @@ function buildBotNameFilter(holder: UsernameHolder) {
 
 const devz = new Bot<Context>(devzToken);
 const hermes = new Bot<Context>(hermesToken);
+// First transformer installed = innermost: retries sit below every guard (telegram-auto-retry.ts).
+installTelegramAutoRetry(devz);
+installTelegramAutoRetry(hermes);
 const devzPoll = newTracker('devz');
 const hermesPoll = newTracker('hermes');
 trackPolling(devz, devzPoll);

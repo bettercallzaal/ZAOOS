@@ -296,6 +296,7 @@ import { sendToZaal as sendToZaalRouted, constructRoutingDeps, type SendToZaalOp
 import { installAgentMarkupGuard } from '../agent-markup';
 import { botLoopGuard } from '../bot-loop-guard';
 import { installUpdateGuards } from '../bot-update-guards';
+import { installTelegramAutoRetry } from '../telegram-auto-retry';
 import { createGroupSendCap, groupReplyVerdict, progressMessagesAllowed } from './group-reply-guard';
 import { installSendBudget, runWithSendClass } from './send-budget';
 import { readLaneSnapshot, renderLanes } from './lanes-board';
@@ -486,6 +487,10 @@ const zaalId = Number(zaalIdRaw);
 installCrashGuard({ botToken: token, zaalId });
 
 const bot = new Bot(token);
+
+// Telegram 429 retry (ORD-1634). Must be the FIRST transformer so it sits below the
+// send budget, the group send cap and the mute; see telegram-auto-retry.ts.
+installTelegramAutoRetry(bot);
 
 // THE SEND BUDGET. Installed before anything registers a handler or a cron, so
 // every outbound Telegram send - routed, raw, or added tomorrow - passes the

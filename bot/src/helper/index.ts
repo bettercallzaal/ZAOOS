@@ -35,6 +35,7 @@ import { promises as fs } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { installAgentMarkupGuard } from '../agent-markup';
+import { installLoopGuards } from '../bot-update-guards';
 import { newOwnerOnlyState } from '../zoe/owner-only';
 import { acquireTickLock, releaseTickLock } from '../zoe/tick-lock';
 import { DEFAULT_MODEL } from './answer';
@@ -111,6 +112,14 @@ async function main(): Promise<void> {
   const bot = new Bot(token);
   // Strips model scratchpad tags at egress, as on every bot in this tree.
   installAgentMarkupGuard(bot);
+  // Loop guards (ORD-1598): bot senders dropped, sender_chat/via_bot drop, dedupe,
+  // reply depth, BOT_READ_ONLY=1, and the group send cap as a backstop (the
+  // helper answers in private chats only, which the cap never touches).
+  installLoopGuards(bot, {
+    opsChatId: () => 0,
+    exemptIds: () => allowed.value,
+    onTrip: (chatId) => console.error(`[helper] loop guard: chat ${chatId} muted for 10 min`),
+  });
 
   // getMe, once, before polling: Telegram's own word on which bot this token
   // is. A mismatch or a failed call is a refusal to start.

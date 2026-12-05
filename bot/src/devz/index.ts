@@ -26,6 +26,7 @@ import { spawn } from 'node:child_process';
 import * as http from 'node:http';
 import { startHeartbeat, startHeartbeatAs } from '../lib/cowork';
 import { installAgentMarkupGuard } from '../agent-markup';
+import { installLoopGuards } from '../bot-update-guards';
 import { safeEqual, isValidDocPath } from './dispatch-auth';
 import { newTracker, pollStatus, startBeat, trackPolling } from './liveness';
 import { featureRan } from '../zoe/feature-ran';
@@ -104,6 +105,26 @@ trackPolling(hermes, hermesPoll);
 // path as ZAOOS#3383, in the chat where reasoning-model output is most likely.
 installAgentMarkupGuard(devz);
 installAgentMarkupGuard(hermes);
+
+// Loop guards on BOTH bots (ORD-1598; same wiring as ZOE): bot senders dropped,
+// 3 sends a minute per group, sender_chat/via_bot drop, dedupe, per-user
+// cooldown, reply depth, BOT_READ_ONLY=1. The Devz chat itself is exempt from
+// the send cap because the narrator posts several lines a minute there on
+// purpose; every other group is capped. A trip DMs Zaal.
+for (const [name, b] of [['devz', devz], ['hermes', hermes]] as const) {
+  installLoopGuards(b, {
+    opsChatId: () => devzChatId,
+    exemptIds: () => [...ADMIN_IDS, ...(ZAAL_TG_ID ? [ZAAL_TG_ID] : [])],
+    onTrip: (chatId) => {
+      console.error(`[${name}/loop-guard] chat ${chatId} hit 3 messages in 60s, muted for 10 min`);
+      if (ZAAL_TG_ID) {
+        b.api
+          .sendMessage(ZAAL_TG_ID, `${name} loop guard: chat ${chatId} hit 3 messages in 60s, muted for 10 min.`)
+          .catch((e: unknown) => console.error(`[${name}/loop-guard] DM failed:`, e instanceof Error ? e.message : 'unknown'));
+      }
+    },
+  });
+}
 
 // Wire the filter middleware FIRST so it runs before any command handlers
 // that get registered below. Holders are populated in boot() via getMe().

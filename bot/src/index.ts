@@ -2,7 +2,7 @@ import { config as loadEnv } from 'dotenv';
 loadEnv();
 
 import { Bot, Context } from 'grammy';
-import { botLoopGuard } from './bot-loop-guard';
+import { installLoopGuards } from './bot-update-guards';
 import { startHeartbeat, reportEvent, startCommandPoller } from './lib/cowork';
 import {
   resolveMember,
@@ -15,7 +15,7 @@ import { addGemba, addIdea, addNote } from './capture';
 import { addZsFb } from './zsfb';
 import { executeFromText } from './actions';
 import { ask } from './llm';
-import { ensureChatRegistered, getChatRow, setChatMode, setPostDigests } from './group';
+import { ensureChatRegistered, getChatRow, getZaalDmId, setChatMode, setPostDigests } from './group';
 import { scheduleAll } from './schedule';
 import { alertDevops, buildHealthReport } from './ops';
 import { morningDigest, eveningRecap, weekAheadDigest, fridayRetro } from './digest';
@@ -66,7 +66,17 @@ bot.use(async (_ctx, next) => {
 
 // Bot-to-bot loop guard (ORD-1564): drop updates sent by bots, unless the sender
 // is on ZOE_ALLOWED_BOT_SENDERS (our own bots, default empty).
-bot.use(botLoopGuard());
+// Also: group send cap (3 a minute per group, alert to Zaal's DM on a trip),
+// sender_chat/via_bot drop, dedupe, per-user cooldown, reply depth, BOT_READ_ONLY=1.
+installLoopGuards(bot, {
+  opsChatId: () => 0,
+  exemptIds: () => [...ADMIN_IDS, getZaalDmId() ?? 0],
+  onTrip: (chatId) => {
+    alertDevops(bot, `loop guard: chat ${chatId} hit 3 messages in 60s, muted for 10 min`).catch(
+      () => undefined,
+    );
+  },
+});
 
 // Routing policy: bot must NEVER post in the ZAO Festivals General topic.
 // Anything that lacks an explicit message_thread_id when targeting that

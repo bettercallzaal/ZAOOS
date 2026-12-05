@@ -143,7 +143,7 @@ export function progressMessagesAllowed(chatType: string | undefined): boolean {
 
 // Methods that CREATE a message. Edits, deletes, sendChatAction and
 // answerCallbackQuery are not here and are never counted.
-const MESSAGE_CREATING = new Set([
+export const MESSAGE_CREATING = new Set([
   'sendMessage',
   'sendPhoto',
   'sendAudio',
@@ -206,7 +206,7 @@ function capKey(raw: unknown): string | null {
  * so a later edit or delete of it must not reach Telegram (it would be rejected
  * and the caller's error handling could run). They resolve success instead.
  */
-const MESSAGE_ID_METHODS = new Set([
+export const MESSAGE_ID_METHODS = new Set([
   'editMessageText',
   'editMessageCaption',
   'editMessageMedia',
@@ -219,7 +219,7 @@ const MESSAGE_ID_METHODS = new Set([
   'setMessageReaction',
 ]);
 
-function isDeadMessageId(method: string, payload: unknown): boolean {
+export function isDeadMessageId(method: string, payload: unknown): boolean {
   const p = payload as { message_id?: unknown; message_ids?: unknown };
   if (method === 'deleteMessages') {
     return (
@@ -232,7 +232,7 @@ function isDeadMessageId(method: string, payload: unknown): boolean {
 }
 
 /** What a suppressed send resolves to: a well-formed result, never an error, so no caller's catch can send a second message. */
-function suppressedResult(method: string, chatId: string): unknown {
+export function suppressedResult(method: string, chatId: string): unknown {
   if (method === 'sendMediaGroup' || method === 'forwardMessages' || method === 'copyMessages')
     return [];
   if (method === 'copyMessage') return { message_id: 0 };

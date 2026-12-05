@@ -295,6 +295,7 @@ import { touchLastSeen } from './events';
 import { sendToZaal as sendToZaalRouted, constructRoutingDeps, type SendToZaalOptions } from './telegram-routing';
 import { installAgentMarkupGuard } from '../agent-markup';
 import { botLoopGuard } from '../bot-loop-guard';
+import { installUpdateGuards } from '../bot-update-guards';
 import { createGroupSendCap, groupReplyVerdict, progressMessagesAllowed } from './group-reply-guard';
 import { installSendBudget, runWithSendClass } from './send-budget';
 import { readLaneSnapshot, renderLanes } from './lanes-board';
@@ -509,6 +510,10 @@ installTelegramFormat(bot);
 // never reaches a handler, unless it is on ZOE_ALLOWED_BOT_SENDERS (our own
 // bots, default empty). See bot-loop-guard.ts for the exact rule.
 bot.use(botLoopGuard());
+// ORD-1598 gaps: sender_chat/via_bot drop, message dedupe, per-user cooldown on
+// addressed messages, reply-depth counter, BOT_READ_ONLY=1 kill switch.
+// Zaal is never throttled.
+installUpdateGuards(bot, { exemptIds: () => [zaalId] });
 
 // At most 3 messages per rolling minute per group chat, counted at the one outbound
 // choke point (a grammY API transformer, group-reply-guard.ts). The 4th is not sent;
@@ -759,7 +764,7 @@ bot.command("ask", async (ctx) => {
     return;
   }
   const title = "title" in ctx.chat ? (ctx.chat.title ?? "(untitled)") : "(untitled)";
-  const cfg = (await getGroupConfig(chatId)) ?? (await autoRegisterGroup(chatId, title, ctx.from?.id));
+  const cfg = (await getGroupConfig(chatId)) ?? (await autoRegisterGroup(chatId, title, ctx.from?.id, ctx.from?.id === zaalId ? "mention" : "silent"));
   const gate = shouldRespond(cfg, {
     fromId: ctx.from?.id ?? 0,
     botUsername: usernameHolder.value,
@@ -2346,11 +2351,9 @@ bot.on("my_chat_member", async (ctx) => {
     const existing = await getGroupConfig(chatId);
     if (!existing) {
       await autoRegisterGroup(chatId, title, addedBy);
-      console.log(`[zoe/groups] auto-registered group ${chatId} ("${title}") via my_chat_member`);
-      await ctx.api.sendMessage(
-        chatId,
-        `Hello! I am ZOE, Zaal's AI assistant. In this group, I'm active on mentions: tag @${usernameHolder.value || "zaoclaw_bot"} or reply to any of my messages to ask questions, check festival schedules, pull up project info, or delegate tasks.`,
-      ).catch(() => undefined);
+      // Registered silent (ORD-1598) and no greeting: ZOE says nothing in a new
+      // group until Zaal runs /zg to enable it.
+      console.log(`[zoe/groups] auto-registered group ${chatId} ("${title}") silent via my_chat_member`);
     }
   } catch (err) {
     console.error("[zoe/groups] my_chat_member registration failed:", (err as Error).message);
@@ -2366,12 +2369,8 @@ bot.on("message:new_chat_members", async (ctx) => {
 
   let cfg = await getGroupConfig(chatId);
   if (!cfg && isBotAdded) {
+    // Silent and no greeting (ORD-1598): enabling a group is Zaal's call.
     cfg = await autoRegisterGroup(chatId, title, ctx.from?.id);
-    const threadId = ctx.message?.message_thread_id;
-    await ctx.reply(
-      `Hello! I am ZOE, Zaal's AI assistant. In this group, I'm active on mentions: tag @${usernameHolder.value || "zaoclaw_bot"} or reply to any of my messages to ask questions, check festival schedules, pull up project info, or delegate tasks.`,
-      threadId ? { message_thread_id: threadId } : {},
-    ).catch(() => undefined);
     return;
   }
   if (!cfg) return;
@@ -3015,7 +3014,7 @@ bot.on('message:text', async (ctx) => {
     const isReplyToBot = botIdHolder.value !== null && ctx.message.reply_to_message?.from?.id === botIdHolder.value;
     if (fromId === zaalId || mentioned || isReplyToBot) {
       const title = "title" in ctx.chat ? (ctx.chat.title ?? "(untitled)") : "(untitled)";
-      cfg = await autoRegisterGroup(chatId, title, fromId);
+      cfg = await autoRegisterGroup(chatId, title, fromId, fromId === zaalId ? "mention" : "silent");
       console.log(`[zoe/groups] auto-registered chat ${chatId} ("${title}") from mention/Zaal`);
     } else {
       if (fromId !== zaalId) {

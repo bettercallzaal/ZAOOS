@@ -1,4 +1,5 @@
 import type { Report, CheckResult } from '../types';
+import { explain } from '../explain';
 
 const STICKY_MARKER = '<!-- estate-control-plane -->';
 
@@ -18,7 +19,7 @@ export function renderDashboardHtml(report: Report): string {
       const findings = c.findings
         .map(
           (f) =>
-            `<li class="f-${f.severity}"><b>[${f.severity}]</b> ${esc(f.title)}${f.detail ? ` <span class="muted">- ${esc(f.detail)}</span>` : ''}</li>`,
+            `<li class="f-${f.severity}"><b>[${f.severity}]</b> ${esc(f.title)}${f.detail ? ` <span class="muted">- ${esc(f.detail)}</span>` : ''}<div class="muted">What it means: ${esc(explain(f).means)}<br/>Fix: ${esc(explain(f).fix)}</div></li>`,
         )
         .join('');
       return `<div class="card">
@@ -68,7 +69,7 @@ export function renderDigest(report: Report): string {
   for (const c of report.checks) {
     if (c.status === 'ok') continue;
     lines.push(`[${statusEmoji[c.status]}] ${c.id}`);
-    for (const f of c.findings.slice(0, 4)) lines.push(`  - ${f.title}`);
+    for (const f of c.findings.slice(0, 4)) lines.push(`  - ${f.title}`, `    fix: ${explain(f).fix}`);
   }
   return lines.join('\n').trim();
 }
@@ -92,6 +93,15 @@ export function renderPrComment(report: Report, baselineFails?: number): string 
     )
     .join('\n');
 
+  // Every warning and failure in plain words, with the exact fix (research doc 2770, PR 1).
+  const explained = report.checks
+    .flatMap((c) => c.findings.filter((f) => f.severity !== 'info'))
+    .map((f) => {
+      const e = explain(f);
+      return `- **${f.title}**\n  - What it means: ${e.means}\n  - Fix: ${e.fix}`;
+    })
+    .join('\n');
+
   return `${STICKY_MARKER}
 ## ZAO Estate Health: ${report.healthScore}/100
 
@@ -102,7 +112,7 @@ ${ratchet}
 ${rows}
 
 ${findingLines ? `### Failures\n${findingLines}` : '_No failures._'}
-
+${explained ? `\n### What each finding means, and the fix\n${explained}\n` : ''}
 <sub>ZAO Estate Control Plane - propose-don't-act. ${report.summary.fixable} auto-fixable.</sub>`;
 }
 

@@ -16,6 +16,10 @@
  *    in the payload, so botChainDepth in bot-loop-guard.ts cannot see this.
  *  - BOT_READ_ONLY=1 kill switch: when set, every send and edit resolves a
  *    stub success and nothing reaches Telegram. Compared to '1' exactly.
+ *  - 429 retry_after: on error_code 429 wait retry_after (cap 60 s) and retry
+ *    twice at most, then return the error.
+ *  - per-chat circuit breaker: over 8 sends in 60 s to one chat opens that
+ *    chat's circuit for 5 min (env overridable).
  *
  * In-memory: a restart clears every cache and counter.
  */
@@ -215,7 +219,11 @@ export function createReplyDepthTracker(maxDepth = MAX_REPLY_DEPTH): ReplyDepthT
       };
       const parentId = p.reply_parameters?.message_id ?? p.reply_to_message_id;
       const sent = res.result as { message_id?: number } | undefined;
-      if (p.chat_id !== undefined && parentId !== undefined && typeof sent?.message_id === 'number') {
+      if (
+        p.chat_id !== undefined &&
+        parentId !== undefined &&
+        typeof sent?.message_id === 'number'
+      ) {
         set(key(p.chat_id, sent.message_id), depthOf(p.chat_id, parentId) + 1);
       }
     }
@@ -232,12 +240,147 @@ export function readOnlyTransformer(env: NodeJS.ProcessEnv = process.env): Trans
     if (!isReadOnly(env)) return prev(method, payload, signal);
     if (MESSAGE_CREATING.has(method) && !isDeadMessageId(method, payload)) {
       const chatId = (payload as { chat_id?: unknown }).chat_id;
-      console.log(`[bot-update-guards] BOT_READ_ONLY=1: ${method} to chat ${String(chatId)} not sent`);
+      console.log(
+        `[bot-update-guards] BOT_READ_ONLY=1: ${method} to chat ${String(chatId)} not sent`,
+      );
       return { ok: true, result: suppressedResult(method, String(chatId)) } as never;
     }
     if (MESSAGE_ID_METHODS.has(method) || method === 'deleteMessages') {
       console.log(`[bot-update-guards] BOT_READ_ONLY=1: ${method} not sent`);
       return { ok: true, result: true } as never;
+    }
+    return prev(method, payload, signal);
+  };
+}
+
+// ---- 7. 429 retry_after ---------------------------------------------------------
+
+export const MAX_RETRY_AFTER_S = 60;
+export const MAX_429_RETRIES = 2;
+
+interface RateLimited {
+  ok: false;
+  error_code: number;
+  parameters?: { retry_after?: number };
+}
+
+function isRateLimited(res: unknown): res is RateLimited {
+  const r = res as { ok?: unknown; error_code?: unknown } | null;
+  return !!r && r.ok === false && r.error_code === 429;
+}
+
+export interface RetryAfterOptions {
+  /** Wait function, injectable so tests use no real time. */
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * Outbound: on error_code 429 wait parameters.retry_after seconds and retry, at
+ * most MAX_429_RETRIES times, then return the error. A retry_after over
+ * MAX_RETRY_AFTER_S is not waited for: it is logged loudly and returned.
+ */
+export function retryAfterTransformer(opts: RetryAfterOptions = {}): Transformer {
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  return async (prev, method, payload, signal) => {
+    let res = await prev(method, payload, signal);
+    for (let attempt = 1; attempt <= MAX_429_RETRIES && isRateLimited(res); attempt++) {
+      const wait = Number(res.parameters?.retry_after);
+      if (!Number.isFinite(wait) || wait < 0) return res;
+      if (wait > MAX_RETRY_AFTER_S) {
+        console.error(
+          `[bot-update-guards] 429 on ${method}: retry_after ${wait}s is over the ${MAX_RETRY_AFTER_S}s cap, not waiting`,
+        );
+        return res;
+      }
+      console.log(
+        `[bot-update-guards] 429 on ${method}: waiting ${wait}s, retry ${attempt}/${MAX_429_RETRIES}`,
+      );
+      await sleep(wait * 1000);
+      res = await prev(method, payload, signal);
+    }
+    return res;
+  };
+}
+
+// ---- 8. per-chat outgoing circuit breaker --------------------------------------
+
+export const DEFAULT_BREAKER_MAX = 8;
+export const DEFAULT_BREAKER_WINDOW_MS = 60_000;
+export const DEFAULT_BREAKER_COOLDOWN_MS = 5 * 60_000;
+const BREAKER_METHODS = new Set([...MESSAGE_CREATING, 'editMessageText']);
+
+export interface BreakerOptions {
+  max?: number;
+  windowMs?: number;
+  cooldownMs?: number;
+  now?: () => number;
+}
+
+function positiveFromEnv(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
+  const n = Number(env[name]);
+  return env[name] !== undefined && Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+/** Defaults 8 sends in 60 s, 5 min cooldown. Env: BOT_BREAKER_MAX, BOT_BREAKER_WINDOW_MS, BOT_BREAKER_COOLDOWN_MS. */
+export function breakerOptionsFromEnv(env: NodeJS.ProcessEnv): BreakerOptions {
+  return {
+    max: positiveFromEnv(env, 'BOT_BREAKER_MAX', DEFAULT_BREAKER_MAX),
+    windowMs: positiveFromEnv(env, 'BOT_BREAKER_WINDOW_MS', DEFAULT_BREAKER_WINDOW_MS),
+    cooldownMs: positiveFromEnv(env, 'BOT_BREAKER_COOLDOWN_MS', DEFAULT_BREAKER_COOLDOWN_MS),
+  };
+}
+
+/**
+ * Outbound: more than `max` send or edit calls to one chat inside `windowMs`
+ * opens that chat's circuit for `cooldownMs`. Calls in an open circuit are
+ * refused with an error_code result and never reach Telegram. Other chats are
+ * not affected. Open and close are each logged once.
+ */
+export function chatCircuitBreaker(opts: BreakerOptions = {}): Transformer {
+  const max = opts.max ?? DEFAULT_BREAKER_MAX;
+  const windowMs = opts.windowMs ?? DEFAULT_BREAKER_WINDOW_MS;
+  const cooldownMs = opts.cooldownMs ?? DEFAULT_BREAKER_COOLDOWN_MS;
+  const now = opts.now ?? Date.now;
+  const calls = new Map<string, number[]>();
+  const openUntil = new Map<string, number>();
+  return async (prev, method, payload, signal) => {
+    const rawChat = (payload as { chat_id?: unknown }).chat_id;
+    if (
+      !BREAKER_METHODS.has(method) ||
+      (typeof rawChat !== 'string' && typeof rawChat !== 'number')
+    ) {
+      return prev(method, payload, signal);
+    }
+    const chat = String(rawChat);
+    const t = now();
+    const until = openUntil.get(chat);
+    if (until !== undefined) {
+      if (t < until) {
+        console.error(`[bot-update-guards] circuit open for chat ${chat}: ${method} refused`);
+        return {
+          ok: false,
+          error_code: 429,
+          description: `Too Many Requests: circuit breaker open for chat ${chat}`,
+        } as never;
+      }
+      openUntil.delete(chat);
+      calls.delete(chat);
+      console.log(`[bot-update-guards] circuit closed for chat ${chat}`);
+    }
+    const recent = (calls.get(chat) ?? []).filter((at) => t - at < windowMs);
+    recent.push(t);
+    calls.set(chat, recent);
+    if (recent.length > max) {
+      openUntil.set(chat, t + cooldownMs);
+      calls.delete(chat);
+      console.error(
+        `[bot-update-guards] circuit opened for chat ${chat}: over ${max} sends in ${windowMs}ms, cooling ${cooldownMs}ms; ${method} refused`,
+      );
+      return {
+        ok: false,
+        error_code: 429,
+        description: `Too Many Requests: circuit breaker open for chat ${chat}`,
+      } as never;
     }
     return prev(method, payload, signal);
   };
@@ -260,15 +403,24 @@ function cooldownFromEnv(env: NodeJS.ProcessEnv): number {
 }
 
 /** Items 2 to 6. Call right after botLoopGuard(). */
-export function installUpdateGuards<C extends Context>(bot: Bot<C>, opts: UpdateGuardOptions = {}): void {
+export function installUpdateGuards<C extends Context>(
+  bot: Bot<C>,
+  opts: UpdateGuardOptions = {},
+): void {
   const env = opts.env ?? process.env;
   const depth = createReplyDepthTracker();
   bot.use(dropSenderChatViaBot());
   bot.use(dedupeMessages());
   bot.use(
-    userCooldown({ cooldownMs: opts.cooldownMs ?? cooldownFromEnv(env), exemptIds: opts.exemptIds }),
+    userCooldown({
+      cooldownMs: opts.cooldownMs ?? cooldownFromEnv(env),
+      exemptIds: opts.exemptIds,
+    }),
   );
   bot.use(depth.middleware);
+  // Last installed runs first: read-only stub, then breaker, then 429 retry, then the wire.
+  bot.api.config.use(retryAfterTransformer());
+  bot.api.config.use(chatCircuitBreaker(breakerOptionsFromEnv(env)));
   bot.api.config.use(depth.transformer);
   bot.api.config.use(readOnlyTransformer(env));
 }

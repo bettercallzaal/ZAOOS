@@ -32,6 +32,11 @@ describe('formatEventForBrief', () => {
     expect(formatEventForBrief(event)).not.toContain('@');
   });
 
+  it('prints in America/New_York, not server UTC (17:00Z is 12:00 PM)', () => {
+    const event = makeEvent('2026-12-08T17:00:00Z', 'ZAO Sync');
+    expect(formatEventForBrief(event)).toContain('12:00 PM');
+  });
+
   it('includes a date/time portion before the title', () => {
     const event = makeEvent('2026-07-17T18:00:00Z', 'ZAO Drop');
     const result = formatEventForBrief(event);

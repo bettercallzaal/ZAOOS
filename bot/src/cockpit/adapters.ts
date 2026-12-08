@@ -152,6 +152,23 @@ export async function fetchReviewPRs(): Promise<ReviewPR[]> {
   }
 }
 
+/** Live GitHub state of one PR. UNKNOWN when gh cannot read it (never guessed). */
+export type PrLiveState = 'OPEN' | 'MERGED' | 'CLOSED' | 'UNKNOWN';
+
+export async function fetchPrState(repo: string, number: number): Promise<PrLiveState> {
+  try {
+    const { stdout } = await execFileAsync(
+      'gh',
+      ['pr', 'view', String(number), '-R', repo, '--json', 'state', '--jq', '.state'],
+      { timeout: REQUEST_TIMEOUT_MS, maxBuffer: 100_000, env: ghEnv() },
+    );
+    const st = stdout.trim().toUpperCase();
+    return st === 'OPEN' || st === 'MERGED' || st === 'CLOSED' ? st : 'UNKNOWN';
+  } catch {
+    return 'UNKNOWN';
+  }
+}
+
 /**
  * The paths a PR changes. Throws when gh fails, unlike fetchReviewPRs: the
  * caller must tell "changes nothing reserved" from "could not read it".

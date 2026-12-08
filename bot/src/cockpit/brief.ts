@@ -70,11 +70,22 @@ export async function buildCockpitBrief(mode: CockpitMode = 'brief', now = Date.
 
 const STALE_DUE_DAYS = 14;
 
+/**
+ * UTC midnight of a YYYY-MM-DD prefix, or null when it is not a real calendar
+ * date. Date.parse alone rolls 2026-02-30 over to March, so round-trip it.
+ */
+function strictDayMs(iso: string): number | null {
+  const day = iso.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const ms = Date.parse(`${day}T00:00:00Z`);
+  if (Number.isNaN(ms)) return null;
+  return new Date(ms).toISOString().slice(0, 10) === day ? ms : null;
+}
 /** True when `due` (ISO date) is more than 14 days before `today` (YYYY-MM-DD). */
 function isLongOverdue(due: string, today: string): boolean {
-  const d = Date.parse(due.slice(0, 10));
-  const t = Date.parse(today.slice(0, 10));
-  if (Number.isNaN(d) || Number.isNaN(t)) return false;
+  const d = strictDayMs(due);
+  const t = strictDayMs(today);
+  if (d === null || t === null) return false;
   return t - d > STALE_DUE_DAYS * 24 * 60 * 60 * 1000;
 }
 

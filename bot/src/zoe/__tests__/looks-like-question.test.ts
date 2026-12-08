@@ -18,6 +18,14 @@ describe('looksLikeQuestion', () => {
   it('treats a short do/does/did opener as a question', () => {
     expect(looksLikeQuestion('Do you remember the plan')).toBe(true);
   });
+  it('does not treat a long statement that opens with an auxiliary as a question', () => {
+    expect(looksLikeQuestion('Can confirm the deck shipped and the hats fix is live')).toBe(false);
+    expect(looksLikeQuestion('Will rest tomorrow, long day and a late night')).toBe(false);
+    expect(looksLikeQuestion('Is what it is, slow day but the PR landed')).toBe(false);
+  });
+  it('treats a short auxiliary opener as a question', () => {
+    expect(looksLikeQuestion('Can you post it')).toBe(true);
+  });
   it('does not match words that merely begin with a keyword', () => {
     expect(looksLikeQuestion('Whatever, long day and I am tired now')).toBe(false);
     expect(looksLikeQuestion('')).toBe(false);

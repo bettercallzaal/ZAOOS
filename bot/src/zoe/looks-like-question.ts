@@ -4,12 +4,13 @@
  * instead of being logged as the reflection answer.
  *
  * Rule: true when the trimmed text ends with "?", or starts (case-insensitive)
- * with what, how, why, when, where, who, can, could, will, should, is, are.
- * "do" / "does" / "did" only count when the message is under 6 words, so a
- * long reflection like "Did the workout. Tomorrow: finish the deck" stays false.
+ * with what, how, why, when, where or who. The auxiliary openers (can, could,
+ * will, should, is, are, do, does, did) also start plain statements
+ * ("Can confirm the deck shipped", "Will rest tomorrow"), so they only count
+ * when the message is under 6 words.
  */
-const ALWAYS_QUESTION_STARTS = /^(what|how|why|when|where|who|can|could|will|should|is|are)\b/i;
-const SHORT_QUESTION_STARTS = /^(do|does|did)\b/i;
+const ALWAYS_QUESTION_STARTS = /^(what|how|why|when|where|who)\b/i;
+const SHORT_QUESTION_STARTS = /^(can|could|will|should|is|are|do|does|did)\b/i;
 
 export function looksLikeQuestion(text: string): boolean {
   const t = text.trim();

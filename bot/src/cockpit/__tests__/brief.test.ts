@@ -155,6 +155,13 @@ describe('formatCockpitBrief — DO FIRST section', () => {
     expect(formatCockpitBrief(brief)).toContain('(due 2026-07-03)');
   });
 
+  it('does not mark an impossible or malformed due date as overdue', () => {
+    for (const due of ['2026-02-30T00:00:00Z', '2026-13-01', 'not-a-date']) {
+      const brief: CockpitBrief = { ...EMPTY_BRIEF, top3: [makeTask({ due, priority: null })] };
+      expect(formatCockpitBrief(brief)).not.toContain('overdue since');
+    }
+  });
+
   it('omits priority bracket when priority is null', () => {
     const brief: CockpitBrief = { ...EMPTY_BRIEF, top3: [makeTask({ priority: null })] };
     const out = formatCockpitBrief(brief);

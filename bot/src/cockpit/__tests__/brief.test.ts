@@ -137,6 +137,31 @@ describe('formatCockpitBrief — DO FIRST section', () => {
     expect(out).toContain('(due 2026-07-20)');
   });
 
+  it('marks a due date more than 14 days old as overdue and keeps the item', () => {
+    const brief: CockpitBrief = {
+      ...EMPTY_BRIEF,
+      top3: [makeTask({ due: '2026-06-20T00:00:00Z', priority: null })],
+    };
+    const out = formatCockpitBrief(brief);
+    expect(out).toContain('- Ship ZAO v2 (overdue since 2026-06-20, check it is still real)');
+    expect(out).not.toContain('(due 2026-06-20)');
+  });
+
+  it('does not mark a due date exactly 14 days old as overdue', () => {
+    const brief: CockpitBrief = {
+      ...EMPTY_BRIEF,
+      top3: [makeTask({ due: '2026-07-03T00:00:00Z', priority: null })],
+    };
+    expect(formatCockpitBrief(brief)).toContain('(due 2026-07-03)');
+  });
+
+  it('does not mark an impossible or malformed due date as overdue', () => {
+    for (const due of ['2026-02-30T00:00:00Z', '2026-13-01', 'not-a-date']) {
+      const brief: CockpitBrief = { ...EMPTY_BRIEF, top3: [makeTask({ due, priority: null })] };
+      expect(formatCockpitBrief(brief)).not.toContain('overdue since');
+    }
+  });
+
   it('omits priority bracket when priority is null', () => {
     const brief: CockpitBrief = { ...EMPTY_BRIEF, top3: [makeTask({ priority: null })] };
     const out = formatCockpitBrief(brief);

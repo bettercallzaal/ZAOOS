@@ -289,6 +289,7 @@ function filterUpcoming(events: CalendarEvent[], lookaheadDays: number, now: num
  */
 export function formatEventForBrief(event: CalendarEvent): string {
   const date = event.start.toLocaleDateString('en-US', {
+    timeZone: 'America/New_York',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',

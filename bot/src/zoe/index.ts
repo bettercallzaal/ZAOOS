@@ -120,6 +120,7 @@ import { applyQuestOps, buildQuestsBlock, formatQuestList } from './sidequests';
 import { runBotRelayOps, summarizeRelayResults } from './relay';
 import { runCrmOps, summarizeCrmResults } from './crm';
 import { getOpenTeamTasks, formatTeamTasks, teamTrackerConfigured, addTeamTask, mirrorCapturesToTracker, splitCapturesByQuality, runTeamDigest, getTeamMemberMap, formatOwnerDigest } from './team-tracker';
+import { looksLikeQuestion } from './looks-like-question';
 import { decomposeGoal, renderPlanForApproval, shouldDecompose, wrapQuotedReply } from './decompose';
 import {
   buildMemoryBlocks,
@@ -3338,8 +3339,9 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
       // TTL). Fixes doc 770 H1 (a `plan:` in the reflection window was
       // swallowed) and the auto-decompose swallow (an agent request sent while
       // an unanswered reflection was pending got logged as a reflection answer
-      // instead of spawning agents).
-      if (!isZoeCommand(text) && !shouldDecompose(text)) {
+      // instead of spawning agents). A plain question (looksLikeQuestion) also
+      // falls through and leaves the pending armed.
+      if (!isZoeCommand(text) && !shouldDecompose(text) && !looksLikeQuestion(text)) {
         await clearPending('private');
         await handleReflectionAnswer(ctx, text);
         return;

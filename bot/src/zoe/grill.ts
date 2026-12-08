@@ -19,7 +19,7 @@
 import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { fetchCockpitTasks, fetchReviewPRs, needsYou, blocked, priorityRank } from '../cockpit/adapters';
+import { fetchCockpitTasks, fetchReviewPRs, fetchPrState, needsYou, blocked, priorityRank, type PrLiveState } from '../cockpit/adapters';
 import type { CockpitTask, ReviewPR } from '../cockpit/types';
 import { getCalendarEvents } from './calendar';
 import { wasSendBlocked } from './send-budget';
@@ -558,6 +558,8 @@ export interface SurfaceGrillDeps {
   /** Injectable fetchers for tests. */
   fetchTasks?: () => Promise<CockpitTask[]>;
   fetchPRs?: () => Promise<ReviewPR[]>;
+  /** Live PR state, read at send time. Default: gh pr view. */
+  fetchPrState?: (repo: string, number: number) => Promise<PrLiveState>;
   fetchEvents?: () => Promise<GrillEvent[]>;
   /** When true, ignore the daily push cap (Zaal pulled it via /grill, or is
    * actively answering and advancing). The cap only gates unsolicited crons. */
@@ -588,6 +590,23 @@ export async function todaysGrillEvents(now = Date.now()): Promise<GrillEvent[]>
   }
 }
 
+/**
+ * Drop PRs that merged or closed since the search ran; a PR whose state cannot
+ * be read stays, marked "state unknown" (fail safe: never silently dropped).
+ */
+export async function dropFinishedPrs(
+  prs: ReviewPR[],
+  read: (repo: string, number: number) => Promise<PrLiveState> = fetchPrState,
+): Promise<ReviewPR[]> {
+  const states = await Promise.all(prs.map((p) => read(p.repo, p.number).catch((): PrLiveState => 'UNKNOWN')));
+  const out: ReviewPR[] = [];
+  prs.forEach((p, i) => {
+    if (states[i] === 'MERGED' || states[i] === 'CLOSED') return;
+    out.push(states[i] === 'UNKNOWN' ? { ...p, title: `${p.title} (state unknown)` } : p);
+  });
+  return out;
+}
+
 /** One proactive tick: DM Zaal the next item that needs him. Returns what it did. */
 export async function surfaceGrill(deps: SurfaceGrillDeps): Promise<{ sent: boolean; item?: GrillItem; paused?: boolean }> {
   // Zaal's Stop grill button: checked before anything is fetched or sent.
@@ -599,10 +618,12 @@ export async function surfaceGrill(deps: SurfaceGrillDeps): Promise<{ sent: bool
   if (!deps.bypassCap && quietEnabled() && inQuietWindow(new Date(now))) return { sent: false };
   const tasks = await (deps.fetchTasks ?? fetchCockpitTasks)();
   let sourcesOk = true;
-  const prs = await (deps.fetchPRs ?? fetchReviewPRs)().catch(() => {
+  const searched = await (deps.fetchPRs ?? fetchReviewPRs)().catch(() => {
     sourcesOk = false;
     return [] as ReviewPR[];
   });
+  // The search can lag a merge; read each PR's live state before it can be pushed.
+  const prs = await dropFinishedPrs(searched, deps.fetchPrState);
   const events = await (deps.fetchEvents ?? (() => todaysGrillEvents(now)))().catch(() => {
     sourcesOk = false;
     return [] as GrillEvent[];

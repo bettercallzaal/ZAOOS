@@ -68,6 +68,27 @@ export async function buildCockpitBrief(mode: CockpitMode = 'brief', now = Date.
   };
 }
 
+const STALE_DUE_DAYS = 14;
+
+/** True when `due` (ISO date) is more than 14 days before `today` (YYYY-MM-DD). */
+function isLongOverdue(due: string, today: string): boolean {
+  const d = Date.parse(due.slice(0, 10));
+  const t = Date.parse(today.slice(0, 10));
+  if (Number.isNaN(d) || Number.isNaN(t)) return false;
+  return t - d > STALE_DUE_DAYS * 24 * 60 * 60 * 1000;
+}
+
+function lineAt(today: string) {
+  return (t: { title: string; due: string | null; priority: string | null }): string => {
+    const base = line(t);
+    if (t.due && isLongOverdue(t.due, today)) {
+      const date = t.due.slice(0, 10);
+      return `- ${t.title}${t.priority ? ` [${t.priority}]` : ''} (overdue since ${date}, check it is still real)`;
+    }
+    return base;
+  };
+}
+
 function line(t: { title: string; due: string | null; priority: string | null }): string {
   const due = t.due ? ` (due ${t.due.slice(0, 10)})` : '';
   const pri = t.priority ? ` [${t.priority}]` : '';
@@ -81,7 +102,7 @@ export function formatCockpitBrief(b: CockpitBrief): string {
   parts.push(
     `${b.counts.open} open | ${b.counts.needsYou} need you | ${b.counts.needsReview} PRs to review | ${b.counts.handoffs} handoffs | ${b.counts.captures} captures | ${b.counts.stale} stale | ${b.counts.blocked} blocked`,
   );
-  if (b.top3.length) parts.push('\nDO FIRST\n' + b.top3.map(line).join('\n'));
+  if (b.top3.length) parts.push('\nDO FIRST\n' + b.top3.map(lineAt(b.date)).join('\n'));
   if (b.captures?.length) {
     const staleCount = b.captures.filter((c) => c.stale).length;
     const header = staleCount
@@ -136,7 +157,7 @@ export function formatCockpitBriefCli(b: CockpitBrief): string {
   parts.push(
     `${b.counts.open} open | ${b.counts.needsYou} need you | ${b.counts.needsReview} PRs to review | ${b.counts.handoffs} handoffs | ${b.counts.captures} captures | ${b.counts.stale} stale | ${b.counts.blocked} blocked`,
   );
-  if (b.top3.length) parts.push('\nDO FIRST\n' + b.top3.slice(0, 3).map(line).join('\n'));
+  if (b.top3.length) parts.push('\nDO FIRST\n' + b.top3.slice(0, 3).map(lineAt(b.date)).join('\n'));
   if (b.needsReview.length) {
     const shown = b.needsReview.slice(0, 3);
     const extra = b.needsReview.length - shown.length;

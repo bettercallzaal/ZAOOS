@@ -100,7 +100,7 @@ External (verified 2026-05-04):
 - [Empire Builder contracts reference](https://www.empirebuilder.world/skill/references/contracts.md)
 
 Inbox source:
-- ZOE inbox message from `zaalp99@gmail.com` dated 2026-05-03T23:05:12Z, subject = URL only, body = `https://www.empirebuilder.world/skill/SKILL.md`
+- ZOE inbox message from `info@thezao.com` dated 2026-05-03T23:05:12Z, subject = URL only, body = `https://www.empirebuilder.world/skill/SKILL.md`
 
 Internal:
 - [Doc 361](../361-empire-builder-deep-dive-v3-integration/) - V2 baseline + ZABAL token address

@@ -169,7 +169,7 @@ ZAOstock is part of the Art of Ellsworth weekend (Oct 1-4). It's free and open t
 Would this be a story for [Publication Name]?
 
 Zaal Panthaki
-zaalp99@gmail.com | @bettercallzaal
+info@thezao.com | @bettercallzaal
 ```
 
 ---

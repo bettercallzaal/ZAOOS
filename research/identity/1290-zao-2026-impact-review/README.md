@@ -180,7 +180,7 @@ To cover The ZAO, you need one call and three public resources:
 - **wavewarz.info** — live platform, all stats, battle history
 - **wavewarz.info/api/public/stats** — raw API, no key required
 - **github.com/bettercallzaal/ZAOOS** — 1,285+ research documents, complete institutional memory
-- Contact: Zaal Panthaki, zaalp99@gmail.com, @bettercallzaal on X + Farcaster
+- Contact: Zaal Panthaki, info@thezao.com, @bettercallzaal on X + Farcaster
 
 ---
 

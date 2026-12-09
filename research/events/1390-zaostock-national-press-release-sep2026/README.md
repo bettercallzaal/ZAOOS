@@ -21,7 +21,7 @@ owner: Zaal (fill + approve) + ZOE (distribute Sep 1 per doc 1377)
 
 **FOR IMMEDIATE RELEASE**
 
-**Contact:** Zaal Panthaki | zaalp99@gmail.com | @bettercallzaal (X)
+**Contact:** Zaal Panthaki | info@thezao.com | @bettercallzaal (X)
 
 ---
 

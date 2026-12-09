@@ -296,7 +296,7 @@ bot.command('press', async (ctx) => {
       'Run by The ZAO (ZTalent Artist Organization). Music first.',
       '',
       'For interviews, photo passes, sponsor inquiries, partnership:',
-      '  zaal@thezao.com',
+      '  info@thezao.com',
       '',
       'Newsletter: https://paragraph.com/@thezao',
     ].join('\n'),

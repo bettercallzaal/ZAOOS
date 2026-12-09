@@ -122,8 +122,8 @@ These regex patterns must not appear in any file staged for commit (research doc
 The following email addresses are already public and may appear in research docs, recap docs, and commit messages without redaction:
 
 ```
-zaal@thezao.com
-zaalp99@gmail.com
+info@thezao.com
+info@thezao.com
 zaal@bettercallzaal.com
 zoe-zao@agentmail.to
 hello@thezao.com

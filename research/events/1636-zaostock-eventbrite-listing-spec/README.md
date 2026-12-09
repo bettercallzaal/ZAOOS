@@ -111,7 +111,7 @@ wavewarz.info | @WaveWarZ | Farcaster: /wavewarz
 - [ ] **Publish status:** Draft until Zaal review → Publish Jul 21 morning
 - [ ] **Ticket sales page:** Make it public immediately on publish
 - [ ] **Refund policy:** No refunds after Sep 15 (confirm with Zaal)
-- [ ] **Contact email:** zaalp99@gmail.com (or ZAOstock-specific email if set up)
+- [ ] **Contact email:** info@thezao.com (or ZAOstock-specific email if set up)
 - [ ] **Eventbrite fee absorption:** Check if fees are absorbed (higher net) or passed to buyer (lower price shown)
 - [ ] **Donation option:** Consider adding a $5-10 voluntary charity add-on at checkout — 100% to ZAOstock charity battle recipient
 - [ ] **Header image:** ZAOstock 2026 branded graphic (doc 1627 visual identity — ZAO Black + ZAO Gold gradient)

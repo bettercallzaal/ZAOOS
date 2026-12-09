@@ -55,9 +55,9 @@ test('clean ZAO text passes', () => {
 });
 
 test('redactPii swaps non-allowlisted hits for placeholders, keeps allowlisted', () => {
-  const out = redactPii('email jane@example.com and zaal@thezao.com, ping @rando');
+  const out = redactPii('email jane@example.com and info@thezao.com, ping @rando');
   assert.ok(out.includes('<redacted-email>'));
-  assert.ok(out.includes('zaal@thezao.com'));
+  assert.ok(out.includes('info@thezao.com'));
   assert.ok(out.includes('@<redacted-handle>'));
   assert.equal(containsPii(out), false, 'redacted output should be clean');
 });

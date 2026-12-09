@@ -86,7 +86,7 @@ Doc 1328 has this. Summary of angle: ZAO = "the DAO that shows up every week" go
 >
 > Happy to share data or talk through the mechanism. The API is public at wavewarz.info/api/public/stats.
 >
-> Zaal Panthaki | thezao.xyz | zaalp99@gmail.com
+> Zaal Panthaki | thezao.xyz | info@thezao.com
 
 ---
 
@@ -124,7 +124,7 @@ Doc 1328 has this. Summary of angle: ZAO = "the DAO that shows up every week" go
 >
 > Happy to share governance contract addresses, on-chain session logs, or any data that would help you evaluate this.
 >
-> Zaal Panthaki | zaalp99@gmail.com | @wavewarz on X
+> Zaal Panthaki | info@thezao.com | @wavewarz on X
 
 ---
 
@@ -142,7 +142,7 @@ Doc 1328 has this. Summary of angle: ZAO = "the DAO that shows up every week" go
 >
 > ZAOstock — our IRL festival in Ellsworth, Maine on October 3 — features 8 artists selected entirely by their WaveWarZ battle records. No bookings, no connections, no gatekeepers.
 >
-> Happy to share data or speak. zaalp99@gmail.com / @wavewarz
+> Happy to share data or speak. info@thezao.com / @wavewarz
 
 ---
 
@@ -178,7 +178,7 @@ Doc 1328 has this. Summary of angle: ZAO = "the DAO that shows up every week" go
 >
 > Would this be an interesting Ari's Take episode? Happy to walk through the economics.
 >
-> Zaal Panthaki | zaalp99@gmail.com
+> Zaal Panthaki | info@thezao.com
 
 ---
 

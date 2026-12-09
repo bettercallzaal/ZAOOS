@@ -26,7 +26,7 @@ Fractured Atlas (fracturedatlas.org) is the largest arts fiscal sponsor in the U
 ### Step 1 — Create FA account
 - Go to fracturedatlas.org → "Apply for Fiscal Sponsorship" (or Members section)
 - Create individual account (Zaal as primary contact)
-- Email: zaalp99@gmail.com
+- Email: info@thezao.com
 
 ### Step 2 — Fill membership application
 

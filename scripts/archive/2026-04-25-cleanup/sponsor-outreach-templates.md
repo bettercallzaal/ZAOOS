@@ -211,7 +211,7 @@ Thanks,
 Zaal Panthaki
 ZAOstock
 zaoos.com/stock
-zaalp99@gmail.com
+info@thezao.com
 ```
 
 ---

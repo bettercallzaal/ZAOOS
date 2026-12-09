@@ -86,7 +86,7 @@ ZAOstock tickets just launched: [Eventbrite URL]
 | 1 | Go to fracturedatlas.org/site/fiscal | Zaal | — |
 | 2 | Start new application (Model A — Comprehensive, recommended per doc 1509) | Zaal | 5 min |
 | 3 | Paste project description from doc 1573 (paste-ready block) | Zaal | 2 min |
-| 4 | Enter primary contact: Zaal Panthaki, zaalp99@gmail.com | Zaal | 1 min |
+| 4 | Enter primary contact: Zaal Panthaki, info@thezao.com | Zaal | 1 min |
 | 5 | Enter anticipated revenue: $3,000–$8,000 | Zaal | 1 min |
 | 6 | Attach ZAOstock budget (from doc 1547 cost table) | Zaal | 10 min |
 | 7 | Attach ZAOstock event description (from doc 1452) | Zaal | 5 min |

@@ -44,8 +44,8 @@ before shipping.
 
 - Before brand/project work, ground on the ICM box (see `icm-grounding.md`) - the
   box is the source of truth; downstream copy is generated from it.
-- Every clone the work happens in commits as **Zaal Panthaki <zaalp99@gmail.com>**
-  (`git config user.email zaalp99@gmail.com`), so GitHub + Vercel attribute the
+- Every clone the work happens in commits as **Zaal Panthaki <info@thezao.com>**
+  (`git config user.email info@thezao.com`), so GitHub + Vercel attribute the
   commit to a team member and deploys are accepted. A bot-identity author
   (`info@thezao.com` / zao-assistant) gets its Vercel deploys rejected.
 

@@ -14,7 +14,7 @@ tier: QUICK
 
 ## Short answer
 
-"Baraza streaming" is Aziz's product: **Baraza TV** (Nairobi, Build Africa DAO, also written Build-A-Dao). It is a broadcast and streaming media kit with AI anchors rendered asynchronously through HeyGen/Hedra + ElevenLabs and an OBS live bridge (S1, S2). The fuller kit contents (overlays, rundown, relay, OBS v5 setup) are UNVERIFIED: they are not in any public file we read. Sparkz already has the seam built, in stub mode (S1, S2). So this is not a new integration. The real work is flipping the existing one on for one Hearth, and deciding what "streaming" means (see the Deep think question).
+"Baraza streaming" is Aziz's product: **Baraza TV** (Nairobi, Build Africa DAO, also written Build-A-Dao). It is a broadcast and streaming media kit with AI anchors rendered asynchronously through HeyGen/Hedra + ElevenLabs and an OBS live bridge, which is future work and not built yet (S1, S2). The fuller kit contents (overlays, rundown, relay, OBS v5 setup) are UNVERIFIED: they are not in any public file we read. Sparkz already has the seam built, in stub mode (S1, S2). So this is not a new integration. The real work is flipping the existing one on for one Hearth, and deciding what "streaming" means (see the Deep think question).
 
 ## 1. Which product is "Baraza"
 
@@ -63,23 +63,23 @@ Needs from Zaal: a go on the first test, Aziz's live API base URL and a key issu
 ## Deep think question for Zaal
 
 What should "Baraza streaming" mean in Sparkz first?
-- A. AI-anchor recap segments on a Hearth (the render API, already wired in stub mode). Smallest, can test this week once Aziz's API is up.
-- B. Live shows: a Hearth can go live through Baraza's OBS bridge (S1) and Livepeer (doc 2034, S4). Bigger, needs Aziz's live bridge (UNVERIFIED if built) and a hosting cost decision.
-- C. Both, with A first and B after the first segment renders.
-My pick: A, on the Zoostr Hearth, behind an off switch, admin-only, nothing posted.
+- A. AI-anchor recap segments on a Hearth (the render API, already wired in stub mode). Smallest, can test this week once Aziz's API is up. This is the first step: the one-segment render test, a recorded segment with no live OBS.
+- B. Live shows: a Hearth can go live through Baraza's OBS bridge (S1) and Livepeer (doc 2034, S4). Bigger, future work, comes only after the render test in A passes; needs Aziz's live bridge (UNVERIFIED if built) and a hosting cost decision.
+- C. Both, in this order: A first (one-segment render test), then B (live shows) after the render test passes.
+My pick: A first, then B later; on the Zoostr Hearth, behind an off switch, admin-only, nothing posted.
 One-line go: "Go A: ask Aziz for his render API URL and key, test one Zoostr segment, admin-only."
 
 ## Next Actions
 
 | Action | Owner | Done when |
 |---|---|---|
-| Answer the Deep think question | Zaal | A, B or C chosen |
-| Ask Aziz if the render API is live, its license, and its price | Zaal | Three answers in hand |
+| Answer the Deep think question | Zaal | A, B or C chosen, with the order A (render test) first, B (live shows) after it passes |
+| Ask Aziz if the render API is live (spec in S1, S2), its license, and its price | Zaal | Three answers in hand |
 | Get the API URL and key from Aziz via Zaal (Zaal sets the key; never in chat or the repo) | Zaal | URL and key set in Sparkz env by Zaal |
 | Confirm Zoostr is the test Hearth | Zaal | Yes or a different Hearth named |
 | Add `baraza_stream_enabled` per-Hearth switch and admin-only preview | Sparkz lane | PR open, switch default off |
-| Run the one-segment admin-only test | Sparkz lane + Zaal | One segment renders and plays for admin only, nothing posted, switch-off page unbroken |
-| Find the ORD-2291 integrations plan and ORD-534 | Coordinator | Plan linked here or confirmed missing |
+| Run the one-segment admin-only render test (first step; live shows come after it passes) | Sparkz lane + Zaal | One segment renders and plays for admin only, nothing posted, switch-off page unbroken |
+| Find the ORD-2291 integrations plan and ORD-534 | Coordinator | Plan and ORD-534 each linked here or confirmed missing |
 
 ## Also See
 

@@ -147,7 +147,7 @@ Maine's nonprofit act lets members vote by proxy unless the bylaws forbid it (13
 |---|------|------|
 | 1 | Date and shape | Fall 2027, place to be announced; a 90-minute voting block inside the festival day; room closes 13:15, results read on stage by 14:45. |
 | 2 | Voting items | (a) Annual chapter budget (and any single spend over the cap); (b) election of Moderator, Clerk, Tally Teller terms; (c) charter or bylaw amendments queued through the monthly meetings; (d) up to two "big questions" chosen by the monthly meetings about a month before the festival (example: hosting ZAOstock 2028, partner choices). Maximum 5 motions per ballot. |
-| 3 | Notice | Agenda published 60 days ahead ; proposals close 45 days ahead; no floor motions on charter or money; online proposals need 3 endorsements. |
+| 3 | Notice | Agenda published 60 days ahead; proposals close 45 days ahead; no floor motions on charter or money; online proposals need 3 endorsements. |
 | 4 | Who votes | Anyone 18 or older physically present who signs the roll, one person one vote; no proxies, no remote, no weighting by Respect or ZOLs. |
 | 5 | Check-in | Wristband plus paper roll (name, ID glance, town or country) at 4 to 6 desks open the day before and from 10:00 on the day; one ballot card per wristband at the room door; walk-in desk for new names. |
 | 6 | Counting | One paper card with up to 5 motions; sealed boxes; 4 piles counted by pairs of tellers; cards counted must not exceed cards handed out, which must not exceed wristbands issued; signed sheets photographed and posted; any 3 voters can ask for a recount. |

@@ -3,7 +3,7 @@ topic: infrastructure
 type: decision
 status: research-complete
 last-validated: 2026-12-13
-related-docs: "2100, 2034, 2029, 2316, 2477, 2291"
+related-docs: "2100, 2034, 2029, 2316, 2477"
 original-query: "Zaal, 11:33 EST Sun Dec 13 2026: we also want to add baraza streaming into our sparkz application (ORD-2318)"
 tier: QUICK
 ---
@@ -20,7 +20,7 @@ tier: QUICK
 
 | Candidate | What it is | Fit | Source |
 |---|---|---|---|
-| Baraza TV (Build Africa DAO, Aziz) | Broadcaster + streaming media kit, AI anchors, OBS live bridge. Partner code is not public, so its contents and license are UNVERIFIED | **Best fit.** Named in the Zaal x Aziz call as "the streaming media kit for Sparkz" | S1, S3 |
+| Baraza TV (Build Africa DAO, Aziz) | Broadcaster + streaming media kit, AI anchors, OBS live bridge. No public repo found (UNVERIFIED), so its contents and license are UNVERIFIED | **Best fit.** Named in the Zaal x Aziz call as "the streaming media kit for Sparkz" | S1, S3 |
 | Baraza Media Lab (Kenya) | Media experimentation lab, not a streaming product | No | https://www.afrilabs.com/hub/baraza-media-lab/ (read via search 2026-12-13) |
 | Radio Baraza (Nairobi) | Online radio station of Development Through Media | No | https://streema.com/radios/Radio_Baraza (read via search 2026-12-13) |
 | "The Baraza" podcast | Podcast, 2021-2022 | No | https://podcasts.apple.com/podcast/id1570051688 |
@@ -34,7 +34,7 @@ IMan: no mention found (UNVERIFIED: the code and issue search is not reproduced 
 ## 3. Best fit: what it does, license, API, cost
 
 - **Does:** turns a Hearth spark or recap into an AI-anchor video segment (anchors "amina" and "jabari", vertical or landscape) (S1, S2). A live OBS bridge is named as a future tool (S1). Relay, live polls, quizzes and Q&A for on-air shows are UNVERIFIED (no public source).
-- **Open source:** UNVERIFIED. The partner code is not public and no license is confirmed. The call said everything open source so Aziz can PR against it (S3), so intent is open, but no license file is confirmed. Sparkz's side is public on GitHub (S1).
+- **Open source:** UNVERIFIED. No public repo found (UNVERIFIED), and no license is confirmed. The call said everything open source so Aziz can PR against it (S3), so intent is open, but no license file is confirmed. Sparkz's side is public on GitHub (S1).
 - **API / MCP:** a REST render job. `POST /api/render` returns a `jobId`; `GET /api/render/{jobId}` returns `status` and `videoUrl`; auth is `Authorization: Bearer`. This is a wire spec Sparkz wrote for Aziz to build against (S1, S2). Whether Aziz has shipped it is UNVERIFIED. Live-show (`startLiveShow`), `distribute` and `transcribe` are "not in v1" (S1). No Baraza-side MCP is documented; UNVERIFIED.
 - **Cost:** no public pricing found. UNVERIFIED. Per-render costs from HeyGen/Hedra and ElevenLabs are UNVERIFIED (no price read; the providers are named in S1 only). Livepeer cost if used is UNVERIFIED (doc 2034 recommends Livepeer Studio API first, S4). Revenue flowing back to community is Aziz's statement on the call (S3), not a contract.
 
@@ -46,39 +46,39 @@ I could not find the ORD-2291 integrations plan. Doc 2291 in ZAOOS is the infra 
 |---|---|---|
 | A "Stream" or "Watch" live Spark type on a Hearth | **Best** | Matches Zaal's toggle set (void / agent / website / app / game / stream / ads) from the Aziz call (S3). Media-kit already exists as the seam (S2) |
 | Next to the JubJub Watch Spark (ORD-534) | Good, later | JubJub (doc 2477, S7) is described there as the watch-to-earn pay layer for video (not re-verified here, UNVERIFIED). Baraza makes the video, JubJub would pay for watching. UNVERIFIED how ORD-534 is built |
-| A player on music Hearths | Weak now | Baraza output is AI-anchor video and live shows, not a music player (S1). DJ ZAO as the music surface is UNVERIFIED here |
+| A player on music Hearths | Weak now | Baraza output is AI-anchor video (live shows are future work), not a music player (S1). DJ ZAO as the music surface is UNVERIFIED here |
 | Next to DJ ZAO | Optional | Anchor segments could introduce a DJ ZAO set. Not a first test |
 
 ## 5. Plan: smallest first test
 
-One Hearth (Zoostr, already live), behind an off switch.
+One Hearth (Zoostr), behind an off switch.
 
 1. Off switch: media-kit stays on the stub unless `BARAZA_API_URL` and `BARAZA_API_KEY` are set (S1). The per-Hearth `baraza_stream_enabled` setting below is a proposal, not existing code. Add one admin setting `baraza_stream_enabled` per Hearth, default off. With it off the Hearth shows nothing new.
 2. Test: from the Zoostr Hearth, admin presses "make a segment". It sends one recap script to Baraza's render API (the 1,200-character cap is the Sparkz code's own `MAX_SCRIPT_CHARS = 1200` in `types.ts` and the wire spec, S1, S2; it is Sparkz's own limit, not a confirmed Baraza API limit, so UNVERIFIED on Aziz's side), polls the job, and shows the returned `videoUrl` on the Hearth to the admin only. Nothing posts to Farcaster.
 3. Pass: one segment renders, plays, and the Hearth page does not break with the switch off.
 4. Not in the test: live OBS show, distribution, payments, JubJub.
 
-Needs from Zaal: a go on the first test, Aziz's live API base URL and a key issued by Aziz (set by Zaal, never pasted in chat or the repo), confirmation Aziz's render API is shipped, and a yes that Zoostr is the test Hearth. Money: any per-render cost on Aziz's side is his to state (UNVERIFIED until he does); Zaal approves before anything paid. That Zoostr is already live is UNVERIFIED here.
+Needs from Zaal: a go on the first test, Aziz's live API base URL and a key issued by Aziz (set by Zaal, never pasted in chat or the repo), confirmation Aziz's render API is shipped, and a yes that Zoostr is the test Hearth. Money: any per-render cost on Aziz's side is his to state (UNVERIFIED until he does); Zaal approves before anything paid. Whether Zoostr is running today is UNVERIFIED here.
 
 ## Deep think question for Zaal
 
-What should "Baraza streaming" mean in Sparkz first?
-- A. AI-anchor recap segments on a Hearth (the render API, already wired in stub mode). Smallest, can test this week once Aziz's API is up. This is the first step: the one-segment render test, a recorded segment with no live OBS.
+What should "Baraza streaming" mean in Sparkz first? The choice is A now, or A then B (C).
+- A. AI-anchor recap segments on a Hearth (the render API, already wired in stub mode). Smallest, can test once Aziz's API is up. This is the first step: the one-segment render test, a recorded segment with no live OBS.
 - B. Live shows: a Hearth can go live through Baraza's OBS bridge (S1) and Livepeer (doc 2034, S4). Bigger, future work, comes only after the render test in A passes; needs Aziz's live bridge (UNVERIFIED if built) and a hosting cost decision.
-- C. Both, in this order: A first (one-segment render test), then B (live shows) after the render test passes.
-My pick: A first, then B later; on the Zoostr Hearth, behind an off switch, admin-only, nothing posted.
+- C. A then B: A first (one-segment render test), then B (live shows) after the render test passes.
+My pick: A now, then B later (C); on the Zoostr Hearth, behind an off switch, admin-only, nothing posted.
 One-line go: "Go A: ask Aziz for his render API URL and key, test one Zoostr segment, admin-only."
 
 ## Next Actions
 
 | Action | Owner | Done when |
 |---|---|---|
-| Answer the Deep think question | Zaal | A, B or C chosen, with the order A (render test) first, B (live shows) after it passes |
+| Answer the Deep think question | Zaal | A now, or A then B (C), chosen; A (render test) first, B (live shows) only after it passes |
 | Ask Aziz if the render API is live (spec in S1, S2), its license, and its price | Zaal | Three answers in hand |
-| Get the API URL and key from Aziz via Zaal (Zaal sets the key; never in chat or the repo) | Zaal | URL and key set in Sparkz env by Zaal |
+| Get the API URL and key from Aziz via Zaal (Zaal sets the key; never in chat or the repo) | Zaal | URL and key set in Sparkz env by Zaal, and any paid cost approved by Zaal |
 | Confirm Zoostr is the test Hearth | Zaal | Yes or a different Hearth named |
 | Add `baraza_stream_enabled` per-Hearth switch and admin-only preview | Sparkz lane | PR open, switch default off |
-| Run the one-segment admin-only render test (first step; live shows come after it passes) | Sparkz lane + Zaal | One segment renders and plays for admin only, nothing posted, switch-off page unbroken |
+| Run the one-segment admin-only render test (first step; live shows come after it passes) | Sparkz lane + Zaal | One segment renders and plays for admin only, nothing posted, switch-off page unbroken, and any paid cost approved by Zaal |
 | Find the ORD-2291 integrations plan and ORD-534 | Coordinator | Plan and ORD-534 each linked here or confirmed missing |
 
 ## Also See

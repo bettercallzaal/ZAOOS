@@ -19,7 +19,7 @@ This is a QUICK re-check of three earlier docs against Canva's docs as fetched o
 
 | # | Decision | Why (source) |
 |---|---|---|
-| 1 | **USE the Canva MCP connector already in Claude as the first route; skip building a REST integration for now.** | The MCP server is the same OAuth-per-user surface Zaal already signs into from Claude; it exposes `get-design-dataset`, `autofill-design`, `create-design-from-brand-template` and `export-design`. No developer app, no client secret, nothing for an agent to hold. ([MCP access page](https://www.canva.dev/docs/apps/mcp/access/), [MCP tools page](https://www.canva.dev/docs/apps/mcp/tools/)) |
+| 1 | **USE the Canva MCP connector in Claude as the first route, once Zaal confirms the connector is signed in as his own Canva account (the one that owns or can edit the YapZ and flyer designs); skip building a REST integration for now.** The connected identity was NOT checked in this run (Finding 1), so this recommendation is conditional on that confirmation. | The MCP server is an OAuth-per-user surface signed into from Claude; it exposes `get-design-dataset`, `autofill-design`, `create-design-from-brand-template` and `export-design`. No developer app, no client secret, nothing for an agent to hold. ([MCP access page](https://www.canva.dev/docs/apps/mcp/access/), [MCP tools page](https://www.canva.dev/docs/apps/mcp/tools/)) |
 | 2 | **Autofill no longer needs Canva Enterprise. Pro, Teams/Business and Enterprise all have it.** Docs 2516 and 2517 said Enterprise only; that stopped being true on 2026-09-21. | REST changelog, 2026-09-21: "The Autofill APIs are now available to apps acting on behalf of users on a Canva Pro or Canva Teams plan, in addition to Canva Enterprise." The MCP tools page now lists `autofill-design`, `get-brand-template-dataset` and `get-design-dataset` as "Pro and above". |
 | 3 | **A brand template is no longer required. A person can label fields on an ordinary design and the agent fills that design.** | Autofill job types `create_from_design` (new design from a labelled design) and `update_design` (fill in place) went generally available on 2026-08-25 (REST changelog). This lowers the setup for YapZ thumbnails: label the existing design, no Brand Template publishing step. |
 | 4 | **The human step is labelling, and it is not done yet for BCZ YapZ.** A person opens the design, Apps, Bulk Create, Labels, selects each element, Data field, names it, Save labels. | Canva Help Center answer returned by the connector's `help` tool on 2026-12-13. Measured the same day: `get-design-dataset` on the "BCZ Yaps" design (`DAG9sBKW9Nw`, 27 pages) returned `{}`, which the tool defines as "the design cannot be autofilled". |
@@ -39,13 +39,13 @@ This is a QUICK re-check of three earlier docs against Canva's docs as fetched o
 | Fine edits without labels | `start-editing-transaction`, `perform-editing-operations`, `commit-editing-transaction` | none (MCP only, per doc 2515) | all plans, needs edit access |
 | Export PNG/JPG/PDF/MP4 | `export-design` | `POST /v1/exports` | all plans; Free gets standard quality, Pro and above gets lossless PNG and transparent backgrounds; premium elements can fail with `license_required` |
 
-Plan legend on the MCP tools page: "Pro and above: Feature is available to Canva Pro, Business, and Enterprise plans". The REST pages say "Canva Pro, Canva Teams, or Canva Enterprise". The connector's help answer addressed the connected account as being "on your Canva Teams plan". The REST pages name Teams explicitly, so a Teams account covers every row above.
+Plan legend on the MCP tools page: "Pro and above: Feature is available to Canva Pro, Business, and Enterprise plans". The REST pages say "Canva Pro, Canva Teams, or Canva Enterprise". The connector's `help` answer (Sources, row "Canva Help Center answer") opened with "On your Canva Teams plan". That is the help service's own wording about the signed-in account, not a plan read from account settings, so the connected account's plan is UNVERIFIED. If it is Teams, the REST pages name Teams explicitly, so a Teams account covers every row above.
 
-Measured on the connected account, 2026-12-13 (read-only calls): `search-brand-templates` returned 7 brand templates (among them "Copy of Landscape - WaveWarz" and "ZAO-CHELLA - Twitter Posts"); `search-designs` for "YapZ" found "BCZ Yaps" (`DAG9sBKW9Nw`, 27 pages). Which Canva identity the connector is signed in as was not checked in this run. Doc 2516 showed that different identities see different libraries, so a fill must run from the account that owns or can edit the design.
+Measured on the connected account, 2026-12-13 (read-only calls): `search-brand-templates` returned 7 brand templates (among them "Copy of Landscape - WaveWarz" and "ZAO-CHELLA - Twitter Posts"); `search-designs` for "YapZ" found "BCZ Yaps" (`DAG9sBKW9Nw`, 27 pages). **Which Canva identity the connector is signed in as was not checked in this run**: no call that returns the signed-in user was made, so it is unknown whether these results come from Zaal's own account. Doc 2516 showed that different identities see different libraries, so a fill must run from the account that owns or can edit the design.
 
 ### 2. Auth Zaal would need
 
-- **MCP route (recommended):** none beyond what exists. "Every user of the Canva MCP server authenticates individually, and the operations available to them match their own level of access in Canva" (MCP access page). Zaal signs in to Canva through the Claude connector once; the token stays with the host. Editing and filling need **edit** access on the design, and a pending share invite is not access (doc 2516, decision 3).
+- **MCP route (recommended):** none beyond what exists. "Every user of the Canva MCP server authenticates individually, and the operations available to them match their own level of access in Canva" (MCP access page). Zaal signs in to Canva through the Claude connector once with his own account; the token stays with the host. Whether that sign-in is already in place, and as which account, is unchecked (Finding 1): Zaal confirms it before any fill runs. Editing and filling need **edit** access on the design, and a pending share invite is not access (doc 2516, decision 3).
 - **REST route (not recommended now):** a Developer Portal app with a client ID and secret, OAuth 2.0 authorization code with PKCE, scopes `design:content:read`, `design:content:write`, `brandtemplate:meta:read`, `brandtemplate:content:read`, `asset:write` (scope names from the endpoint pages above and doc 2515). Zaal would create the app and keep the secret himself; no agent asks for or stores it.
 
 ### 3. Rate limits
@@ -53,7 +53,8 @@ Measured on the connected account, 2026-12-13 (read-only calls): `search-brand-t
 | Operation | MCP | REST (per user, auth code apps) |
 |---|---|---|
 | `autofill-design` / `POST /autofills` | 60 req/min | 60 req/min (service apps: 100 req/min per app) |
-| dataset reads, `search-*`, `list-brand-kits` | 100 req/min | 100 req/min |
+| `get-brand-template-dataset`, `search-*`, `list-brand-kits` | 100 req/min | 100 req/min |
+| `get-design-dataset` | no tool-specific limit: the shared Default cap of 300 req/min per user applies | n/a (no REST rate row read for Get design dataset) |
 | `create-design-from-brand-template` | 20 req/min | n/a |
 | `export-design` / `POST /exports` | 20 req/min | 20 req/min, plus 75 exports per 5 min and 500 per 24 h per user, 75 per 5 min per document, 750 per 5 min and 5,000 per 24 h per app |
 | editing transactions | start/commit/cancel 20 req/min, perform 50 req/min | n/a |
@@ -69,6 +70,7 @@ The autofill page also says "Usage limits will be introduced in the future", and
 
 | # | Action | Owner | Type | Done when |
 |---|---|---|---|---|
+| 0 | Confirm the Claude Canva connector is signed in as Zaal's own Canva account, and that this account can edit "BCZ Yaps" | Zaal | Human check, before any fill | Zaal names the account on the ORD row; if it is another identity, reconnect as his own first |
 | 1 | Label one YapZ thumbnail page in "BCZ Yaps" (title, guest name, guest photo, episode number) with Bulk Create, Labels | Zaal (or the designer) | Human, in Canva | `get-design-dataset` on `DAG9sBKW9Nw` returns the field names |
 | 2 | Agent dry run: `create_from_design` (new copy, never `update_design` on the master) with one episode's text and a human-supplied photo, then `export-design` PNG | Agent lane, after action 1 | Agent, MCP | One PNG exported; master unchanged; output reviewed by Zaal before any posting |
 | 3 | Do the same for one flyer template, labelled by a person | Zaal, then an agent lane | Human then agent | One flyer exported and reviewed |
@@ -87,8 +89,8 @@ The autofill page also says "Usage limits will be introduced in the future", and
 | [REST: List brand templates](https://www.canva.dev/docs/apps/rest-apis/reference/brand-templates/list-brand-templates/) | curl + HTML strip, 2026-12-13 | [FULL] |
 | [REST: Create design export job](https://www.canva.dev/docs/apps/rest-apis/reference/exports/create-design-export-job/) | curl + HTML strip, 2026-12-13 | [FULL] |
 | [REST changelog](https://www.canva.dev/docs/apps/rest-apis/changelog/) | curl + HTML strip, 2026-12-13; entries 2026-06-04 to 2026-11-30 read | [FULL] |
-| Canva Help Center answer on Labels and data fields | Canva connector `help` tool, 2026-12-13 | [FULL] |
-| Connected account: `search-brand-templates`, `search-designs`, `get-design-dataset` | Canva connector, read-only, 2026-12-13 | [FULL] |
+| Canva Help Center answer on Labels and data fields, which opened "On your Canva Teams plan" | Canva connector `help` tool, 2026-12-13; the plan wording is the help service's, not an account read | [FULL] for the labelling steps; the account plan is UNVERIFIED |
+| Connected account: `search-brand-templates`, `search-designs`, `get-design-dataset` | Canva connector, read-only, 2026-12-13 | [PARTIAL - results read in full; the signed-in identity was not checked] |
 | canva.dev/docs/connect/guidelines/autofill/ | curl | [FAILED - 404; the autofill job page covered the same facts] |
 | Service app plan requirements | not fetched | [PARTIAL - plan gate for service apps unread; marked UNVERIFIED in decision 6, not load-bearing] |
 

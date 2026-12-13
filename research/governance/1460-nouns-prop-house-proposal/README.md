@@ -109,7 +109,7 @@ ZABAL S2 participant cohort (15-20, selected Aug 25)
 ```
 X: @bettercallzaal
 Farcaster: @bettercallzaal
-Email: zaalp99@gmail.com
+Email: info@thezao.com
 Website: wavewarz.info
 ZAOOS: github.com/bettercallzaal/ZAOOS (CC-BY, 1,450+ docs)
 ```

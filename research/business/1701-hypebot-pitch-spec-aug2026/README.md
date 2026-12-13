@@ -52,7 +52,7 @@ I think there's a story here for Hypebot readers about what automatic artist inc
 Happy to share data, do a briefing, or connect you with artists who've earned via WaveWarZ.
 
 Zaal
-zaalp99@gmail.com
+info@thezao.com
 wavewarz.info
 ```
 

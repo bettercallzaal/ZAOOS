@@ -122,7 +122,7 @@ This is the ZAO master press kit for July 2026. It contains:
 
 **Name:** Zaal Panthaki  
 **Role:** Co-founder, ZAO / WaveWarZ  
-**Email:** zaalp99@gmail.com  
+**Email:** info@thezao.com  
 **X:** @bettercallzaal  
 **Farcaster:** @bettercallzaal  
 **Response time:** 24-48 hours  
@@ -144,7 +144,7 @@ This is the ZAO master press kit for July 2026. It contains:
 | WaveWarZ battle screenshot | PNG (1200×630) | Screenshot of live battle with stats |
 | ZAOOS archive screenshot | PNG | GitHub repo preview |
 
-**Note:** Asset folder not yet created (as of Jul 2026). Request assets directly from zaalp99@gmail.com. Hurricane is building the asset library.
+**Note:** Asset folder not yet created (as of Jul 2026). Request assets directly from info@thezao.com. Hurricane is building the asset library.
 
 ---
 
@@ -156,7 +156,7 @@ This is the ZAO master press kit for July 2026. It contains:
 - Data point: 11,667 Spotify stream equivalent per losing battle
 - ZAOstock as the IRL demonstration
 - Quote: loser-earns model quote (above)
-- Contact: Zaal via zaalp99@gmail.com
+- Contact: Zaal via info@thezao.com
 
 ### Water & Music / Cherie Hu
 **Angle:** "63-week governance arc and loser-earns economics in the DAO that runs music battles"

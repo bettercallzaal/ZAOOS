@@ -196,7 +196,7 @@ async function fetchInboxSnapshot(): Promise<AgentMailFetchResult | null> {
       const f = (m.from ?? '').toLowerCase();
       // Direct or forwarded - the inbox skill checks Resent-From / X-Forwarded-For at the
       // full-message endpoint, but for the count we approximate with the displayed From.
-      return f.includes('zaalp99@gmail.com') || f.includes('zaal panthaki');
+      return f.includes('zaal panthaki');
     });
     const unread = fromZaal.filter((m) => (m.labels ?? []).includes('unread'));
     return {

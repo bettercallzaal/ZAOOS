@@ -125,7 +125,7 @@ Anything that advances ZAO's goals: a WaveWarZ battle, a post about ZAO or the F
 | Telegram (ZAO main group) | [DM Zaal for invite] |
 | ZOR on Blockscout | https://optimistic.etherscan.io/token/0x9885CCeEf7E8371Bf8d6f2413723D25917E7445c |
 | Session archive | Via OREC: 0xcB05F9254765CA521F7698e61E0A6CA6456Be532 on Optimism |
-| Contact | zaal@thezao.com |
+| Contact | info@thezao.com |
 
 ---
 

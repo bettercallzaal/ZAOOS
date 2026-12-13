@@ -17,7 +17,7 @@ Before sending Issue 1:
 - [ ] "From Zaal" section written by Zaal (5-7 sentences, personal, not promotional)
 - [ ] Newsletter platform set up (Mailchimp or Substack per doc 1407)
 - [ ] Subscriber list imported (existing ZAO community contacts)
-- [ ] Test send to zaalp99@gmail.com passes visual check
+- [ ] Test send to info@thezao.com passes visual check
 
 **Send time:** 10:00 AM EST, July 21, 2026 (after ticket launch posts at 9:00 AM)
 

@@ -209,7 +209,7 @@ If any of this interests you — whether you're a musician, a builder, a
 journalist, or someone who's just tired of the way music economics work — 
 we want to hear from you.
 
-Email: zaalp99@gmail.com
+Email: info@thezao.com
 X: @bettercallzaal
 Farcaster: /zao
 

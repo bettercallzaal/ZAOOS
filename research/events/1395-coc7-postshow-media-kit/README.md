@@ -70,7 +70,7 @@ to the media they create, without a label or platform acting as intermediary.
 
 COC #8 is planned for August 2026. Date TBD; see cocconcertz.com.
 
-Media contact: zaalp99@gmail.com
+Media contact: info@thezao.com
 Farcaster: @zaal / @cocconcertz
 X: @bettercallzaal
 ```

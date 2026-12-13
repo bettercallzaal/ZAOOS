@@ -5,7 +5,7 @@ status: research-complete
 last-validated: 2026-10-05
 superseded-by:
 related-docs: "governance/2589-ellsworth-chapter-in-person-vote, governance/1617-zaostock-fractal-live-governance-guide, governance/1568-fractal-governance-proposal-template, governance/1540-governance-session-archive-template, governance/2562-zao-fractal-state-and-build-plan, governance/2558-dao-periodic-reactivation-precedent, events/986-ellsworth-local-intel-zaostock, events/1326-zaostock-ticketing-attendance-strategy-jul2026, events/1337-zaostock-post-event-report-oct2026, business/1031-zaostock-why-ellsworth-why-this-model"
-original-query: "[STANDARD] ZAOstock 2027 as an in-person governance assembly for ZAO Ellsworth: festivals and gatherings that double as voting events, travel-to-vote incentives, and how to run a large one-day in-person vote fairly. Context: Zaal ruled 2026-10-05 that voting at ZAO Ellsworth is open to anyone physically present, residence not required, verbatim 'thats the whole point people that come for next years zaostock can come with that goal to vote'. ZAOstock 2027 is aimed at Sat 18 Sep 2027 in Ellsworth."
+original-query: "[STANDARD] ZAOstock 2027 as an in-person governance assembly for ZAO Ellsworth: festivals and gatherings that double as voting events, travel-to-vote incentives, and how to run a large one-day in-person vote fairly. Context: Zaal ruled 2026-10-05 that voting at ZAO Ellsworth is open to anyone physically present, residence not required, verbatim 'thats the whole point people that come for next years zaostock can come with that goal to vote'. ZAOstock 2027 is Fall 2027, place to be announced."
 tier: STANDARD
 ---
 
@@ -19,15 +19,15 @@ Builds on [doc 2589](../2589-ellsworth-chapter-in-person-vote/) (merged as PR 37
 
 | # | Decision | Recommendation | Why |
 |---|----------|----------------|-----|
-| 1 | Structure | **BUILD two tiers.** Monthly Ellsworth meetings run chapter business and small money. One annual ZAOstock Assembly, on festival day (target Sat 18 Sep 2027), decides the big questions: charter, officers, the annual budget and any spend above a cap. | Cooperatives with festivals do exactly this: one big yearly vote, many small boards between (Midcounties, OPALCO below). It also gives the festival a reason beyond the lineup. |
-| 2 | Agenda notice | **PUBLISH the assembly agenda 60 days ahead (by Sat 19 Jul 2027), proposals close 45 days ahead, and ban new charter or money motions from the floor.** Monthly meetings keep the 10-day warrant from doc 2589. | The main defense against a traveling bloc is that nobody can spring a motion. Maine's own town-meeting law uses a 90-day lead for changes to how officials are chosen (30-A MRSA 2525 and 2528). |
+| 1 | Structure | **BUILD two tiers.** Monthly Ellsworth meetings run chapter business and small money. One annual ZAOstock Assembly, on festival day (Fall 2027), decides the big questions: charter, officers, the annual budget and any spend above a cap. | Cooperatives with festivals do exactly this: one big yearly vote, many small boards between (Midcounties, OPALCO below). It also gives the festival a reason beyond the lineup. |
+| 2 | Agenda notice | **PUBLISH the assembly agenda 60 days ahead (by 60 days before the festival), proposals close 45 days ahead, and ban new charter or money motions from the floor.** Monthly meetings keep the 10-day warrant from doc 2589. | The main defense against a traveling bloc is that nobody can spring a motion. Maine's own town-meeting law uses a 90-day lead for changes to how officials are chosen (30-A MRSA 2525 and 2528). |
 | 3 | Capture defense | **USE five layers**: long notice, two-thirds for charter and money, a quorum floor that scales with turnout, a 14-day cooling-off, and ratification at the next monthly meeting by a reject-only rule. | No single layer stops a bloc; each raises its cost. Details in section 3. |
 | 4 | Two-meeting rule | **CHANGE doc 2589's rule from "the voter must have attended an earlier meeting" to "the motion must pass two meetings".** | The voter-level version excludes exactly the first-time ZAOstock visitor Zaal wants to welcome. See Q2 below. |
 | 5 | Check-in | **RUN a two-step check-in**: voter wristband and name on a paper roll at a desk (open the day before and from 10:00 on the day), then one ballot card per wristband at the assembly room door. ID glance, no wallet needed. | Mirrors the ICA General Assembly practice of picking up badges and voting materials the day before, signing an attendance sheet and showing legal ID. Splitting the steps keeps the room door fast. |
 | 6 | Counting | **USE one paper ballot card per voter with all motions on it, counted in 4 piles by pairs of tellers, reconciled to the wristband count.** Results read on stage at a posted time (target 90 minutes after the room closes). | Paper is the only count that cannot be forwarded or spoofed (doc 2589). The wristband count gives a hard cross-check (ballots cast must not exceed wristbands issued). |
 | 7 | Incentives | **GIVE every attendee the same perks (voter wristband free with entry, a stamp card, a raffle open to everyone who attended the assembly). Do NOT reimburse travel for voting, and do NOT make perks depend on how you vote.** | OPALCO runs a raffle for members who attended and for members who voted. Anything that pays for votes or for travel to vote invites the bloc this doc is trying to blunt. |
 | 8 | People who cannot travel | **LET them propose, comment, watch the stream and join a labeled advisory straw poll, and nothing else.** Fix everything fixable for people who do come (access, seating, captions, a quiet room). | Keeps Zaal's rule intact; the Maryland and Co-operatives UK examples show hybrid votes exist, and the chapter chose against them on purpose. |
-| 9 | Pilot ladder | **TREAT the 14 Nov 2026 pilot and the monthly meetings that follow as rehearsal.** Run a 50-person mock assembly in Aug 2027 with the exact desks and ballots. | The big day is one shot a year; a failed count at 300 people is the most likely way to lose trust. |
+| 9 | Pilot ladder | **TREAT the 14 Nov 2026 pilot and the monthly meetings that follow as rehearsal.** Run a 50-person mock assembly before the festival with the exact desks and ballots. | The big day is one shot a year; a failed count at 300 people is the most likely way to lose trust. |
 
 ## Findings
 
@@ -82,7 +82,7 @@ Other measures:
 
 ### 4. Throughput: check-in and counting for hundreds of voters
 
-All rates below are planning assumptions, not measurements. Replace them with the August 2027 mock assembly numbers (Next Actions).
+All rates below are planning assumptions, not measurements. Replace them with the pre-festival mock assembly numbers (Next Actions).
 
 **Check-in model.** Assume 6 voters per minute per desk (name on roll, ID glance, wristband). Desks split by surname A-F, G-L, M-R, S-Z and a walk-in desk for new names.
 
@@ -145,9 +145,9 @@ Maine's nonprofit act lets members vote by proxy unless the bylaws forbid it (13
 
 | # | Item | Proposal (all defaults, changeable) |
 |---|------|------|
-| 1 | Date and shape | Sat 18 Sep 2027 in Ellsworth, a 90-minute voting block inside the festival day; room closes 13:15, results read on stage by 14:45. |
-| 2 | Voting items | (a) Annual chapter budget (and any single spend over the cap); (b) election of Moderator, Clerk, Tally Teller terms; (c) charter or bylaw amendments queued through the monthly meetings; (d) up to two "big questions" chosen by the monthly meetings by 15 Aug 2027 (example: hosting ZAOstock 2028, partner choices). Maximum 5 motions per ballot. |
-| 3 | Notice | Agenda published 60 days ahead (19 Jul 2027); proposals close 45 days ahead (4 Aug 2027); no floor motions on charter or money; online proposals need 3 endorsements. |
+| 1 | Date and shape | Fall 2027, place to be announced; a 90-minute voting block inside the festival day; room closes 13:15, results read on stage by 14:45. |
+| 2 | Voting items | (a) Annual chapter budget (and any single spend over the cap); (b) election of Moderator, Clerk, Tally Teller terms; (c) charter or bylaw amendments queued through the monthly meetings; (d) up to two "big questions" chosen by the monthly meetings about a month before the festival (example: hosting ZAOstock 2028, partner choices). Maximum 5 motions per ballot. |
+| 3 | Notice | Agenda published 60 days ahead ; proposals close 45 days ahead; no floor motions on charter or money; online proposals need 3 endorsements. |
 | 4 | Who votes | Anyone 18 or older physically present who signs the roll, one person one vote; no proxies, no remote, no weighting by Respect or ZOLs. |
 | 5 | Check-in | Wristband plus paper roll (name, ID glance, town or country) at 4 to 6 desks open the day before and from 10:00 on the day; one ballot card per wristband at the room door; walk-in desk for new names. |
 | 6 | Counting | One paper card with up to 5 motions; sealed boxes; 4 piles counted by pairs of tellers; cards counted must not exceed cards handed out, which must not exceed wristbands issued; signed sheets photographed and posted; any 3 voters can ask for a recount. |
@@ -190,10 +190,10 @@ Maine's nonprofit act lets members vote by proxy unless the bylaws forbid it (13
 | Answer Q1 to Q3 in a grill; shipped when a decision file exists in the vault | Zaal | Decision | 2026-10-19 |
 | Fill the ZAOstock 2026 headcount in the doc 1337 template (Q4); shipped when the doc shows a number, not "[FILL]" | Zaal | Data | 2026-10-12 |
 | Add an assembly clause to the charter draft (60-day notice, no floor motions on charter or money, 2/3, quorum rule, cooling-off, reject-only ratification); shipped when the PR merges | Zaal | PR | 2026-10-31 |
-| Ask Heart of Ellsworth, Black Moon and the Makerspace whether each can host a 300 to 500 person assembly room on 18 Sep 2027; shipped when written replies are in the vault | Zaal | Outreach | 2026-11-30 |
+| Ask Heart of Ellsworth, Black Moon and the Makerspace whether each can host a 300 to 500 person assembly room at ZAOstock 2027 (Fall 2027, place to be announced); shipped when written replies are in the vault | Zaal | Outreach | 2026-11-30 |
 | Include the assembly cost and permit question in the one-hour Maine attorney call from doc 2589; shipped when the memo covers venue capacity, aides carrying ballots, and housing liability | Zaal | Legal | 2026-10-26 |
-| Run a 50-person mock assembly with the exact desks, wristbands and ballot cards; shipped when check-in and count times per voter are recorded | Zaal | Test | 2027-08-14 |
-| Publish the assembly agenda; shipped when the post is live | Zaal | Notice | 2027-07-19 |
+| Run a 50-person mock assembly with the exact desks, wristbands and ballot cards; shipped when check-in and count times per voter are recorded | Zaal | Test | Before the festival |
+| Publish the assembly agenda; shipped when the post is live | Zaal | Notice | 60 days before the festival |
 
 ## Sources
 

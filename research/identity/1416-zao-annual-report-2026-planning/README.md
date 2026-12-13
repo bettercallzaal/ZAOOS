@@ -100,7 +100,7 @@ Suggested prompts for Zaal to answer (Dec 1-14):
 
 ### Section 7 — 2027 Preview
 
-- ZAOstock 2027 (Oct 2027 hypothesis — doc 1404)
+- ZAOstock 2027 (Fall 2027 hypothesis — doc 1404)
 - ZABAL S3 (Jan 2027 per doc 1404)
 - COC Season 3 arc (doc 1404, shows 11-15)
 - WaveWarZ milestone targets (2,000 battles? 1,000 SOL volume?)

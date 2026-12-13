@@ -20,21 +20,21 @@ tier: QUICK
 
 | Candidate | What it is | Fit | Source |
 |---|---|---|---|
-| Baraza TV / Baraza Protocol (Build Africa DAO, Aziz) | Broadcaster + streaming media kit, AI anchors, OBS live bridge. Repos `Build-Africa-DAO/baraza-tv` (private, no license shown) and `Build-Africa-DAO/baraza-protocol` | **Best fit.** Named in the Zaal x Aziz call as "the streaming media kit for Sparkz" | ZAOOS `research/events/2100-aziz-baraza-sparkz-streaming-kit/`; Sparkz `docs/BARAZA-INTEGRATION.md`; GitHub code search, read 2026-12-13 |
+| Baraza TV / Baraza Protocol (Build Africa DAO, Aziz) | Broadcaster + streaming media kit, AI anchors, OBS live bridge. Partner repos on GitHub (private, no license shown) | **Best fit.** Named in the Zaal x Aziz call as "the streaming media kit for Sparkz" | ZAOOS `research/events/2100-aziz-baraza-sparkz-streaming-kit/`; Sparkz `docs/BARAZA-INTEGRATION.md`; GitHub code search, read 2026-12-13 |
 | Baraza Media Lab (Kenya) | Media experimentation lab, not a streaming product | No | https://www.afrilabs.com/hub/baraza-media-lab/ (read via search 2026-12-13) |
 | Radio Baraza (Nairobi) | Online radio station of Development Through Media | No | https://streema.com/radios/Radio_Baraza (read via search 2026-12-13) |
 | "The Baraza" podcast | Podcast, 2021-2022 | No | https://podcasts.apple.com/podcast/id1570051688 |
 
-No public listing for a hosted "Baraza streaming" product turned up on the open web. A search for Baraza TV / Build Africa DAO / baraza-protocol returned nothing direct. Treat the public web footprint as UNVERIFIED and rely on Aziz and the repos.
+No public listing for a hosted "Baraza streaming" product turned up on the open web. A search for Baraza TV and Build Africa DAO returned nothing direct. Treat the public web footprint as UNVERIFIED and rely on Aziz and the repos.
 
 ## 2. Did IMan or ZAO Africa mention it
 
-IMan: not found. A search of `bettercallzaal` code and issues for "baraza" returned only ZAOOS docs and nothing in `iman-desk`. The vault read-only grep (`git -C ~/zao-vault grep -i baraza HEAD`) shows it comes from Aziz and Miss Lulu (Baraza partnership, Build Africa DAO), plus a "Baraza Live Bridge" login item and the `baraza-tv` repo on the Windows desktop (2026-10-12 file index). The partnership is Aziz-led, not IMan-led. Aziz is also the ZAOstock virtual-side lead (ZAOOS doc 2316).
+IMan: not found. A search of `bettercallzaal` code and issues for "baraza" returned only ZAOOS docs and nothing in `iman-desk`. Zaal's private notes tie it to Aziz (Baraza partnership, Build Africa DAO), not to IMan. Aziz is also the ZAOstock virtual-side lead (ZAOOS doc 2316).
 
 ## 3. Best fit: what it does, license, API, cost
 
-- **Does:** turns a Hearth spark or recap into an AI-anchor video segment (anchors "amina" and "jabari", vertical or landscape), and has live-show tooling (OBS bridge, relay). Content plan and Baraza Games spec in the baraza-tv repo describe live polls, quizzes and Q&A for on-air shows.
-- **Open source:** UNVERIFIED. `baraza-tv` is private and shows no license. The call said "everything open source so Aziz can PR against it", so intent is open, but no license file is confirmed. Sparkz's side is open source (Sparkz is public).
+- **Does:** turns a Hearth spark or recap into an AI-anchor video segment (anchors "amina" and "jabari", vertical or landscape), and has live-show tooling (OBS bridge, relay). Content plan and Baraza Games spec in the partner repo describe live polls, quizzes and Q&A for on-air shows.
+- **Open source:** UNVERIFIED. The partner repo is private and shows no license. The call said "everything open source so Aziz can PR against it", so intent is open, but no license file is confirmed. Sparkz's side is open source (Sparkz is public).
 - **API / MCP:** a REST render job. `POST /api/render` returns a `jobId`; `GET /api/render/{jobId}` returns `status` and `videoUrl`; auth is `Authorization: Bearer`. This is a wire spec Sparkz wrote for Aziz to build against. Whether Aziz has shipped it is UNVERIFIED. Live-show (`startLiveShow`), `distribute` and `transcribe` are "not in v1". No MCP offered that we could confirm.
 - **Cost:** no public pricing found. UNVERIFIED. Real costs sit under it: HeyGen/Hedra and ElevenLabs per render, plus Livepeer if used (doc 2034 recommends Livepeer Studio API first). Revenue is said to flow back to community on both sides.
 

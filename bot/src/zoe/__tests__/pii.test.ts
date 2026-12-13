@@ -17,7 +17,7 @@ test('allowlisted emails are not flagged', () => {
 });
 
 test('allowlist is case-insensitive', () => {
-  assert.equal(containsPii('ZAAL@THEZAO.COM'), false);
+  assert.equal(containsPii('INFO@THEZAO.COM'), false);
 });
 
 test('detects US phone numbers in common formats', () => {

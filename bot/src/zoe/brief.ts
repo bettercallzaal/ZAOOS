@@ -177,6 +177,18 @@ export async function checkZOLStatus(): Promise<string | null> {
   }
 }
 
+/**
+ * Extra sender addresses the inbox count trusts, from ZOE_INBOX_SENDERS
+ * (comma-separated). Kept in the environment so no personal address lives in
+ * this public repo.
+ */
+function inboxSenders(): string[] {
+  return (process.env.ZOE_INBOX_SENDERS ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 async function fetchInboxSnapshot(): Promise<AgentMailFetchResult | null> {
   const key = process.env.AGENTMAIL_API_KEY;
   if (!key) return null;
@@ -196,7 +208,7 @@ async function fetchInboxSnapshot(): Promise<AgentMailFetchResult | null> {
       const f = (m.from ?? '').toLowerCase();
       // Direct or forwarded - the inbox skill checks Resent-From / X-Forwarded-For at the
       // full-message endpoint, but for the count we approximate with the displayed From.
-      return f.includes('zaal panthaki');
+      return f.includes('zaal panthaki') || inboxSenders().some((s) => f.includes(s));
     });
     const unread = fromZaal.filter((m) => (m.labels ?? []).includes('unread'));
     return {

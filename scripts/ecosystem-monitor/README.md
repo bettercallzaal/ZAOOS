@@ -31,7 +31,7 @@ bash scripts/ecosystem-monitor/monitor.sh
 
 Override via env:
 
-- `ECOSYSTEM_ACCOUNTS` - space-separated GitHub logins (default `bettercallzaal ZAODEVZ`)
+- `ECOSYSTEM_ACCOUNTS` - space-separated GitHub logins (default `bettercallzaal ZAODEVZ ZAOCreatorZ`)
 - `ECOSYSTEM_REPORT` - output path
 - `FLEET_HOST` - ssh target for fleet health (default `zaal@31.97.148.88`)
 

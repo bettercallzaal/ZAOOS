@@ -16,7 +16,7 @@
 #          FLEET_HOST          ssh target for fleet health (default zaal@31.97.148.88)
 set -uo pipefail
 
-ACCOUNTS=(${ECOSYSTEM_ACCOUNTS:-bettercallzaal ZAODEVZ})
+ACCOUNTS=(${ECOSYSTEM_ACCOUNTS:-bettercallzaal ZAODEVZ ZAOCreatorZ})
 OUT="${ECOSYSTEM_REPORT:-$HOME/.zao/ecosystem-monitor/REPORT.md}"
 FLEET_HOST="${FLEET_HOST:-zaal@31.97.148.88}"
 EXPECTED_UNITS="zoe-bot zao-devz-stack zaostock-bot cowork-agent farscout"
@@ -42,7 +42,7 @@ for acct in "${ACCOUNTS[@]}"; do
   echo "## $acct"; echo ""
   echo "| repo | last push | age(d) | open | archived | lang |"
   echo "|------|-----------|--------|------|----------|------|"
-  rows="$(gh api "users/$acct/repos?per_page=100&sort=pushed" --jq '.[] | [.name,(.pushed_at//"?"),(.open_issues_count//0),(.archived//false),(.language//"-")] | @tsv' 2>/dev/null)"
+  rows="$(gh api "users/$acct/repos?per_page=100&sort=pushed" --jq '.[] | [.name,(.pushed_at//"?"),(.open_issues_count//0),(.archived//false),(.language//"-")] | @tsv' 2>/dev/null)" || rows="" # an account that does not exist (yet)
   while IFS=$'\t' read -r name pushed open arch lang; do
     [ -z "$name" ] && continue
     age=$(age_days "$pushed"); TOTAL=$((TOTAL+1)); OPEN=$((OPEN+open))

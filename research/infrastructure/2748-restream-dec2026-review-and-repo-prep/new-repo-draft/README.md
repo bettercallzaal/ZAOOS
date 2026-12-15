@@ -25,6 +25,16 @@ Restream is the system of record (channels, events, recordings, chat, analytics)
 | `runbooks/` | Operator pages: ZM daily, WaveWarZ Studio, ZABAL Games Studio, IRL festival (ATEM), failover |
 | `livepeer/` | Notes only at first. Livepeer Studio (the hosted API) was retired in December 2026, so there is no Livepeer ingest, relay, playback or clipping here. Room for a Livepeer-network experiment on finished recordings once one is checked to run |
 
+## Already built elsewhere
+
+Do not copy these into this repo.
+
+- WaveWarZ overlay: `bettercallzaal/wavewarz-overlay` redirects to `wavewarz-stream`. The widget is `/?left=&right=` and it polls `wwtracker.vercel.app`. `stream/index.html` is the public watch page on `stream.wavewarz.info`. Which of those hosts is pasted into Studio is UNCHECKED.
+- Post-show clips and transcripts: `bettercallzaal/ZAOVideoEditor`, from the YouTube VOD. This repo only files the zao-media row.
+- zao-media accepts `title` and `date`. Its workflow writes `hasTranscript: false` every time, and `content/*.json` is what generates `media-log.md`. A retry force-pushes a branch named from the title, so a repeated title can overwrite an open pull request.
+- ZABAL Games overlay: still only at `src/app/overlay/zabal-games/` in ZAOOS. It has no other repo yet.
+- UNCHECKED until someone can open them: `zao-streamer-kit` (readable on 2026-10-20, not with the token used for doc 2748), `zaalclip`, `ZAODEVZ/ZAOresearch`. `ZAODEVZ/zabalgames`, `ZAOstock`, and `ZAOcowork` resolve and are public; their contents were not read, so those contents are UNCHECKED. The Studio widget host in use is UNCHECKED.
+
 ## Two ways to read Restream
 
 - **Restream MCP server** (`https://mcp.restream.io/mcp`, OAuth): connect it in Claude, Cursor or ChatGPT from their connector directories. Used **read-only**.

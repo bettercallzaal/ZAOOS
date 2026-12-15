@@ -29,7 +29,7 @@ All web captures were taken 2026-12-15 from this cloud machine; methods are in S
 ## Revision 4 (2026-12-15): what changed
 
 - Section 8 is a read-only pass over the repos this token can open. `wavewarz-overlay` redirects to `wavewarz-stream`, which is already the live overlay. `ZAOVideoEditor` is already the post-show clipper and treats Restream's YouTube VOD as the source. `zao-stream` should point at those, not copy them.
-- `zao-streamer-kit` was readable on 2026-10-20 (doc 2691) and is not readable with this token now. `zaalclip` and any other private repo stay UNCHECKED.
+- `zao-streamer-kit` was readable on 2026-10-20 (doc 2691) and is not readable with this token now. `zaalclip` and `ZAODEVZ/ZAOresearch` do not resolve. `ZAODEVZ/zabalgames`, `ZAOstock`, and `ZAOcowork` are public and were not read, so their contents stay UNCHECKED. The Studio widget host in use stays UNCHECKED.
 
 ## Key Decisions (recommendations first)
 
@@ -411,7 +411,7 @@ This token's `gh repo list bettercallzaal --limit 100` returned public repositor
 | `bettercallzaal/wavewarz-stream` | Public. Pushed 2026-11-29. `github.com/bettercallzaal/wavewarz-overlay` answers 301 to this repo | Two different pages. `index.html` is the Restream/OBS widget: `?left=&right=&sub=` on the site root, and it also polls `/ww-activity.json` (rewritten to `wwtracker.vercel.app`). `stream/index.html` is the public watch page for `stream.wavewarz.info` (player, vote, chat). The page names `wavewarz-overlay.vercel.app` as a parent host | Do not copy it. Show files link to `https://<that-deploy>/?left=&right=`. Which host is pasted into Studio today is UNCHECKED |
 | `bettercallzaal/zao-media` | Public. `docs/api.md` and `.github/workflows/media-api.yml` read | `content/*.json` is what the build publishes. The dispatch requires `title` and `date`, opens a PR unless `publish` is true, and writes `hasTranscript: false` every time. There is no field for a Restream event id or a transcript body. `CLAUDE.md` also calls `media-log.md` the source of truth; the workflow only writes JSON, and the build generates the log | The post-show step files that PR and stops. It cannot attach a transcript through this API. Slug is derived from the title, and a retry force-pushes `media/<slug>`, so a repeated title overwrites the open PR. Whether two different shows can collide is a real gap |
 | `bettercallzaal/ZAOVideoEditor` | Public. README read | Local app. Transcript, trim, vertical clips, social drafts, YouTube package. "YouTube VODs from Restream are the canonical source." Livestream-day mode marks moments during a show and clips them from the VOD after. ZABAL export writes into a local `ZAODEVZ/zabalgames` checkout and does not push | Do not rebuild this in `zao-stream`. Clips and the live transcript stay here. `zao-stream` only logs the show |
-| `ZAODEVZ/zabalgames`, `ZAODEVZ/ZAOstock`, `ZAODEVZ/ZAOcowork` | Public, name resolved | Not read past the name. ZAOVideoEditor is the documented writer into zabalgames | Leave them. A ZABAL recap is that export, not a second pipeline |
+| `ZAODEVZ/zabalgames`, `ZAODEVZ/ZAOstock`, `ZAODEVZ/ZAOcowork` | Names resolve and the repos are public. Files were not read | Contents UNCHECKED. ZAOVideoEditor's README says it writes a ZABAL export into a local zabalgames checkout. What those three repos hold beyond that sentence is UNCHECKED | Do not treat them as a streaming home until someone reads them |
 | `ZAODEVZ/ZAOresearch` | `gh repo view` could not resolve it | Doc 2691 read it on 2026-10-20 | UNCHECKED |
 | `bettercallzaal/zao-streamer-kit` | Not resolvable now | Doc 2691 (2026-10-20) lists it as a private OBS-tools repo and says that read succeeded | UNCHECKED. Open it before creating `zao-stream`, so OBS setup is not rebuilt |
 | `bettercallzaal/zaalclip` | Not resolvable | Named in docs 2135 and 2256 | UNCHECKED |
@@ -442,7 +442,7 @@ This machine's GitHub token cannot create repositories, so the repo itself is st
 - The dead Livepeer relay in ZAOOS Spaces (the Relay toggle recommends it for 3+ platforms). Hiding or removing it is a change to frozen code, so it waits for the doc 2691 decision on the streaming cluster.
 - The UNCHECKED rows in section 7. None of them change the permissions above.
 - Which host is pasted into Restream Studio for the WaveWarZ widget (`wavewarz-overlay.vercel.app`, `stream.wavewarz.info`, or another). Section 8 has the URL shape, not the live host.
-- Whether `zao-streamer-kit` still exists. It was readable on 2026-10-20 and is not readable with this token.
+- Whether `zao-streamer-kit` still exists. It was readable on 2026-10-20 and is not readable with this token. `zaalclip` and `ZAODEVZ/ZAOresearch` do not resolve. `ZAODEVZ/zabalgames`, `ZAOstock`, and `ZAOcowork` resolve and are public; their files were not read, so their contents are UNCHECKED.
 
 ## Sources
 

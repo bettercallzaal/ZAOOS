@@ -52,9 +52,19 @@ Never commit them.
 
 3. Deploy `overlays/` (Vercel or GitHub Pages). Add each overlay URL to Studio as a custom web-page widget by hand.
 
+## The streaming agent
+
+A person runs it in Claude or Cursor. It is not a separate bot. The full permission list, the failure rules, and the zao-media payload are section 7 of ZAOOS research doc 2748.
+
+- **Before the show.** Draft a plan from `shows/<show>.yaml` and stop. Call Restream's `check_event_channels_activation` so the plan respects the 3-channel cap. More than 3 destinations is refused.
+- **During the show.** Read-only. No scene changes, no destination toggles, no other Restream write. Webinar registrant tools stay off (they return email addresses).
+- **After the show.** Read the recording, `get_event_transcript`, the chat export, and the viewer and message stats. File one zao-media pull request (`event_type` `add-media`, `publish` false). Do not call `list_event_transcriptions` (it starts a transcription job) and do not create clips.
+- **Stream.io.** Direct RTMP for a Spaces room stays in ZAOOS and is operated by a person. This agent does not start it. The Spaces Relay mode calls the retired Livepeer API and is not a fallback.
+- **Livepeer.** No calls. `livepeer/README.md` records why a post-show transcode is not built.
+
 ## Rules
 
-- The Restream MCP is read-only. No agent switches scenes or destinations during a live show without Zaal's explicit go.
-- Pre-show writes (scenes, captions, widgets) also need Zaal's go each time.
-- Show files hold no secrets and no stream keys.
+- The Restream connector stays read-only. No agent switches scenes or destinations during a live show unless Zaal explicitly allows that, in a later ruling. This draft does not allow it.
+- Pre-show writes (scenes, captions, widgets) also need Zaal's go each time, and only on an event that is not live.
+- Show files hold no secrets and no stream keys. Tokens stay in `~/.zao/private/`.
 - Research about Restream and Livepeer stays in ZAOOS `research/` (doc 2748 and the docs it links); this repo links to it.

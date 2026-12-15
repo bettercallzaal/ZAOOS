@@ -35,3 +35,15 @@ rtmp.livepeer.com: no DNS answer (getent hosts)
 https://storyboard.daydream.monster/api/mcp -> HTTP 000
 https://dream-gateway.livepeer.cloud -> HTTP 000
 ```
+
+## Second pass, same day
+
+| Check | Result |
+|---|---|
+| `GET https://livepeer.studio/api/stream` | `410` again |
+| `GET https://livepeer.org/` | `200` |
+| `GET https://docs.livepeer.org/` | `200` after redirect to `https://docs.livepeer.org/network`. Landing text begins "Run the Livepeer network" and lists orchestrator and delegator guides. This pass did not read every page |
+| `HEAD https://app.daydream.live` | `307` to `/dashboard` |
+| `HEAD https://storyboard.daydream.monster/install.sh` | HTTP `000` (no answer) |
+| `gh search repos storyboard --owner livepeer` | No repository returned |
+| `gh repo view bettercallzaal/zaalclip` and `bettercallzaal/zao-streamer-kit` | Could not resolve either |

@@ -23,11 +23,13 @@ Restream is the system of record (channels, events, recordings, chat, analytics)
 | `src/restream/` | Small typed client for the Restream REST API (OAuth refresh, events, recordings, transcripts, analytics) |
 | `src/postshow/` | After a stream ends: one zao-media pull request (title, date, YouTube link). Transcription and clips stay in `bettercallzaal/ZAOVideoEditor` |
 | `runbooks/` | Operator pages: ZM daily, WaveWarZ Studio, ZABAL Games Studio, IRL festival (ATEM), failover |
-| `livepeer/` | Notes only at first. Livepeer Studio (the hosted API) was retired in December 2026, so there is no Livepeer ingest, relay, playback or clipping here. Room for a Livepeer-network experiment on finished recordings once one is checked to run |
+| `livepeer/` | Notes only. Livepeer Studio was retired in December 2026. No ingest, relay, playback, or clipping |
+| `docs/SCOPE.md` | What this repo does and does not own, and the UNCHECKED list |
+| `handoff/packet.template.md` | Blank post-show row for zao-media. No keys. No live controls |
 
 ## Already built elsewhere
 
-Do not copy these into this repo.
+Detail is in `docs/SCOPE.md`. The post-show blanks are `handoff/packet.template.md`. Do not copy these into this repo.
 
 - WaveWarZ overlay: `bettercallzaal/wavewarz-overlay` redirects to `wavewarz-stream`. The widget is `/?left=&right=` and it polls `wwtracker.vercel.app`. `stream/index.html` is the public watch page on `stream.wavewarz.info`. Which of those hosts is pasted into Studio is UNCHECKED.
 - Post-show clips and transcripts: `bettercallzaal/ZAOVideoEditor`, from the YouTube VOD. This repo only files the zao-media row.

@@ -182,7 +182,7 @@ The "What's New with Restream" playlist is the video form of the changelog: [PLZ
 
 ## 5. The new repo: `bettercallzaal/zao-stream`
 
-A draft README for the repo is in `new-repo-draft/README.md` and an example show file in `new-repo-draft/shows/wavewarz-battle.example.yaml`. Both are proposals to copy in once the repo exists.
+Drafts to copy in once the repo exists, nothing created yet: `new-repo-draft/README.md`, `new-repo-draft/docs/SCOPE.md`, `new-repo-draft/handoff/packet.template.md`, and `new-repo-draft/shows/wavewarz-battle.example.yaml`.
 
 **What it is:** the operator kit for ZAO shows. Restream carries every live show today; Livepeer has a slot for the parts of its network that still run (section 6), off the live path. Shows as files, overlays in one place, agent prompts for the MCP, a small REST client for the post-show pipeline, and the runbooks. Restream stays the system of record; the repo holds no database at first.
 

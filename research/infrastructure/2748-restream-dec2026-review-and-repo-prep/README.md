@@ -4,28 +4,35 @@ type: decision
 status: research-complete
 last-validated: 2026-12-15
 superseded-by:
-related-docs: "infrastructure/532-restream-developer-api-deep-dive, infrastructure/912-restream-vs-streamyard-vs-obs-workflow, infrastructure/215-obs-restream-streamyard-feature-analysis, events/1087-restream-strategy-jam-jul14, media/2304-zm-show-runbook, events/2509-zaostock-parklet-uplink-and-stream-test, infrastructure/2691-zaoos-graduation-map-2026-10"
-original-query: "https://restream.io/learn/whats-new/#assign-participants-to-scenes review this and review all things in zaoos and tell me what u find in the repo also https://www.youtube.com/@Restreamio find more of all restreams videos and information out there and lets prep to make a new repo for it" (Zaal, 2026-12-15)
+related-docs: "infrastructure/532-restream-developer-api-deep-dive, infrastructure/912-restream-vs-streamyard-vs-obs-workflow, infrastructure/215-obs-restream-streamyard-feature-analysis, events/1087-restream-strategy-jam-jul14, media/2304-zm-show-runbook, events/2509-zaostock-parklet-uplink-and-stream-test, infrastructure/2691-zaoos-graduation-map-2026-10, infrastructure/544-livepeer-streaming-zao-os, infrastructure/932-livepeer-zao-ecosystem, infrastructure/1128-znn-24-7-livepeer-channel, infrastructure/2034-livepeer-baraza-integration, technology/1566-livepeer-agent-mcp-zao-setup, infrastructure/233-spaces-streaming-full-audit"
+original-query: "https://restream.io/learn/whats-new/#assign-participants-to-scenes review this and review all things in zaoos and tell me what u find in the repo also https://www.youtube.com/@Restreamio find more of all restreams videos and information out there and lets prep to make a new repo for it" (Zaal, 2026-12-15); revision 2: rename the target repo to zao-stream, add a Livepeer review, answer the live-control question (Zaal, 2026-12-15)
 tier: STANDARD
 ---
 
-# 2748 - Restream in December 2026: what shipped, what ZAOOS holds, and a new repo to run ZAO shows on it
+# 2748 - Restream and Livepeer in December 2026: what shipped, what ZAOOS holds, and the zao-stream repo
 
-> **Goal:** Review the Restream "assign participants to scenes" feature and everything Restream shipped around it, inventory every Restream thing in ZAOOS, catalog Restream's YouTube channel, and prepare a new repo. Plan only: no repo is created, no code moves, no ZAOOS code changes in this PR. Creating the repo is Zaal's call.
+> **Goal:** Review the Restream "assign participants to scenes" feature and everything Restream shipped around it, inventory every Restream and Livepeer thing in ZAOOS, catalog Restream's YouTube channel, and prepare a new repo, `bettercallzaal/zao-stream`. Plan only: no repo is created, no code moves, no ZAOOS code changes in this PR (the Spaces code is frozen under doc 2691). Creating the repo is Zaal's call.
 
-All web captures were taken 2026-12-15 from this cloud machine; methods are in Sources. Repo measurements are against ZAOOS `origin/main` at `0121218d6`.
+All web captures were taken 2026-12-15 from this cloud machine; methods are in Sources. Repo measurements are against ZAOOS `origin/main` at `0121218d6`. Anything not checked in code, in a doc, or by a fetch this run is marked UNCHECKED.
+
+## Revision 2 (2026-12-15): what changed
+
+- The target repo is now **`bettercallzaal/zao-stream`** (private, once Zaal creates it), so Restream and Livepeer streaming configs, overlays and the post-show pipeline live together. Every earlier `zao-restream` mention is renamed.
+- New section 6 reviews Livepeer in ZAOOS. Headline: **Livepeer Studio, the hosted API every Livepeer call in ZAOOS uses, was retired in December 2026.** Its API now answers HTTP 410, and its live streaming, playback and stored recordings are gone (section 6, `sources/livepeer-studio-retirement.md`).
+- Live control is ruled: the Restream MCP stays read-only, and no agent switches scenes or destinations during a live show without Zaal's explicit go (decision 7).
 
 ## Key Decisions (recommendations first)
 
 | # | Recommendation | Why |
 |---|---|---|
 | 1 | **BUILD the new repo around Restream's official MCP server and REST API, not a home-made OAuth integration inside ZAOOS.** | Restream shipped a remote MCP server on 2026-06-25 (`https://mcp.restream.io/mcp`, 72 tools, OAuth) and relaunched its REST API on 2026-03-23 (sources/restream-changelog-2025-2026.md). Doc 532's plan (OAuth routes in ZAOOS Spaces) predates both and was never built: `src/app/api/auth/restream/` does not exist. |
-| 2 | **SCOPE the repo to "how ZAO goes live on Restream": show templates, overlays, post-show pipeline, runbooks.** Leave Stream.io/Livepeer Spaces multistream in ZAOOS. | The Spaces RTMP code (`src/lib/spaces/rtmpManager.ts`) never calls Restream; it is frozen with the streaming cluster per doc 2691 item 6. ZAO's Restream use is Studio (WaveWarZ, ZABAL Games, ZM) plus ATEM for IRL (doc 1346). |
-| 3 | **USE "assign participants to scenes" plus placeholders as the default for every ZAO multi-guest show.** Pre-build each show's scenes with placeholders (scriptable through MCP), then assign people to scenes by hand in Studio once they join. | Assigning a participant to a scene is a Studio-only action: the MCP FAQ answers "Can it invite guests or control who is on screen?" with "No." Placeholders can be added through MCP (`add_studio_event_scene_placeholder`). |
-| 4 | **MERGE the overlays into the new repo:** ZAOOS `src/app/overlay/zabal-games/` and the public `bettercallzaal/wavewarz-stream` repo. | Both are browser-source overlays written for Restream/OBS. MCP `create_studio_widget` can add "a custom web page" to the Studio library, so one hosted overlay set can be installed into Studio by an agent. |
+| 2 | **SCOPE `zao-stream` to "how ZAO goes live": Restream show templates, overlays, the post-show pipeline, runbooks, and the Livepeer configs that still have a use (section 6).** Leave the Stream.io/Livepeer Spaces multistream code in ZAOOS. | The Spaces RTMP code (`src/lib/spaces/rtmpManager.ts`) never calls Restream; it is frozen with the streaming cluster per doc 2691 item 6. ZAO's Restream use is Studio (WaveWarZ, ZABAL Games, ZM) plus ATEM for IRL (doc 1346). Its Livepeer relay path depends on the retired Livepeer Studio API, so there is nothing to move from it. |
+| 3 | **USE "assign participants to scenes" plus placeholders as the default for every ZAO multi-guest show.** Pre-build each show's scenes with placeholders (by hand, or through MCP only with Zaal's go per decision 7), then assign people to scenes by hand in Studio once they join. | Assigning a participant to a scene is a Studio-only action: the MCP FAQ answers "Can it invite guests or control who is on screen?" with "No." Placeholders can be added through MCP (`add_studio_event_scene_placeholder`). |
+| 4 | **MERGE the overlays into the new repo:** ZAOOS `src/app/overlay/zabal-games/` and the public `bettercallzaal/wavewarz-stream` repo. | Both are browser-source overlays written for Restream/OBS. MCP `create_studio_widget` can add "a custom web page" to the Studio library. Under decision 7 that is a write, so the overlays are added by hand (or by an agent with Zaal's go). |
 | 5 | **WIRE the post-show step into `bettercallzaal/zao-media`.** After each show, pull recording link, transcript, chat export and analytics from Restream and open a zao-media content entry. | zao-media already takes new items through a `repository_dispatch` API (its README). Restream exposes recordings, transcripts, chat history and viewer/chat analytics in both REST and MCP. |
 | 6 | **DESIGN for the Standard plan.** Zaal, 2026-12-15: ZAO is on Standard. | Standard is 3 channels at once, no Restream branding, and guest channels (pricing page, 2026-12-15). The comparison table puts HD 720p in the first two Studio columns and Full HD from Professional on, so Studio output on Standard is 720p. Dual format and co-producer mode are not on this plan. Clips are a +$19/mo add-on (50 clips), not included. YouTube + X + Twitch fills all 3 slots; a fourth destination means turning one off or a second account (doc 1087's workaround). Whether a guest's paired channel counts toward the 3 is not stated on the pricing page. |
-| 7 | **CONNECT the Restream MCP to Claude/Cursor read-only first**, before giving any agent (ZOE included) write tools on a live stream. | MCP write tools can turn destinations off mid-broadcast (`toggle_event_channel_off`) and switch the scene on air. A live-show mistake is public. ZOE using a connector is not a new bot, but the write scope deserves Zaal's sign-off. |
+| 7 | **RULED (Zaal, 2026-12-15): the Restream MCP stays read-only for now. No agent switches scenes or destinations during a live show without Zaal's explicit go.** | MCP write tools can turn destinations off mid-broadcast (`toggle_event_channel_off`) and switch the scene on air (`update_studio_event_settings` starting scene while Studio is open). A live-show mistake is public. This covers ZOE and any assistant. Pre-show setup writes (building scenes, captions, widgets) are also off until Zaal widens the scope; the agent drafts, Zaal applies. |
+| 8 | **TREAT every Livepeer Studio path in ZAOOS as dead, and do not carry it into `zao-stream`.** Keep Livepeer in `zao-stream` only as a watch item for the Livepeer network's AI tools (Daydream / Livepeer Agent MCP), and not on the live path. | `https://livepeer.studio/api/stream` answered `410` with `"Livepeer Studio has been retired. This API is no longer available."` on 2026-12-15. The `livepeer@3.5.0` SDK ZAOOS pins defaults to `https://livepeer.studio/api` (its `lib/config.js`), and no ZAOOS route overrides it. Restream on Standard (3 channels) is the only multistream fan-out ZAO has left. |
 
 ## 1. The feature you linked: "Assign participants to scenes"
 
@@ -110,7 +117,7 @@ Grep for `restream` (case-insensitive) hits about 120 files. Almost all are rese
 |---|---|---|
 | `src/lib/broadcast/targetsDb.ts`, `src/app/api/broadcast/targets/route.ts` | Saved RTMP targets; `provider: 'direct' \| 'livepeer' \| 'restream'` | Enum value only; nothing sets it |
 | `src/components/settings/BroadcastSettings.tsx` | UI for saved stream keys | Not imported anywhere in `src/` (orphan) |
-| `src/lib/spaces/rtmpManager.ts` + `src/components/spaces/Broadcast*.tsx` | Spaces multistream: Stream.io direct RTMP, or Livepeer relay | No. Restream works only as a pasted custom RTMP target |
+| `src/lib/spaces/rtmpManager.ts` + `src/components/spaces/Broadcast*.tsx` | Spaces multistream: Stream.io direct RTMP, or Livepeer relay | No. Restream works only as a pasted custom RTMP target. The Livepeer relay mode is dead since Livepeer Studio's retirement (section 6) |
 | `src/app/api/broadcast/status/route.ts` | Twitch/YouTube viewer counts | No. Also a bug: it returns `{ viewerCounts }` (line 122) but `BroadcastPanel.tsx` reads `data.viewers` (line 69), so viewer counts never show |
 | `src/lib/autocliper/` | Clip drafts; `sourceType: 'restream'` (`types.ts` line 15) | Label only; no Restream fetch |
 | `src/app/overlay/zabal-games/` (+ README) | Browser-source overlays for OBS / Restream Studio, URL params, no backend | Built for Restream; move candidate |
@@ -140,7 +147,8 @@ No `RESTREAM_*` variable is in `.env.example`. Runbook doc 1228 puts the credent
 |---|---|
 | `bettercallzaal/wavewarz-stream` (public, pushed 2026-11-29) | "WaveWarZ Restream Overlay": a "Now battling" lower third for Restream's widget URL box. `bettercallzaal/wavewarz-overlay` now serves the same content. |
 | `bettercallzaal/zao-media` (public) | ZM archive; takes new items by `repository_dispatch` |
-| `bettercallzaal/zao-streamer-kit` | Named in doc 2691 as private OBS tools. **Not visible** to this machine's GitHub token, so its contents are UNVERIFIED. Zaal, 2026-12-15: the new work goes in a new private `bettercallzaal/zao-restream`, not into this repo. |
+| `bettercallzaal/zao-streamer-kit` | Named in doc 2691 as private OBS tools. **Not visible** to this machine's GitHub token, so its contents are UNCHECKED. Zaal, 2026-12-15: the new work goes in a new private `bettercallzaal/zao-stream`, not into this repo. |
+| `bettercallzaal/zaalclip` | Named in docs 2135 and 2256 as the clip pipeline built on the Livepeer Agent MCP. `gh repo view` could not resolve it with this token: whether it exists, and what it uses, is UNCHECKED. |
 
 ## 4. Restream's YouTube channel
 
@@ -161,11 +169,21 @@ Watch list for building the repo:
 
 The "What's New with Restream" playlist is the video form of the changelog: [PLZDwKD5qhS6IWtWnI-b3XbQ8HiXOQHTcn](https://www.youtube.com/playlist?list=PLZDwKD5qhS6IWtWnI-b3XbQ8HiXOQHTcn).
 
-## 5. The new repo: proposal
+## 5. The new repo: `bettercallzaal/zao-stream`
 
 A draft README for the repo is in `new-repo-draft/README.md` and an example show file in `new-repo-draft/shows/wavewarz-battle.example.yaml`. Both are proposals to copy in once the repo exists.
 
-**What it is:** the operator kit for ZAO shows on Restream. Shows as files, overlays in one place, agent prompts for the MCP, a small REST client for the post-show pipeline, and the runbooks. Restream stays the system of record; the repo holds no database at first.
+**What it is:** the operator kit for ZAO shows. Restream carries every live show today; Livepeer has a slot for the parts of its network that still run (section 6), off the live path. Shows as files, overlays in one place, agent prompts for the MCP, a small REST client for the post-show pipeline, and the runbooks. Restream stays the system of record; the repo holds no database at first.
+
+**Constraints it is built around (Zaal, 2026-12-15):**
+
+| Constraint | Effect on `zao-stream` |
+|---|---|
+| Restream Standard: 3 channels at once | Default destinations are YouTube, X, Twitch. Show files list at most 3. A fourth (Instagram, Kick, Farcaster embed) means dropping one for that show. |
+| Studio output is 720p on Standard | Overlays and widgets are designed at 1280x720. |
+| WaveWarZ already on Studio | WaveWarZ is a Studio show file, not an OBS profile. |
+| MCP read-only; no live scene or destination switching without Zaal's go | Prompts in `prompts/` are read-only (status, chat, analytics, transcript) or produce a plan Zaal applies. No prompt calls a write tool during a show. |
+| Livepeer Studio retired | No Livepeer ingest, relay, playback or clip calls in the repo. |
 
 | Part | Source | Notes |
 |---|---|---|
@@ -175,34 +193,104 @@ A draft README for the repo is in `new-repo-draft/README.md` and an example show
 | `src/restream/` | New | Typed REST client: OAuth refresh, events, recordings, transcripts, analytics, captions/tickers/QR |
 | `src/postshow/` | New | After an event: recording link, transcript, chat export, viewer and chat analytics, then a zao-media `repository_dispatch` |
 | `runbooks/` | ZAOOS docs 912, 1087, 1228, 1346, 2304, 2130, 2509 | Copied as operator pages; the research stays in ZAOOS |
+| `livepeer/` | ZAOOS `scripts/znn/` (as a reference only), docs 1128, 1566 | A short `README.md` recording that the hosted Studio path is gone, plus a place for a Livepeer-network experiment (diarized transcripts or highlight detection on a finished recording) once one is checked to run. Empty of code at first. |
 
-**What stays in ZAOOS:** the research docs (CLAUDE.md: research stays forever); Spaces multistream (`rtmpManager`, Livepeer relay, platform OAuth), which is frozen under doc 2691; `autocliper`. The `zabal-games` overlay route leaves only once the new repo serves the same URLs, or once a redirect is in place, because `src/app/overlay/zabal-games/README.md` gives `https://zaoos.com/overlay/zabal-games` as the base URL people paste into Studio and OBS.
+**What stays in ZAOOS:** the research docs (CLAUDE.md: research stays forever); Spaces multistream (`rtmpManager`, the dead Livepeer relay, platform OAuth, `src/lib/livepeer`, `src/app/api/livepeer`), which is frozen under doc 2691; `autocliper`; `scripts/znn/` (ffmpeg straight to YouTube, no Livepeer, so it still works). The `zabal-games` overlay route leaves only once the new repo serves the same URLs, or once a redirect is in place, because `src/app/overlay/zabal-games/README.md` gives `https://zaoos.com/overlay/zabal-games` as the base URL people paste into Studio and OBS.
 
 **Secrets:** `RESTREAM_CLIENT_ID`, `RESTREAM_CLIENT_SECRET`, `RESTREAM_REFRESH_TOKEN`, kept in `~/.zao/private/restream.env` per doc 1228, never committed. The app is registered at developers.restream.io (create app, set redirect URI, pick scopes).
 
 **Phases:**
 
-1. Zaal creates the repo and connects the Restream MCP to Claude or Cursor (read-only use first). Record the plan tier.
-2. Write `shows/zm-daily.yaml` and `shows/wavewarz-battle.yaml`; have an agent build the scenes through MCP on a test event; Zaal assigns participants by hand and runs one private test.
+1. Zaal creates `bettercallzaal/zao-stream` (private) and connects the Restream MCP to Claude or Cursor for read-only use.
+2. Write `shows/zm-daily.yaml` and `shows/wavewarz-battle.yaml`. An agent drafts the scene setup as a plan; Zaal applies it in Studio (or gives an explicit go for the agent to apply it on a test event, never a live one). Zaal assigns participants by hand and runs one private test.
 3. Move the overlays; register them as Studio widgets; redirect `zaoos.com/overlay/zabal-games`.
-4. Post-show pipeline to zao-media for ZM.
-5. Optional: vertical + horizontal output and auto-posted clips, if the plan allows.
+4. Post-show pipeline to zao-media for ZM. Read-only on the Restream side.
+5. Optional, only with a plan change: vertical + horizontal output (Professional) and auto-posted clips (Clips add-on).
 
-**ZAOOS fixes found along the way, not made here:** the `viewers` vs `viewerCounts` mismatch and the unwired `BroadcastSettings.tsx`. Both are in the frozen Spaces cluster (doc 2691), so they wait for that cluster's decision.
+**ZAOOS fixes found along the way, not made here:** the `viewers` vs `viewerCounts` mismatch, the unwired `BroadcastSettings.tsx`, and the dead Livepeer relay path (section 6). All are in the frozen Spaces cluster (doc 2691), so they wait for that cluster's decision.
+
+## 6. Livepeer in ZAOOS, and where it fits in `zao-stream`
+
+### The finding that decides everything: Livepeer Studio is retired
+
+Captured 2026-12-15 (`sources/livepeer-studio-retirement.md`):
+
+- `https://livepeer.studio/` and `/pricing` show one page: "Livepeer Studio, the hosted video platform at livepeer.studio, shut down in December 2026. The dashboard, API, live streaming, uploads and playback are no longer available. Video, recordings and account data stored in Studio have been deleted and cannot be recovered. The Livepeer network itself is not affected."
+- `GET https://livepeer.studio/api/stream` answers `410` with `{"error":"Livepeer Studio has been retired. This API is no longer available."}`.
+- `rtmp.livepeer.com`, the ingest host hard-coded in ZAOOS, returned no DNS answer from this machine.
+- The `livepeer` npm SDK at the version ZAOOS pins (3.5.0, `package-lock.json`) has `https://livepeer.studio/api` as its server (`lib/config.js`, from `npm pack livepeer@3.5.0`). No ZAOOS route passes another server URL.
+
+The exact shutdown day is UNCHECKED: the page says only "December 2026".
+
+### Code: everywhere Livepeer is referenced, configured or called
+
+| Path | What it does | Verified in code | State now |
+|---|---|---|---|
+| `package.json` line 98 | `"livepeer": "^3.5.0"` | Yes | SDK for a retired API |
+| `next.config.ts` line 57 | `livepeer` in a package list | Yes (the line); what the list is for was not read | Harmless |
+| `.env.example` lines 98-99 | `LIVEPEER_API_KEY=`, "multistream + recording + clips" | Yes | Key is useless now. Whether it was ever set in Vercel is UNCHECKED (doc 544 said empty, doc 932 said "now set"; neither is checkable from here) |
+| `src/app/api/livepeer/stream/route.ts` | POST, session check, Zod. Creates one Livepeer multistream target per destination, then a stream with `record: true`; returns ingest `rtmp://rtmp.livepeer.com/live` | Yes | Fails: API 410 |
+| `src/app/api/livepeer/stream/[id]/route.ts` | GET stream status (**no session check**), DELETE (session check) | Yes | Fails: API 410. `src/lib/surface-map.ts` (line 1698) and doc 2245 list both methods as `session`; the GET does not check one |
+| `src/app/api/livepeer/clip/route.ts` | POST, session check, Zod. `stream.createClip` from any `playbackId` | Yes | Fails: API 410. No UI calls it (only tests and the surface map) |
+| `src/lib/livepeer/client.ts` | Browser wrappers for the three routes | Yes | `createClip` and `getLivepeerStreamStatus` have no caller outside tests |
+| `src/lib/spaces/rtmpManager.ts` lines 109-224 | Spaces "relay" mode: create Livepeer stream, push one Stream.io RTMP to it, Livepeer fans out; stop deletes the stream | Yes | Fails at the first step; targets are marked errored (lines 127-135). Multistream targets created per start were never deleted, only the stream |
+| `src/components/spaces/BroadcastModal.tsx` lines 49, 362-379 | Direct / Relay toggle; shows "Relay mode recommended for 3+ platforms" | Yes | Recommends a mode that cannot work |
+| `src/middleware.ts` line 78 | `/api/livepeer` rate limit, 10 per minute | Yes | Harmless |
+| `src/lib/broadcast/targetsDb.ts`, `api/broadcast/targets`, `scripts/archive/setup-broadcast-targets.sql` | `provider` enum includes `livepeer` | Yes | Label only |
+| `src/lib/surface-map.ts`, `src/app/(auth)/overview/data.ts` | Route and domain listings | Yes | Listing only |
+| `scripts/znn/` | ZNN 24/7 channel: ffmpeg loop straight to YouTube Live, "No Livepeer spend"; Livepeer named as the paid upgrade (doc 1128) | Yes | Works without Livepeer; the upgrade path is gone. Whether ZNN is running on the VPS is UNCHECKED |
+
+Not found anywhere in ZAOOS code: a Livepeer webhook receiver, a playback player (`@livepeer/react` or `lvpr.tv` embed), a stored `playbackId`, or a Daydream / Livepeer Agent call.
+
+Live usage is UNCHECKED: nothing in the code, the runbooks or the daily notes searched shows a ZAO show that ran through the relay. The Restream-era runbooks (1228, 1346, 2304, 2509) never use it. If any recordings were stored in Livepeer Studio, Livepeer says they are deleted.
+
+Commit history: the last code change under `src/lib/livepeer` and `src/app/api/livepeer` is 002419ece (2026-09-08, a test fix); ZNN's ffmpeg lane landed in 8d35eda56 (2026-07-16).
+
+### Docs: what they say, and what is now stale
+
+| Doc | Date | What it says | Status 2026-12-15 |
+|---|---|---|---|
+| 544 Livepeer streaming for ZAO OS | 2026-05-21 | USE Livepeer Studio; keep relay as default for more than 2 targets; `record: true`; BUILD `/api/livepeer/webhook` | **Superseded**: Studio is retired. The webhook was never built |
+| 233 Spaces streaming audit | 2026-05-21 | Livepeer routes MISSING, relay 404 | **Stale both ways**: the routes were added later, and are now dead for a different reason |
+| 932 Livepeer for ZAO | 2026-07-15 | Pilot Studio on free Sandbox; Livepeer Inc said Studio was being wound down ("coast"); the energy moved to Daydream / Livepeer Agent | Its warning came true. The Studio pilot is gone. Whether the pilot ever ran is UNCHECKED |
+| 1128 ZNN 24/7 via Livepeer | 2026-07-16 | Livepeer Studio Growth tier ($267/mo) for 24/7 with native multistream; Restream as fallback | **Superseded**: ZNN shipped the $0 ffmpeg lane instead, and the Studio tier no longer exists |
+| 1566 Livepeer Agent MCP setup | 2026-07-18 | Daydream MCP at `storyboard.daydream.monster/api/mcp` for diarized transcripts and vision; private alpha; due Jul 22 | Whether Zaal installed it is UNCHECKED. The endpoint gave no answer from this machine (could be this VM's network policy): UNCHECKED |
+| 992 Live clipper | 2026-07-08 | "HLS/Livepeer first (ZAO already streams there)", Livepeer clip route as the primary path | **Wrong now** and UNCHECKED then: no ZAO show is shown streaming through Livepeer. The clip route is dead |
+| 2034 Livepeer + Baraza | 2026-07-23 | Recommends the Livepeer Studio API for Baraza's (Aziz's) media kit | **Superseded** for the Studio part. Aziz may need telling; this PR does not contact anyone |
+| 2256, 2135 | Jul-Aug 2026 | `zaalclip` uses the Livepeer Agent MCP; keyless community gateway `dream-gateway.livepeer.cloud` | Gateway gave no answer from this machine: UNCHECKED. `zaalclip` repo not visible: UNCHECKED |
+| 2297 Matteo call | 2026-08-06 | Livepeer's pitch has moved to Daydream and AI; his web3 radio would use RTMP ingest abstracted through Livepeer | Context only |
+| 2691, 2692, 836, 2245 | Jul-Oct 2026 | List `api/livepeer` (6 files) inside the frozen streaming cluster | Still accurate as a listing |
+
+This PR edits none of these docs. Marking 544, 1128 and 2034 superseded, and fixing 992, is a follow-up for a docs PR.
+
+### How Livepeer fits into `zao-stream`
+
+| Role | Before | Now | In `zao-stream` |
+|---|---|---|---|
+| Multistream fan-out | Livepeer relay (ZAOOS Spaces), or Restream | Restream only | Restream, Standard: YouTube, X, Twitch |
+| Ingest for IRL / encoder shows | Doc 1128 planned Livepeer ingest | Restream RTMP/SRT ingest (Studio for WaveWarZ, ZM, ZABAL Games; ATEM/OBS for ZAOstock) | Restream |
+| Recording and clips | Livepeer `record: true` + clip route | Restream cloud recordings (Standard: 15 days storage; 6 or 10 hours per stream, see the note below). Clips need the add-on | Restream recordings feed the post-show pipeline, which must pull each recording within 15 days |
+| 24/7 channel (ZNN) | Livepeer Studio Growth tier as the upgrade | ffmpeg straight to YouTube, in ZAOOS `scripts/znn/` | Stays out of Restream: a looping 24/7 stream would compete for the 3 Standard channels. Whether Restream lets one Standard account run two streams at once is UNCHECKED |
+| AI on recordings (diarized transcripts, highlight detection) | Livepeer Agent / Daydream (doc 1566), alpha | Availability UNCHECKED | Optional `livepeer/` experiment, post-show only, read-only on Restream, never on the live path |
+| Self-hosted Livepeer (Catalyst, orchestrator) | Skipped in 544 and 932 | Not evaluated this run | Out of scope |
+
+The note on recording limits: the pricing page's comparison table (raw HTML, captured this run) has five plan columns but lists four values per row: recording length "6 hrs, 10 hrs, 10 hrs, Custom" and storage "15 days, 15 days, 30 days, Custom". If Free has no cloud recording, Standard is 6 hours; if it has, Standard is 10. Standard's storage is 15 days either way. Standard's recording length is UNCHECKED.
 
 ## Rulings (Zaal, 2026-12-15)
 
 | Question | Ruling |
 |---|---|
-| Where the repo goes | New private `bettercallzaal/zao-restream`. Not `zao-streamer-kit`, not `ZAODEVZ`, not `wavewarz-stream`. |
-| Plan | Standard. See decision 6 for what that allows. |
+| Where the repo goes | New private **`bettercallzaal/zao-stream`** (renamed from `zao-restream` in revision 2), holding Restream and Livepeer streaming configs, overlays and the post-show pipeline. Not `zao-streamer-kit`, not `ZAODEVZ`, not `wavewarz-stream`. |
+| Plan | Restream Standard. See decision 6 for what that allows. |
 | WaveWarZ source | Already Restream Studio. Doc 912's OBS line is stale. |
+| Live control | Restream MCP stays read-only for now. No agent switches scenes or destinations during a live show without Zaal's explicit go (decision 7). |
 
 This machine's GitHub token cannot create repositories, so the repo itself is still Zaal's to create. The draft README and show file are ready to copy in.
 
 ## Still open
 
-May an agent use MCP write tools (scenes, destinations) on a live show, or only before and after? Decision 7 keeps the first connection read-only until this is answered.
+- Whether pre-show MCP writes (building scenes, captions, widgets on a test event) may run with a standing go, or need a go each time. Decision 7 treats them as needing a go each time.
+- The dead Livepeer relay in ZAOOS Spaces (the Relay toggle recommends it for 3+ platforms). Hiding or removing it is a change to frozen code, so it waits for the doc 2691 decision on the streaming cluster.
 
 ## Sources
 
@@ -211,9 +299,13 @@ May an agent use MCP write tools (scenes, destinations) on a live show, or only 
 | 1 | https://restream.io/learn/whats-new/ and `/page/2/` to `/page/4/` | `curl -sL`, HTML stripped with Python regex; raw text in `sources/restream-changelog-2025-2026.md` | FULL, 106 entries |
 | 2 | https://restream.io/mcp, https://restream.io/mcp/llms.txt, https://restream.io/mcp/llms-full.txt | WebFetch for triage; `curl` for llms.txt and llms-full.txt; tool list copied raw to `sources/restream-mcp-tools.md`; FAQ lines quoted above are from llms-full.txt | FULL |
 | 3 | https://developers.restream.io/guide/getting-started, https://developers.restream.io/chat/relay | `curl`, navigation and page text stripped; `sources/restream-api-endpoints.md` | FULL for the endpoint list; request shapes not read |
-| 4 | https://restream.io/pricing | `curl -sL -A Mozilla/5.0`, text stripped; channel counts and plan features quoted from raw text. The page has an annual-billing toggle; whether $19/$49/$239 are annual-billed prices is UNVERIFIED | FULL |
+| 4 | https://restream.io/pricing | `curl -sL -A Mozilla/5.0`, text stripped; channel counts and plan features quoted from raw text. The page has an annual-billing toggle; whether $19/$49/$239 are annual-billed prices is UNCHECKED | FULL |
 | 5 | https://www.youtube.com/@Restreamio tabs | `yt-dlp --flat-playlist`; `sources/restream-youtube-catalog.md` | PARTIAL: titles, lengths, views; per-video dates and descriptions FAILED (YouTube bot check) |
 | 6 | ZAOOS repo | `rg`, file reads at `0121218d6`; claims about `BroadcastPanel.tsx`, `status/route.ts`, `types.ts`, docs 532, 912, 1087, 1773 re-checked by direct grep | FULL |
 | 7 | `bettercallzaal/wavewarz-stream`, `wavewarz-overlay`, `zao-media`, `zao-streamer-kit` | `gh repo view`, `gh api .../readme` | FULL for the first three; `zao-streamer-kit` FAILED (not resolvable with this token) |
 | 8 | Exa web search | Rate-limited (free tier) on the first call | FAILED, not used |
-| 9 | Zaal, this session, 2026-12-15 | Direct answers: plan is Standard; WaveWarZ is already on Studio; the repo is a new private `bettercallzaal/zao-restream` | FULL |
+| 9 | Zaal, this session, 2026-12-15 | Direct answers: plan is Standard; WaveWarZ is already on Studio; the repo is a new private `bettercallzaal/zao-stream` (renamed from `zao-restream`); MCP read-only, no live scene or destination switching without an explicit go | FULL |
+| 10 | https://livepeer.studio/, https://livepeer.studio/pricing, https://livepeer.studio/api/stream | `curl -sL -A Mozilla/5.0`, text stripped; API status code and JSON body raw; `sources/livepeer-studio-retirement.md` | FULL |
+| 11 | `livepeer@3.5.0` npm package | `npm pack livepeer@3.5.0`, `rg 'https://livepeer.studio/api'` over the unpacked package | FULL |
+| 12 | `rtmp.livepeer.com`, `storyboard.daydream.monster/api/mcp`, `dream-gateway.livepeer.cloud` | `getent hosts`, `curl --max-time 10` | No answer from this machine. Could be this VM's network policy, so their state is UNCHECKED |
+| 13 | ZAOOS Livepeer code and docs | `rg -il livepeer` (31 non-research files, 68 research files), file reads of every code file listed in section 6, `git log` on the Livepeer paths, `gh repo view bettercallzaal/zaalclip` (not resolvable) | FULL for code; docs read at their Key Decisions sections |

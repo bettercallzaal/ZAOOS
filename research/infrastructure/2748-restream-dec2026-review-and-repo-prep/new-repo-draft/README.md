@@ -1,37 +1,45 @@
-# zao-restream (draft)
+# zao-stream (draft)
 
-> Draft README for the proposed repo in ZAOOS research doc 2748. Copy it in when the repo exists; nothing here is built yet.
+> Draft README for the proposed private repo `bettercallzaal/zao-stream`, from ZAOOS research doc 2748. Copy it in when the repo exists; nothing here is built yet.
 
-How The ZAO goes live on Restream: every show as a file, every overlay in one place, and the steps before and after each stream.
+How The ZAO goes live: every show as a file, every overlay in one place, and the steps before and after each stream. Restream carries the live shows. Livepeer has a slot for network experiments on finished recordings, never on the live path.
 
-Restream is the system of record (channels, events, recordings, clips, chat, analytics). This repo holds what ZAO adds on top.
+Restream is the system of record (channels, events, recordings, chat, analytics). This repo holds what ZAO adds on top.
+
+## Account limits this repo is built for
+
+- Restream **Standard**: 3 channels at once. Default destinations: YouTube, X, Twitch. A fourth means dropping one for that show.
+- Studio output is **720p** on Standard. Overlays are designed at 1280x720.
+- Recordings are kept **15 days**. The post-show pipeline pulls them before then.
+- Clips are a paid add-on, not part of Standard.
 
 ## What is here
 
 | Path | What |
 |---|---|
-| `shows/` | One YAML file per show: destinations, Studio scenes (layout, placeholders, captions, ticker, QR code, widgets, host notes) and who appears on which scene |
+| `shows/` | One YAML file per show: destinations (max 3), Studio scenes (layout, placeholders, captions, ticker, QR code, widgets, host notes) and who appears on which scene |
 | `overlays/` | Browser-source pages for Restream Studio widgets and OBS: ZABAL Games, WaveWarZ "Now battling", ZM |
-| `prompts/` | Prompts for an AI assistant connected to the Restream MCP server, such as "set up today's ZM" or "post-show wrap" |
-| `src/restream/` | Small typed client for the Restream REST API (OAuth refresh, events, recordings, transcripts, analytics, captions, tickers, QR codes) |
+| `prompts/` | Read-only prompts for an AI assistant connected to the Restream MCP server: stream status, chat, analytics, transcripts, and setup plans a person applies |
+| `src/restream/` | Small typed client for the Restream REST API (OAuth refresh, events, recordings, transcripts, analytics) |
 | `src/postshow/` | After a stream ends: recording link, transcript, chat export and analytics, then a new entry in `bettercallzaal/zao-media` |
 | `runbooks/` | Operator pages: ZM daily, WaveWarZ Studio, ZABAL Games Studio, IRL festival (ATEM), failover |
+| `livepeer/` | Notes only at first. Livepeer Studio (the hosted API) was retired in December 2026, so there is no Livepeer ingest, relay, playback or clipping here. Room for a Livepeer-network experiment on finished recordings once one is checked to run |
 
-## Two ways to drive Restream
+## Two ways to read Restream
 
-- **Restream MCP server** (`https://mcp.restream.io/mcp`, OAuth): for setting up Studio scenes, graphics and widgets, scheduling events and switching destinations. It is the only programmatic way to build Studio scenes today. Connect it in Claude, Cursor or ChatGPT from their connector directories.
-- **Restream REST API** (developers.restream.io): for code that runs without a person, mainly the post-show pipeline.
+- **Restream MCP server** (`https://mcp.restream.io/mcp`, OAuth): connect it in Claude, Cursor or ChatGPT from their connector directories. Used **read-only**.
+- **Restream REST API** (developers.restream.io): for code that runs without a person, mainly the post-show pipeline. Read-only calls.
 
 Neither can invite guests, put a guest on a scene, or start the stream. Those stay in Restream Studio:
 
-1. Open the event in Studio. Scenes and placeholders are already built from `shows/<show>.yaml`.
+1. Open the event in Studio. Build the scenes and placeholders from `shows/<show>.yaml` (by hand, or by an agent with Zaal's explicit go on a test event).
 2. Guests wait in the green room for a mic and camera check.
 3. In Sources, open "All scenes" next to each participant and tick the scenes they belong on (the `on_scenes` list in the show file).
 4. Go live. Switch scenes with Option/Alt + 1..9 or a Stream Deck.
 
 ## Setup
 
-1. Register an app at developers.restream.io (Applications, Create New), add the redirect URI, pick only the scopes needed.
+1. Register an app at developers.restream.io (Applications, Create New), add the redirect URI, pick only read scopes.
 2. Put the credentials in `~/.zao/private/restream.env`:
 
 ```bash
@@ -42,10 +50,11 @@ RESTREAM_REFRESH_TOKEN=
 
 Never commit them.
 
-3. Deploy `overlays/` (Vercel or GitHub Pages). Add each overlay URL to Studio as a custom web-page widget, by hand or through the MCP `create_studio_widget` tool.
+3. Deploy `overlays/` (Vercel or GitHub Pages). Add each overlay URL to Studio as a custom web-page widget by hand.
 
 ## Rules
 
-- A person approves any MCP write during a live show.
+- The Restream MCP is read-only. No agent switches scenes or destinations during a live show without Zaal's explicit go.
+- Pre-show writes (scenes, captions, widgets) also need Zaal's go each time.
 - Show files hold no secrets and no stream keys.
-- Research about Restream stays in ZAOOS `research/`; this repo links to it.
+- Research about Restream and Livepeer stays in ZAOOS `research/` (doc 2748 and the docs it links); this repo links to it.

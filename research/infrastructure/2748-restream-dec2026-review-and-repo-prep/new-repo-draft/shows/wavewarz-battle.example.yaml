@@ -2,8 +2,7 @@
 # Scenes, placeholders, captions, QR codes and widgets map to Restream MCP Studio tools.
 # on_scenes is applied by hand in Studio: Restream offers no API or MCP tool for it.
 # Per-scene name tags (names:) may also be manual; the MCP lists name tags only as an event setting.
-# Studio scenes only apply when Studio is the source, so this assumes WaveWarZ moves from OBS
-# to Studio (doc 912 has it on OBS today).
+# WaveWarZ is already on Studio (Zaal, 2026-12-15). Doc 912's OBS line is stale.
 
 show: wavewarz-battle
 title: "WaveWarZ: {artist_a} vs {artist_b}"

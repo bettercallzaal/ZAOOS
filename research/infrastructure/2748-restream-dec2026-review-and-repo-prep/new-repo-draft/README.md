@@ -15,7 +15,7 @@ Restream is the system of record (channels, events, recordings, clips, chat, ana
 | `prompts/` | Prompts for an AI assistant connected to the Restream MCP server, such as "set up today's ZM" or "post-show wrap" |
 | `src/restream/` | Small typed client for the Restream REST API (OAuth refresh, events, recordings, transcripts, analytics, captions, tickers, QR codes) |
 | `src/postshow/` | After a stream ends: recording link, transcript, chat export and analytics, then a new entry in `bettercallzaal/zao-media` |
-| `runbooks/` | Operator pages: ZM daily, WaveWarZ OBS, ZABAL Games Studio, IRL festival (ATEM), failover |
+| `runbooks/` | Operator pages: ZM daily, WaveWarZ Studio, ZABAL Games Studio, IRL festival (ATEM), failover |
 
 ## Two ways to drive Restream
 

@@ -1,0 +1,54 @@
+# Proposed show-file shape (doc 2748). Field names are a draft, not a Restream schema.
+# Scenes, placeholders, captions, QR codes and widgets map to Restream MCP Studio tools.
+# on_scenes is applied by hand in Studio: Restream offers no API or MCP tool for it.
+# Per-scene name tags (names:) may also be manual; the MCP lists name tags only as an event setting.
+# Studio scenes only apply when Studio is the source, so this assumes WaveWarZ moves from OBS
+# to Studio (doc 912 has it on OBS today).
+
+show: wavewarz-battle
+title: "WaveWarZ: {artist_a} vs {artist_b}"
+source: studio   # studio | obs | atem
+destinations: [youtube, x, twitch]
+orientation: landscape
+
+participants:
+  host:
+    caption: { name: "{host_name}", title: "WaveWarZ host" }
+    on_scenes: [intro, vote]
+  artist_a:
+    caption: { name: "{artist_a}", title: "Artist A" }
+    on_scenes: [intro, artist-a-plays, vote]
+  artist_b:
+    caption: { name: "{artist_b}", title: "Artist B" }
+    on_scenes: [intro, artist-b-plays, vote]
+
+widgets:
+  now-battling:
+    url: "https://<overlay-host>/wavewarz/?left={artist_a}&right={artist_b}"
+
+scenes:
+  - id: starting-soon
+    countdown: { minutes: 5, auto_next: true }
+  - id: intro
+    layout: grid
+    placeholders: 3
+    names: shown
+  - id: artist-a-plays
+    layout: spotlight
+    placeholders: 1
+    widgets: [now-battling]
+    names: hidden
+  - id: artist-b-plays
+    layout: spotlight
+    placeholders: 1
+    widgets: [now-battling]
+    names: hidden
+  - id: vote
+    layout: grid
+    placeholders: 3
+    qr_code: { title: "Vote now", url: "<vote-link>" }
+    notes: "Read the vote link twice. Close voting at the 2 minute mark."
+
+postshow:
+  zao_media: true
+  clips: false

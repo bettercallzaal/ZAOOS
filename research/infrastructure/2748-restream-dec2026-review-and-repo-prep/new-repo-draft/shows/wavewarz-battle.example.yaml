@@ -23,7 +23,7 @@ participants:
 
 widgets:
   now-battling:
-    url: "https://<overlay-host>/wavewarz/?left={artist_a}&right={artist_b}"
+    url: "https://<wavewarz-stream-deploy>/?left={artist_a}&right={artist_b}"
 
 scenes:
   - id: starting-soon

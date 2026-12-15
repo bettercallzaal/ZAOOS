@@ -18,10 +18,10 @@ Restream is the system of record (channels, events, recordings, chat, analytics)
 | Path | What |
 |---|---|
 | `shows/` | One YAML file per show: destinations (max 3), Studio scenes (layout, placeholders, captions, ticker, QR code, widgets, host notes) and who appears on which scene |
-| `overlays/` | Browser-source pages for Restream Studio widgets and OBS: ZABAL Games, WaveWarZ "Now battling", ZM |
+| `overlays/` | ZABAL Games browser-source pages, once they move out of ZAOOS. WaveWarZ stays in `bettercallzaal/wavewarz-stream`; show files link to `/?left=&right=` on that deploy |
 | `prompts/` | Read-only prompts for an AI assistant connected to the Restream MCP server: stream status, chat, analytics, transcripts, and setup plans a person applies |
 | `src/restream/` | Small typed client for the Restream REST API (OAuth refresh, events, recordings, transcripts, analytics) |
-| `src/postshow/` | After a stream ends: recording link, transcript, chat export and analytics, then a new entry in `bettercallzaal/zao-media` |
+| `src/postshow/` | After a stream ends: one zao-media pull request (title, date, YouTube link). Transcription and clips stay in `bettercallzaal/ZAOVideoEditor` |
 | `runbooks/` | Operator pages: ZM daily, WaveWarZ Studio, ZABAL Games Studio, IRL festival (ATEM), failover |
 | `livepeer/` | Notes only at first. Livepeer Studio (the hosted API) was retired in December 2026, so there is no Livepeer ingest, relay, playback or clipping here. Room for a Livepeer-network experiment on finished recordings once one is checked to run |
 
@@ -50,7 +50,7 @@ RESTREAM_REFRESH_TOKEN=
 
 Never commit them.
 
-3. Deploy `overlays/` (Vercel or GitHub Pages). Add each overlay URL to Studio as a custom web-page widget by hand.
+3. Deploy `overlays/` only for pages that do not already have a host (ZABAL Games). WaveWarZ already deploys from `wavewarz-stream`. Add each overlay URL to Studio as a custom web-page widget by hand.
 
 ## The streaming agent
 

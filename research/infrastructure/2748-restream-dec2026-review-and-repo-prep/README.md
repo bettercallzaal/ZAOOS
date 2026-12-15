@@ -26,6 +26,11 @@ All web captures were taken 2026-12-15 from this cloud machine; methods are in S
 - Section 6 now records a second pass over every Livepeer SDK call, the Spaces relay call graph, docs 932 and 1566, and the hosts that can be reached from this machine. A post-show Livepeer transcode inside `zao-stream` does not make sense on what is checkable.
 - Section 7 is the streaming-agent design: Restream reads by default, Stream.io direct RTMP stays a person-operated path in ZAOOS, and the post-show handoff files a zao-media pull request. It is not a new bot, and it does not write during a live show.
 
+## Revision 4 (2026-12-15): what changed
+
+- Section 8 is a read-only pass over the repos this token can open. `wavewarz-overlay` redirects to `wavewarz-stream`, which is already the live overlay. `ZAOVideoEditor` is already the post-show clipper and treats Restream's YouTube VOD as the source. `zao-stream` should point at those, not copy them.
+- `zao-streamer-kit` was readable on 2026-10-20 (doc 2691) and is not readable with this token now. `zaalclip` and any other private repo stay UNCHECKED.
+
 ## Key Decisions (recommendations first)
 
 | # | Recommendation | Why |
@@ -33,7 +38,7 @@ All web captures were taken 2026-12-15 from this cloud machine; methods are in S
 | 1 | **BUILD the new repo around Restream's official MCP server and REST API, not a home-made OAuth integration inside ZAOOS.** | Restream shipped a remote MCP server on 2026-06-25 (`https://mcp.restream.io/mcp`, 72 tools, OAuth) and relaunched its REST API on 2026-03-23 (sources/restream-changelog-2025-2026.md). Doc 532's plan (OAuth routes in ZAOOS Spaces) predates both and was never built: `src/app/api/auth/restream/` does not exist. |
 | 2 | **SCOPE `zao-stream` to "how ZAO goes live": Restream show templates, overlays, the post-show pipeline, runbooks, and the Livepeer configs that still have a use (section 6).** Leave the Stream.io/Livepeer Spaces multistream code in ZAOOS. | The Spaces RTMP code (`src/lib/spaces/rtmpManager.ts`) never calls Restream; it is frozen with the streaming cluster per doc 2691 item 6. ZAO's Restream use is Studio (WaveWarZ, ZABAL Games, ZM) plus ATEM for IRL (doc 1346). Its Livepeer relay path depends on the retired Livepeer Studio API, so there is nothing to move from it. |
 | 3 | **USE "assign participants to scenes" plus placeholders as the default for every ZAO multi-guest show.** Pre-build each show's scenes with placeholders (by hand, or through MCP only with Zaal's go per decision 7), then assign people to scenes by hand in Studio once they join. | Assigning a participant to a scene is a Studio-only action: the MCP FAQ answers "Can it invite guests or control who is on screen?" with "No." Placeholders can be added through MCP (`add_studio_event_scene_placeholder`). |
-| 4 | **MERGE the overlays into the new repo:** ZAOOS `src/app/overlay/zabal-games/` and the public `bettercallzaal/wavewarz-stream` repo. | Both are browser-source overlays written for Restream/OBS. MCP `create_studio_widget` can add "a custom web page" to the Studio library. Under decision 7 that is a write, so the overlays are added by hand (or by an agent with Zaal's go). |
+| 4 | **POINT show files at the overlays that already exist. Move only the one that has no other home.** `bettercallzaal/wavewarz-stream` stays the WaveWarZ overlay (section 8). ZAOOS `src/app/overlay/zabal-games/` is the piece that still lives only in the lab. `src/app/overlay/now-playing/` stays, because it calls `/api/overlay/now-playing`. | Copying `wavewarz-stream` into `zao-stream` would fork a site that is already deployed. Adding a widget URL to Studio is a Restream write, so it stays a hand step under decision 7. |
 | 5 | **WIRE the post-show step into `bettercallzaal/zao-media`.** After each show, pull recording link, transcript, chat export and analytics from Restream and open a zao-media content entry. | zao-media already takes new items through a `repository_dispatch` API (its README). Restream exposes recordings, transcripts, chat history and viewer/chat analytics in both REST and MCP. |
 | 6 | **DESIGN for the Standard plan.** Zaal, 2026-12-15: ZAO is on Standard. | Standard is 3 channels at once, no Restream branding, and guest channels (pricing page, 2026-12-15). The comparison table puts HD 720p in the first two Studio columns and Full HD from Professional on, so Studio output on Standard is 720p. Dual format and co-producer mode are not on this plan. Clips are a +$19/mo add-on (50 clips), not included. YouTube + X + Twitch fills all 3 slots; a fourth destination means turning one off or a second account (doc 1087's workaround). Whether a guest's paired channel counts toward the 3 is not stated on the pricing page. |
 | 7 | **RULED (Zaal, 2026-12-15): the Restream MCP stays read-only for now. No agent switches scenes or destinations during a live show without Zaal's explicit go.** | MCP write tools can turn destinations off mid-broadcast (`toggle_event_channel_off`) and switch the scene on air (`update_studio_event_settings` starting scene while Studio is open). A live-show mistake is public. This covers ZOE and any assistant. Pre-show setup writes (building scenes, captions, widgets) are also off until Zaal widens the scope; the agent drafts, Zaal applies. |
@@ -194,10 +199,10 @@ A draft README for the repo is in `new-repo-draft/README.md` and an example show
 | Part | Source | Notes |
 |---|---|---|
 | `shows/*.yaml` | New | One file per show: destinations, scenes (layout, placeholders, captions, ticker, QR, widgets, host notes), and who goes on which scene |
-| `overlays/` | ZAOOS `src/app/overlay/zabal-games/`, `bettercallzaal/wavewarz-stream` | Static pages; hosted on Vercel or GitHub Pages; added to Studio as custom web-page widgets |
+| `overlays/` | ZAOOS `src/app/overlay/zabal-games/` only, when it moves | WaveWarZ stays in `bettercallzaal/wavewarz-stream` (section 8). Show files store that URL. `now-playing` stays in ZAOOS |
 | `prompts/` | New | Copy-paste prompts. Setup prompts draft a plan and stop. The post-show prompt runs the section 7 reads and files the zao-media pull request. No prompt calls a Restream write tool |
 | `src/restream/` | New | Typed REST client: OAuth refresh, events, recordings, transcripts, analytics, captions/tickers/QR |
-| `src/postshow/` | New | After an event: recording link, transcript, chat export, viewer and chat analytics, then a zao-media `repository_dispatch` |
+| `src/postshow/` | New, thin | Files one zao-media pull request (section 7). Does not transcribe or clip. That work is `bettercallzaal/ZAOVideoEditor` (section 8) |
 | `runbooks/` | ZAOOS docs 912, 1087, 1228, 1346, 2304, 2130, 2509 | Copied as operator pages; the research stays in ZAOOS |
 | `livepeer/` | This doc, section 6 | A `README.md` only: Studio is retired, no ZAOOS call uses another Livepeer host, and a post-show transcode is not worth building. Empty of code. A Daydream experiment waits on section 6's UNCHECKED list and on Zaal |
 
@@ -397,6 +402,29 @@ One dispatch per Restream event id. The agent keeps a local log of ids already f
 | Which Restream field means on air, how long a recording URL lasts, whether the event includes a YouTube id, whether zao-media dedupes, Stream.io's RTMP cap, whether one Standard account can run two streams | UNCHECKED. The rules above choose the strict reading until then |
 | Hiding the Spaces Relay toggle | Gated on the doc 2691 decision. Not done in this PR |
 
+## 8. What already exists outside ZAOOS (read 2026-12-15)
+
+This token's `gh repo list bettercallzaal --limit 100` returned public repositories only. A private repository this token cannot see does not appear. `bettercallzaal/zao-stream` does not exist yet.
+
+| Repo | Access | What it actually is | What `zao-stream` should do |
+|---|---|---|---|
+| `bettercallzaal/wavewarz-stream` | Public. Pushed 2026-11-29. `github.com/bettercallzaal/wavewarz-overlay` answers 301 to this repo | Two different pages. `index.html` is the Restream/OBS widget: `?left=&right=&sub=` on the site root, and it also polls `/ww-activity.json` (rewritten to `wwtracker.vercel.app`). `stream/index.html` is the public watch page for `stream.wavewarz.info` (player, vote, chat). The page names `wavewarz-overlay.vercel.app` as a parent host | Do not copy it. Show files link to `https://<that-deploy>/?left=&right=`. Which host is pasted into Studio today is UNCHECKED |
+| `bettercallzaal/zao-media` | Public. `docs/api.md` and `.github/workflows/media-api.yml` read | `content/*.json` is what the build publishes. The dispatch requires `title` and `date`, opens a PR unless `publish` is true, and writes `hasTranscript: false` every time. There is no field for a Restream event id or a transcript body. `CLAUDE.md` also calls `media-log.md` the source of truth; the workflow only writes JSON, and the build generates the log | The post-show step files that PR and stops. It cannot attach a transcript through this API. Slug is derived from the title, and a retry force-pushes `media/<slug>`, so a repeated title overwrites the open PR. Whether two different shows can collide is a real gap |
+| `bettercallzaal/ZAOVideoEditor` | Public. README read | Local app. Transcript, trim, vertical clips, social drafts, YouTube package. "YouTube VODs from Restream are the canonical source." Livestream-day mode marks moments during a show and clips them from the VOD after. ZABAL export writes into a local `ZAODEVZ/zabalgames` checkout and does not push | Do not rebuild this in `zao-stream`. Clips and the live transcript stay here. `zao-stream` only logs the show |
+| `ZAODEVZ/zabalgames`, `ZAODEVZ/ZAOstock`, `ZAODEVZ/ZAOcowork` | Public, name resolved | Not read past the name. ZAOVideoEditor is the documented writer into zabalgames | Leave them. A ZABAL recap is that export, not a second pipeline |
+| `ZAODEVZ/ZAOresearch` | `gh repo view` could not resolve it | Doc 2691 read it on 2026-10-20 | UNCHECKED |
+| `bettercallzaal/zao-streamer-kit` | Not resolvable now | Doc 2691 (2026-10-20) lists it as a private OBS-tools repo and says that read succeeded | UNCHECKED. Open it before creating `zao-stream`, so OBS setup is not rebuilt |
+| `bettercallzaal/zaalclip` | Not resolvable | Named in docs 2135 and 2256 | UNCHECKED |
+| `bettercallzaal/juke-space-recap`, `zaoscribe` | Public. READMEs only | A Farcaster-space recap video, and a Discord Whisper bot. Neither talks to Restream | Out of scope |
+
+Inside ZAOOS, `src/app/overlay/zabal-games/` is a static URL-param page (`https://zaoos.com/overlay/zabal-games`) and is the overlay that still has no other repo. `src/app/overlay/now-playing/` fetches `/api/overlay/now-playing?fid=` and stays with the app. `src/lib/autocliper` is a third clip path and is not the one to extend.
+
+### Stale contracts
+
+- Doc 2748's first draft used `https://<overlay-host>/wavewarz/?left=`. The live widget is `/?left=&right=` on the `wavewarz-stream` deploy. The example show file is corrected to that shape. The production host string is still UNCHECKED.
+- zao-media's API cannot carry the transcript section 7 reads from Restream. The handoff is a catalog row (title, date, YouTube URL, `class: live`). The transcript stays in ZAOVideoEditor, or in `appearances/<slug>/transcript.md` if someone adds that file by hand.
+- Building `src/postshow/` as a transcriber would duplicate ZAOVideoEditor. Section 5 now scopes it to the catalog PR.
+
 ## Rulings (Zaal, 2026-12-15)
 
 | Question | Ruling |
@@ -413,6 +441,8 @@ This machine's GitHub token cannot create repositories, so the repo itself is st
 - Whether pre-show MCP writes (building scenes, captions, widgets on a test event) may run with a standing go, or need a go each time. Decision 7 and section 7 treat them as needing a go each time.
 - The dead Livepeer relay in ZAOOS Spaces (the Relay toggle recommends it for 3+ platforms). Hiding or removing it is a change to frozen code, so it waits for the doc 2691 decision on the streaming cluster.
 - The UNCHECKED rows in section 7. None of them change the permissions above.
+- Which host is pasted into Restream Studio for the WaveWarZ widget (`wavewarz-overlay.vercel.app`, `stream.wavewarz.info`, or another). Section 8 has the URL shape, not the live host.
+- Whether `zao-streamer-kit` still exists. It was readable on 2026-10-20 and is not readable with this token.
 
 ## Sources
 
@@ -432,4 +462,5 @@ This machine's GitHub token cannot create repositories, so the repo itself is st
 | 12 | `rtmp.livepeer.com`, `storyboard.daydream.monster/api/mcp`, `dream-gateway.livepeer.cloud` | `getent hosts`, `curl --max-time 10` | No answer from this machine. Could be this VM's network policy, so their state is UNCHECKED |
 | 13 | ZAOOS Livepeer code and docs | `rg` over `src/` and `scripts/`, file reads of every Livepeer route, `client.ts`, `rtmpManager.ts`, `BroadcastModal.tsx`, `package.json`, `next.config.ts`, `git log` on those paths, docs 544, 932 and 1566 | FULL for the call graph. Vercel, the VPS, and any show that was never written down are UNCHECKED |
 | 14 | `https://livepeer.org/`, `https://docs.livepeer.org/`, `https://app.daydream.live`, `storyboard.daydream.monster`, `gh search repos storyboard --owner livepeer` | `curl` status and a stripped landing snippet; `gh search`. Notes appended to `sources/livepeer-studio-retirement.md` | FULL for the status codes. Docs pages beyond the landing, and the storyboard repo's fate, are UNCHECKED |
-| 15 | `bettercallzaal/zao-media` `README.md` and `docs/api.md` | `gh api` on the public repo, 2026-12-15 | FULL for the dispatch shape used in section 7. Whether the API dedupes event ids is UNCHECKED |
+| 15 | `bettercallzaal/zao-media` `README.md`, `CLAUDE.md`, `docs/api.md`, `.github/workflows/media-api.yml` | `gh api` on the public repo, 2026-12-15 | FULL for the dispatch shape. The workflow hard-codes `hasTranscript: false` and has no Restream event id. Dedup is by title slug, not by event |
+| 16 | `bettercallzaal/wavewarz-stream` (and the `wavewarz-overlay` redirect), `ZAOVideoEditor` README, `gh repo list bettercallzaal --limit 100`, `gh repo view` on `zao-streamer-kit`, `zaalclip`, `zao-stream`, and `ZAODEVZ/zabalgames`, `ZAOstock`, `ZAOcowork`, `ZAOresearch` | `gh api` trees, README text, `curl -sI` on the overlay URL | FULL for the files named in section 8. Private repos and the Studio widget host in use are UNCHECKED. `ZAODEVZ/zabalgames` was not read past its name |

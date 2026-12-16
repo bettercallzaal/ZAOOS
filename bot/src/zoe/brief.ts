@@ -61,7 +61,7 @@ FOCUS
 - Lead with this. The top 3 tasks by deadline and how many need Zaal's call. This is the "what needs me today" answer. Skip entirely if focus is (none dated).
 
 TEAM
-- One line: the team board summary (open count, overdue, top items). Skip this section entirely if team is unavailable.
+- One line: the team board summary (open count, overdue, top items). If the tracker is unavailable, say so without inferring a count.
 
 FLEET
 - One line: fleet consensus (count of active units, names of any down). Also include ZOL status (last cast freshness). Skip this section entirely if fleet is unavailable.
@@ -274,16 +274,9 @@ async function loadBriefContext(repoDir: string): Promise<BriefContext> {
   // Team board state (cowork tracker). Best-effort; null if unconfigured/unreachable.
   // Doc 983: also compute the judgment-routing focus (top-3 by deadline + how many
   // tasks are waiting on Zaal's call) from the same fetch.
-  let team: string | null = null;
-  let focus: string | null = null;
-  try {
-    const teamTasks = await getOpenTeamTasks();
-    team = summarizeTeamForBrief(teamTasks);
-    focus = zaalFocusForBrief(teamTasks);
-  } catch {
-    team = null;
-    focus = null;
-  }
+  const teamTasks = await getOpenTeamTasks();
+  const team = teamTasks ? (summarizeTeamForBrief(teamTasks) ?? 'No open team tasks.') : 'Team tracker unavailable.';
+  const focus = teamTasks ? zaalFocusForBrief(teamTasks) : null;
 
   // Fleet health — proactive consensus + ZOL liveness. Best-effort; gracefully degrade.
   let fleet: string | null = null;
@@ -319,9 +312,8 @@ async function loadBriefContext(repoDir: string): Promise<BriefContext> {
   // Pending decisions — PRs awaiting merge, tasks in review/blocked. Best-effort.
   let pendingDecisions: string | null = null;
   try {
-    const teamTasks = await getOpenTeamTasks();
     // Convert team tasks to the shape expected by gatherPendingDecisions
-    const taskData = teamTasks.map((t) => ({
+    const taskData = (teamTasks ?? []).map((t) => ({
       title: t.title,
       status: t.status,
       due: t.due,
@@ -331,6 +323,7 @@ async function loadBriefContext(repoDir: string): Promise<BriefContext> {
       openPrs: prs,
       teamTasks: taskData,
     });
+    if (!teamTasks) pendingDecisions = [pendingDecisions, 'Board decisions unavailable.'].filter(Boolean).join('\n');
   } catch {
     pendingDecisions = null;
   }
@@ -412,7 +405,7 @@ CONTEXT:
 - Last 24h commits (ZAOOS): ${ctx.commits_24h.length === 0 ? '(none)' : ctx.commits_24h.join(' | ')}
 - Recent activity across ALL Zaal's repos: ${ctx.cross_repo_24h.length === 0 ? '(none)' : ctx.cross_repo_24h.join(' | ')}
 - Open PRs: ${ctx.open_prs.length === 0 ? '(none)' : ctx.open_prs.map((p) => `#${p.number} ${p.title}`).join(' | ')}
-- Team board: ${ctx.team ?? '(tracker unavailable - skip the TEAM section)'}
+- Team board: ${ctx.team ?? '(tracker unavailable)'}
 - Focus (top-3 by deadline + what needs your call): ${ctx.focus ?? '(none dated)'}
 - Fleet health: ${ctx.fleet ?? '(unavailable - skip the FLEET section)'}
 - ZOL status: ${ctx.zol ?? '(unavailable)'}

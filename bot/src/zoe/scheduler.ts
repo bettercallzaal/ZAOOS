@@ -325,7 +325,7 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
           let vetoKeyboard: { inline_keyboard: Array<Array<{ text: string; callback_data: string }>> } | undefined;
           try {
             const tasks = await getOpenTeamTasks();
-            const vetoTasks: VetoTask[] = tasks.slice(0, 5).map((t) => ({ id: t.legacy_id || '', title: t.title }));
+            const vetoTasks: VetoTask[] = (tasks ?? []).slice(0, 5).map((t) => ({ id: t.legacy_id || '', title: t.title }));
             vetoKeyboard = buildVetoKeyboard(vetoTasks, 5);
           } catch (err) {
             console.warn('[zoe/scheduler] veto keyboard build failed (nbd):', (err as Error).message);
@@ -1043,7 +1043,9 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
         if (!(await claimFire('team-digest'))) return;
         try {
           const { digest, taskCount, mirrored } = await runTeamDigest({ mirrorToBonfire: true });
-          if (taskCount > 0) {
+          if (taskCount === null) {
+            console.warn('[zoe/scheduler] team digest skipped - tracker unavailable');
+          } else if (taskCount > 0) {
             if (opts.routingDeps) {
               await sendToZaalRouted(opts.routingDeps, digest, { kind: 'status' });
             } else {
@@ -1227,7 +1229,7 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
             // "sent" only when it reached Telegram. The send budget defers past the
             // daily cap and the gated send resolves either way, so say which happened.
             console.log(
-              `[zoe/scheduler] morning needs-zaal digest ${res.delivered ? 'sent' : 'DEFERRED by the send budget, NOT sent'} (due=${res.dueCount}, lane=${res.laneCount}, decisions=${res.decisionCount})`,
+              `[zoe/scheduler] morning needs-zaal digest ${res.delivered ? 'sent' : 'DEFERRED by the send budget, NOT sent'} (due=${res.dueCount ?? 'unavailable'}, lane=${res.laneCount ?? 'unavailable'}, decisions=${res.decisionCount ?? 'unavailable'})`,
             );
           } catch (err) {
             await releaseFire('needs-zaal-morning');
@@ -1257,7 +1259,7 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
             // "sent" only when it reached Telegram. The send budget defers past the
             // daily cap and the gated send resolves either way, so say which happened.
             console.log(
-              `[zoe/scheduler] evening needs-zaal digest ${res.delivered ? 'sent' : 'DEFERRED by the send budget, NOT sent'} (due=${res.dueCount}, lane=${res.laneCount}, decisions=${res.decisionCount})`,
+              `[zoe/scheduler] evening needs-zaal digest ${res.delivered ? 'sent' : 'DEFERRED by the send budget, NOT sent'} (due=${res.dueCount ?? 'unavailable'}, lane=${res.laneCount ?? 'unavailable'}, decisions=${res.decisionCount ?? 'unavailable'})`,
             );
           } catch (err) {
             await releaseFire('needs-zaal-evening');

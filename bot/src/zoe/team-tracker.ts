@@ -45,18 +45,22 @@ export interface TeamTask {
 
 const MAX_TASKS = 30;
 
+function openCount(tasks: TeamTask[]): string {
+  return `${tasks.length >= MAX_TASKS ? 'at least ' : ''}${tasks.length} open`;
+}
+
 export function teamTrackerConfigured(): boolean {
   return Boolean(process.env.COWORK_TRACKER_URL && process.env.COWORK_TRACKER_KEY);
 }
 
 /**
  * Fetch open (not done, not archived) team tasks, soonest-due first.
- * Returns [] if unconfigured or on any error (best-effort - never throws).
+ * Only a successful read can establish an empty board. Null means unavailable.
  */
-export async function getOpenTeamTasks(): Promise<TeamTask[]> {
+export async function getOpenTeamTasks(request: typeof fetch = fetch): Promise<TeamTask[] | null> {
   const base = process.env.COWORK_TRACKER_URL;
   const key = process.env.COWORK_TRACKER_KEY;
-  if (!base || !key) return [];
+  if (!base || !key) return null;
 
   const url =
     `${base.replace(/\/$/, '')}/rest/v1/tasks` +
@@ -67,16 +71,17 @@ export async function getOpenTeamTasks(): Promise<TeamTask[]> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url, {
+    const res = await request(url, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
       signal: controller.signal,
       cache: 'no-store',
     }).finally(() => clearTimeout(timer));
-    if (!res.ok) return [];
-    const data = (await res.json()) as TeamTask[];
-    return Array.isArray(data) ? data : [];
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data) && data.every(t => typeof t?.title === 'string' && typeof t.status === 'string')
+      ? data : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -304,7 +309,7 @@ function isOverdue(due: string | null): boolean {
  * project prefix and the noisy uniform due dates.
  */
 export function formatTeamTasks(tasks: TeamTask[]): string {
-  if (tasks.length === 0) return 'No open team tasks (or the tracker is not wired up).';
+  if (tasks.length === 0) return 'No open team tasks.';
 
   const overdue = tasks.filter((t) => isOverdue(t.due)).length;
   const sorted = [...tasks].sort((a, b) => {
@@ -323,7 +328,7 @@ export function formatTeamTasks(tasks: TeamTask[]): string {
   });
 
   const header =
-    `Team tracker - ${tasks.length} open` + (overdue ? `, ${overdue} overdue` : '') + ':';
+    `Team tracker - ${openCount(tasks)}` + (overdue ? `, ${overdue} overdue` : '') + ':';
   const more =
     tasks.length > MAX_SHOWN ? `\n\n+${tasks.length - MAX_SHOWN} more (full board: thezao.xyz)` : '';
   return `${header}\n\n${lines.join('\n')}${more}`;
@@ -342,7 +347,7 @@ export function summarizeTeamForBrief(tasks: TeamTask[]): string | null {
     .slice(0, 3)
     .map((t) => t.title)
     .join('; ');
-  return `${tasks.length} open${overdue ? `, ${overdue} overdue` : ''}${top ? `. Top: ${top}` : ''}`;
+  return `${openCount(tasks)}${overdue ? `, ${overdue} overdue` : ''}${top ? `. Top: ${top}` : ''}`;
 }
 
 /**
@@ -448,6 +453,7 @@ export async function getTeamContextBlock(nowMs: number): Promise<string | undef
   }
   try {
     const [tasks, members] = await Promise.all([getOpenTeamTasks(), getTeamMemberMap()]);
+    if (!tasks) return undefined;
     const block = buildTeamContextBlock(tasks, members);
     _teamCtxCache = { block, ts: nowMs };
     return block;
@@ -468,7 +474,7 @@ const MAX_PER_OWNER = 6;
  * an owner, in-progress before todo, then priority. 'unassigned' always last.
  */
 export function formatTeamDigest(tasks: TeamTask[], members: Map<string, string>): string {
-  if (tasks.length === 0) return 'No open team tasks (or the tracker is not wired up).';
+  if (tasks.length === 0) return 'No open team tasks.';
 
   // Group by owner display name, excluding standing/recurring noise.
   const groups = new Map<string, TeamTask[]>();
@@ -582,7 +588,7 @@ export function buildPrioritiesEpisode(
 
 export interface TeamDigestResult {
   digest: string;
-  taskCount: number;
+  taskCount: number | null;
   mirrored: boolean;
 }
 
@@ -594,6 +600,7 @@ export interface TeamDigestResult {
  */
 export async function runTeamDigest(opts?: { mirrorToBonfire?: boolean }): Promise<TeamDigestResult> {
   const [tasks, members] = await Promise.all([getOpenTeamTasks(), getTeamMemberMap()]);
+  if (!tasks) return { digest: 'Team tracker unavailable.', taskCount: null, mirrored: false };
   const digest = formatTeamDigest(tasks, members);
   let mirrored = false;
   if (opts?.mirrorToBonfire) {

@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // A board card the digest treats as a decision, so it would get a verdict card.
 vi.mock('../../cockpit/adapters', () => ({
-  fetchCockpitTasks: async () => [
+  COCKPIT_TASK_LIMIT: 200,
+  readCockpitTasks: vi.fn(async () => [
     { id: 'card-1234-5678', title: '[decision] Pick the venue', status: 'todo', priority: 1, due: null, notes: null, next_owner: null },
-  ],
+  ]),
 }));
+
+import { readCockpitTasks } from '../../cockpit/adapters';
 
 import { runNeedsZaalDigest } from '../needs-zaal-digest';
 import { setGrillPaused } from '../grill-pause';
@@ -31,14 +34,58 @@ afterEach(async () => {
   await fs.rm(dir, { recursive: true, force: true });
 });
 
-async function run() {
+async function run(state: 'FRESH' | 'STALE' | 'UNKNOWN' = 'FRESH', defer = false) {
   const sent: { text: string; options?: { reply_markup?: { inline_keyboard: { callback_data: string }[][] } } }[] = [];
-  const botApi = { sendMessage: async (_c: number, text: string, options?: never) => { sent.push({ text, options }); return { message_id: sent.length }; } };
-  const r = await runNeedsZaalDigest({ botApi, zaalTgId: 1, timeSlot: 'morning', vaultDir: dir, now: new Date('2026-10-08T12:00:00Z'), refresh });
+  const botApi = { sendMessage: async (_c: number, text: string, options?: never) => { sent.push({ text, options }); return defer ? { zoeSendBudget: 'deferred' } : { message_id: sent.length }; } };
+  const r = await runNeedsZaalDigest({ botApi, zaalTgId: 1, timeSlot: 'morning', vaultDir: dir, now: new Date('2026-10-08T12:00:00Z'), refresh: async () => ({ ...await refresh(), state }) });
   return { r, sent };
 }
 
 describe('needs-zaal digest and the Stop grill pause', () => {
+  it.each(['STALE', 'UNKNOWN'] as const)('withholds %s questions without hiding fresh board decisions', async state => {
+    const { r, sent } = await run(state);
+    expect(r.laneCount).toBeNull();
+    expect(sent[0].text).not.toMatch(/ship the widget|All clear/i);
+    expect(sent[0].text).toContain('Lane questions unavailable');
+    expect(sent[0].text).toContain('Pick the venue');
+  });
+
+  it('does not send verdict cards after a budget deferral', async () => {
+    const { r, sent } = await run('FRESH', true);
+    expect(r.delivered).toBe(false);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('does not declare all clear when the lane folder is missing', async () => {
+    vi.mocked(readCockpitTasks).mockResolvedValueOnce([]);
+    await fs.rename(join(dir, 'handoffs'), join(dir, 'missing'));
+    const { r, sent } = await run();
+    expect(r.laneCount).toBeNull();
+    expect(sent[0].text).not.toContain('All clear');
+  });
+
+  it('counts a repeated due decision once and preserves distinct IDs with the same title', async () => {
+    const [task] = (await readCockpitTasks())!;
+    const due = { ...task, due: '2026-10-08T13:00:00Z' };
+    vi.mocked(readCockpitTasks).mockResolvedValueOnce([due, due, { ...due, id: 'other' }]);
+    const { r, sent } = await run();
+    expect(r).toMatchObject({ dueCount: 2, decisionCount: 2, laneCount: 1 });
+    expect(sent[0].text).toContain('3 items');
+    expect(sent[0].text.match(/Pick the venue/g)).toHaveLength(2);
+    expect(sent).toHaveLength(3);
+  });
+
+  it('does not treat a capped sample as a complete operational count', async () => {
+    await fs.writeFile(join(dir, 'handoffs', 'status', 'lane-a.md'), '');
+    const [task] = (await readCockpitTasks())!;
+    vi.mocked(readCockpitTasks).mockResolvedValueOnce(
+      Array.from({ length: 200 }, (_, i) => ({ ...task, id: String(i), title: 'Routine' })),
+    );
+    const { sent } = await run();
+    expect(sent[0].text).toContain('first 200 board rows');
+    expect(sent[0].text).not.toMatch(/All clear|0 items/);
+  });
+
   it('paused: one overview, no grill questions in it, no verdict cards, a Resume button', async () => {
     process.env.ZOE_GRILL_STOP = '1';
     await setGrillPaused(true);
@@ -59,6 +106,16 @@ describe('needs-zaal digest and the Stop grill pause', () => {
     expect(sent[0].text).toContain('ship the widget');
     expect(sent[1].options?.reply_markup?.inline_keyboard.flat().some((b) => b.callback_data.startsWith('bg:'))).toBe(true);
     expect(r.grillPaused).toBe(false);
+  });
+
+  it('preserves lane questions without claiming an unavailable board is clear', async () => {
+    vi.mocked(readCockpitTasks).mockResolvedValueOnce(null);
+    const { r, sent } = await run();
+    expect(r).toMatchObject({ dueCount: null, decisionCount: null, laneCount: 1 });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toContain('Team board unavailable');
+    expect(sent[0].text).toContain('ship the widget');
+    expect(sent[0].text).not.toContain('All clear');
   });
 
   it('flag off: a leftover pause file changes nothing', async () => {

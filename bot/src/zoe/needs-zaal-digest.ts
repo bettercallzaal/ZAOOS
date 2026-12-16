@@ -9,11 +9,10 @@
  * All interactive decision cards place the RECOMMENDED option as the first inline button.
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, basename } from 'node:path';
-import { fetchCockpitTasks } from '../cockpit/adapters';
-import type { CockpitTask } from '../cockpit/types';
+import { COCKPIT_TASK_LIMIT, readCockpitTasks } from '../cockpit/adapters';
 import { VERDICTS, type VerdictKey, verdictButtons } from './backlog-grill';
 import { refreshVault, vaultFreshnessLine, type VaultFreshness } from './vault-freshness';
 import { wasSendBlocked } from './send-budget';
@@ -62,6 +61,7 @@ export function parseLaneGrillSections(
     }
   },
   fileListFn?: string[],
+  onUnavailable?: () => void,
 ): LaneGrillItem[] {
   const statusDir = join(vaultDir, 'handoffs', 'status');
   let files: string[] = [];
@@ -70,9 +70,9 @@ export function parseLaneGrillSections(
     files = fileListFn;
   } else {
     try {
-      if (!existsSync(statusDir)) return [];
       files = readdirSync(statusDir).filter((f) => f.endsWith('.md'));
     } catch {
+      onUnavailable?.();
       return [];
     }
   }
@@ -82,7 +82,10 @@ export function parseLaneGrillSections(
   for (const file of files) {
     const fullPath = file.startsWith('/') ? file : join(statusDir, file);
     const content = readFileFn(fullPath);
-    if (!content) continue;
+    if (content === null) {
+      onUnavailable?.();
+      continue;
+    }
 
     const lane = basename(file, '.md');
     const lines = content.split(/\r?\n/);
@@ -103,6 +106,7 @@ export function parseLaneGrillSections(
       }
     }
 
+    const seen = new Set<string>();
     // Parse bullets / numbered items
     for (let i = 0; i < grillLines.length; i++) {
       const line = grillLines[i].trim();
@@ -111,6 +115,9 @@ export function parseLaneGrillSections(
       const rawBullet = line.replace(ITEM_RE, '').trim();
       if (STRUCK_RE.test(rawBullet)) continue;
       if (/^nothing\b/i.test(rawBullet)) continue;
+
+      if (seen.has(rawBullet)) continue;
+      seen.add(rawBullet);
 
       // Check recommendation
       let recommended: string | undefined;
@@ -168,8 +175,10 @@ export function filterNeedsZaalTasks(
   const dueSoon: NeedsZaalTask[] = [];
   const decisions: NeedsZaalTask[] = [];
 
+  const seen = new Set<string>();
   for (const t of tasks) {
-    if (t.status === 'done') continue;
+    if (t.status === 'done' || seen.has(t.id)) continue;
+    seen.add(t.id);
 
     const rec = extractRecommendation(t.notes, t.metadata, t.title);
     const taskWithRec: NeedsZaalTask = rec ? { ...t, recommended: rec } : t;
@@ -246,13 +255,21 @@ export function formatNeedsZaalDigest(opts: {
   dueSoon: NeedsZaalTask[];
   laneAsks: LaneGrillItem[];
   decisions: NeedsZaalTask[];
+  boardUnavailable?: boolean;
+  boardLimited?: boolean;
+  lanesUnavailable?: boolean;
   /** Zaal tapped Stop grill: questions are counted, not shown, and no cards follow. */
   grillPaused?: boolean;
   /** Cards the grill proceeded with or parked on its own in the last 24 hours (grill-queue.ts, ZOE_GRILL_GATE_SORT). Always listed. */
   autoDeferred?: AutoDeferred[];
 }): string {
   const slotLabel = opts.timeSlot === 'morning' ? '08:00 ET (Morning)' : '20:00 ET (Evening)';
-  const total = opts.dueSoon.length + opts.laneAsks.length + opts.decisions.length;
+  // A due decision is one obligation. Keep the deadline and suppress a second listing.
+  const decisionIds = new Set(opts.decisions.map(t => t.id));
+  const dueIds = new Set(opts.dueSoon.map(t => t.id));
+  const due = opts.grillPaused ? opts.dueSoon.filter(t => !decisionIds.has(t.id)) : opts.dueSoon;
+  const otherDecisions = opts.decisions.filter(t => !dueIds.has(t.id));
+  const total = dueIds.size + opts.laneAsks.length + otherDecisions.length;
 
   const deferred = opts.autoDeferred ?? [];
   // Every auto-handled card, proceeded or deferred, is named, even on an
@@ -265,22 +282,25 @@ export function formatNeedsZaalDigest(opts: {
         '',
       ]
     : [];
-  if (total === 0) {
+  if (total === 0 && !opts.boardUnavailable && !opts.boardLimited && !opts.lanesUnavailable) {
     const clear = `📋 **Needs Zaal Digest — ${slotLabel}**\n\n✨ All clear! No items due <48h, no lane grill questions, and no open board decisions.`;
     return deferredBlock.length ? `${clear}\n\n${deferredBlock.join('\n').trimEnd()}` : clear;
   }
 
   const lines: string[] = [
     `📋 **Needs Zaal Digest — ${slotLabel}**`,
-    `*${total} item${total === 1 ? '' : 's'} needing your eyes or tap:*`,
+    ...(opts.boardUnavailable ? ['Team board unavailable. Due tasks and decisions are unknown.'] : []),
+    ...(opts.boardLimited ? [`Showing only the first ${COCKPIT_TASK_LIMIT} board rows. Further decisions may exist.`] : []),
+    ...(opts.lanesUnavailable ? ['Lane questions unavailable or incomplete.'] : []),
+    ...(opts.boardUnavailable || opts.boardLimited || opts.lanesUnavailable ? [] : [`*${total} item${total === 1 ? '' : 's'} needing your eyes or tap:*`]),
     '',
   ];
 
-  if (opts.dueSoon.length > 0) {
-    lines.push(`🚨 **DUE < 48 HOURS (${opts.dueSoon.length}):**`);
-    for (const t of opts.dueSoon) {
+  if (due.length > 0) {
+    lines.push(`🚨 **DUE < 48 HOURS (${due.length}):**`);
+    for (const t of due) {
       const dueStr = t.due ? new Date(t.due).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Soon';
-      lines.push(`• **${t.title}** (Due: ${dueStr})`);
+      lines.push(`• **${t.title}** (Due: ${dueStr}${decisionIds.has(t.id) ? ', decision needed' : ''})`);
       if (t.recommended) {
         lines.push(`  👉 Recommended: ${t.recommended}`);
       }
@@ -290,7 +310,9 @@ export function formatNeedsZaalDigest(opts: {
 
   if (opts.grillPaused) {
     const held = opts.laneAsks.length + opts.decisions.length;
-    lines.push(`Grill paused: ${held} question${held === 1 ? '' : 's'} held (${opts.laneAsks.length} from lanes, ${opts.decisions.length} board decisions). Tap Resume grill to see them again.`);
+    if (opts.lanesUnavailable) lines.push('Grill paused. Question count unavailable.');
+    else if (opts.boardUnavailable) lines.push(`Grill paused. Lane questions held: ${opts.laneAsks.length}. Tap Resume grill to see them again.`);
+    else lines.push(`Grill paused: ${held} question${held === 1 ? '' : 's'} held (${opts.laneAsks.length} from lanes, ${opts.decisions.length} board decisions). Tap Resume grill to see them again.`);
     if (deferredBlock.length) lines.push('', ...deferredBlock);
     return lines.join('\n').trimEnd();
   }
@@ -306,9 +328,9 @@ export function formatNeedsZaalDigest(opts: {
     lines.push('');
   }
 
-  if (opts.decisions.length > 0) {
-    lines.push(`⚡️ **BOARD DECISIONS (${opts.decisions.length}):**`);
-    for (const d of opts.decisions) {
+  if (otherDecisions.length > 0) {
+    lines.push(`⚡️ **BOARD DECISIONS (${otherDecisions.length}):**`);
+    for (const d of otherDecisions) {
       lines.push(`• [card ${d.id.slice(0, 8)}] **${d.title}**`);
       if (d.recommended) {
         lines.push(`  👉 Recommended: ${d.recommended}`);
@@ -335,7 +357,7 @@ export async function runNeedsZaalDigest(opts: {
   now?: Date;
   /** Injectable so tests do not shell out to git. Defaults to the real refresh. */
   refresh?: (dir: string) => Promise<VaultFreshness>;
-}): Promise<{ delivered: boolean; dueCount: number; laneCount: number; decisionCount: number; vault: VaultFreshness; grillPaused: boolean }> {
+}): Promise<{ delivered: boolean; dueCount: number | null; laneCount: number | null; decisionCount: number | null; vault: VaultFreshness; grillPaused: boolean }> {
   const now = opts.now ?? new Date();
   // Stop grill (grill-pause.ts, #3793) covers the grill questions inside this
   // digest too: dreamnet-54 found it sent them, with verdict buttons, while the
@@ -345,7 +367,7 @@ export async function runNeedsZaalDigest(opts: {
 
   // Pull BEFORE the read. This digest is built from a copy of the vault, and on
   // 2026-09-17 that copy was 64 commits behind with nothing refreshing it. A refresh
-  // that fails must not stop the digest; it changes the first line instead.
+  // that fails must not stop fresh board decisions or revive stale questions.
   let vault: VaultFreshness;
   try {
     vault = await (opts.refresh ?? refreshVault)(vaultDir);
@@ -356,16 +378,14 @@ export async function runNeedsZaalDigest(opts: {
     };
   }
 
-  const laneAsks = parseLaneGrillSections(vaultDir);
+  let lanesUnavailable = vault.state !== 'FRESH';
+  const laneAsks = lanesUnavailable ? [] : parseLaneGrillSections(vaultDir, undefined, undefined, () => {
+    lanesUnavailable = true;
+  });
 
-  let cockpitTasks: CockpitTask[] = [];
-  try {
-    cockpitTasks = await fetchCockpitTasks();
-  } catch (err) {
-    console.error('[zoe/needs-zaal-digest] fetchCockpitTasks failed:', (err as Error).message);
-  }
+  const cockpitTasks = await readCockpitTasks();
 
-  const adaptedTasks: NeedsZaalTask[] = cockpitTasks.map((t) => ({
+  const adaptedTasks: NeedsZaalTask[] = (cockpitTasks ?? []).map((t) => ({
     id: t.id,
     title: t.title,
     status: t.status,
@@ -380,6 +400,9 @@ export async function runNeedsZaalDigest(opts: {
   const autoDeferred = await readAutoDeferred(now.getTime() - 24 * 3600 * 1000);
   const digestText = formatNeedsZaalDigest({
     timeSlot: opts.timeSlot,
+    boardUnavailable: cockpitTasks === null,
+    boardLimited: cockpitTasks !== null && cockpitTasks.length >= COCKPIT_TASK_LIMIT,
+    lanesUnavailable,
     dueSoon,
     laneAsks,
     decisions,
@@ -405,7 +428,7 @@ export async function runNeedsZaalDigest(opts: {
   );
   const blocked = wasSendBlocked(overview);
 
-  const interactiveCandidates = grillPaused
+  const interactiveCandidates = grillPaused || blocked
     ? []
     : [...decisions, ...dueSoon.filter((t) => !decisions.some((d) => d.id === t.id))].slice(0, 3);
 
@@ -425,9 +448,9 @@ export async function runNeedsZaalDigest(opts: {
 
   return {
     delivered: !blocked,
-    dueCount: dueSoon.length,
-    laneCount: laneAsks.length,
-    decisionCount: decisions.length,
+    dueCount: cockpitTasks ? dueSoon.length : null,
+    laneCount: lanesUnavailable ? null : laneAsks.length,
+    decisionCount: cockpitTasks ? decisions.length : null,
     vault,
     grillPaused,
   };

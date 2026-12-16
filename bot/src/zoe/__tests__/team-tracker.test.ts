@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { formatTeamTasks, teamTrackerConfigured, summarizeTeamForBrief, zaalFocusForBrief, buildTeamTaskRow, capturePriority, formatTeamDigest, buildPrioritiesEpisode, buildTeamContextBlock, formatOwnerDigest, isBareCapture, splitCapturesByQuality, type TeamTask } from '../team-tracker';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { getOpenTeamTasks, runTeamDigest, formatTeamTasks, teamTrackerConfigured, summarizeTeamForBrief, zaalFocusForBrief, buildTeamTaskRow, capturePriority, formatTeamDigest, buildPrioritiesEpisode, buildTeamContextBlock, formatOwnerDigest, isBareCapture, splitCapturesByQuality, type TeamTask } from '../team-tracker';
 
 // ── capture quality gate (card b8cba711) ────────────────────────────────────
 
@@ -265,6 +265,43 @@ describe('formatTeamTasks', () => {
     const out = formatTeamTasks(tasks);
     expect(out).toContain('20 open');
     expect(out).toMatch(/\+5 more/);
+  });
+});
+
+describe('team board availability', () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('labels the capped sample without presenting it as an exact board total', () => {
+    const tasks = Array.from({ length: 30 }, (_, i) => ({
+      title: String(i), status: 'todo', priority: null, due: null, project: null, legacy_id: null,
+    }));
+    expect(formatTeamTasks(tasks)).toContain('at least 30 open');
+    expect(summarizeTeamForBrief(tasks)).toContain('at least 30 open');
+    expect(summarizeTeamForBrief(tasks.slice(1))).not.toContain('at least');
+  });
+
+  it('preserves a valid empty board and overdue rows', async () => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    const overdue = [{ title: 'Still due', status: 'open', due: '2025-01-01' }];
+    await expect(getOpenTeamTasks(async () => Response.json([]))).resolves.toEqual([]);
+    await expect(getOpenTeamTasks(async () => Response.json(overdue))).resolves.toEqual(overdue);
+  });
+
+  it('never mirrors or reports an unconfigured board as an empty digest', async () => {
+    vi.stubEnv('COWORK_TRACKER_URL', '');
+    await expect(runTeamDigest({ mirrorToBonfire: true })).resolves.toEqual({
+      digest: 'Team tracker unavailable.', taskCount: null, mirrored: false,
+    });
+  });
+
+  it('distinguishes outages and malformed rows from empty data', async () => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    await expect(getOpenTeamTasks(async () => new Response('', { status: 503 }))).resolves.toBeNull();
+    await expect(getOpenTeamTasks(async () => Response.json({}))).resolves.toBeNull();
+    await expect(getOpenTeamTasks(async () => Response.json([null]))).resolves.toBeNull();
+    await expect(getOpenTeamTasks(async () => { throw new Error('private detail'); })).resolves.toBeNull();
   });
 });
 

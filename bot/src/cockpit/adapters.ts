@@ -25,7 +25,7 @@ export const CAPTURE_STALE_DAYS = 7;
 /** GitHub users/orgs whose open PRs land in Zaal's review lane. */
 const REVIEW_OWNERS = ['bettercallzaal', 'ZAODEVZ'];
 
-const MAX_TASKS = 200;
+export const COCKPIT_TASK_LIMIT = 200;
 const REQUEST_TIMEOUT_MS = 8000;
 
 interface RawRow {
@@ -67,15 +67,20 @@ function toCockpitTask(r: RawRow): CockpitTask {
 
 /** Read open (not done, not archived) tasks with the fields the cockpit needs. Best-effort: returns [] on any failure. */
 export async function fetchCockpitTasks(): Promise<CockpitTask[]> {
+  return (await readCockpitTasks()) ?? [];
+}
+
+/** Digests must distinguish a failed read from a confirmed empty board. */
+export async function readCockpitTasks(): Promise<CockpitTask[] | null> {
   const base = process.env.COWORK_TRACKER_URL;
   const key = process.env.COWORK_TRACKER_KEY;
-  if (!base || !key) return [];
+  if (!base || !key) return null;
 
   const url =
     `${base.replace(/\/$/, '')}/rest/v1/tasks` +
     `?status=neq.done&archived_at=is.null` +
     `&select=id,title,status,priority,due,project,legacy_id,legacy_source,notes,updated_at,created_at,metadata` +
-    `&order=due.asc.nullslast&limit=${MAX_TASKS}`;
+    `&order=due.asc.nullslast&limit=${COCKPIT_TASK_LIMIT}`;
 
   try {
     const controller = new AbortController();
@@ -85,11 +90,12 @@ export async function fetchCockpitTasks(): Promise<CockpitTask[]> {
       signal: controller.signal,
       cache: 'no-store',
     }).finally(() => clearTimeout(timer));
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const rows = (await res.json()) as RawRow[];
+    if (!Array.isArray(rows) || rows.some(row => !row?.id || typeof row.title !== 'string' || !row.status)) return null;
     return rows.map(toCockpitTask);
   } catch {
-    return [];
+    return null;
   }
 }
 

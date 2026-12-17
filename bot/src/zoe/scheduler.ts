@@ -1044,6 +1044,7 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
         try {
           const { digest, taskCount, mirrored } = await runTeamDigest({ mirrorToBonfire: true });
           if (taskCount === null) {
+            await releaseFire('team-digest');
             console.warn('[zoe/scheduler] team digest skipped - tracker unavailable');
           } else if (taskCount > 0) {
             if (opts.routingDeps) {

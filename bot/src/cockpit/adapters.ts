@@ -92,7 +92,11 @@ export async function readCockpitTasks(): Promise<CockpitTask[] | null> {
     }).finally(() => clearTimeout(timer));
     if (!res.ok) return null;
     const rows = (await res.json()) as RawRow[];
-    if (!Array.isArray(rows) || rows.some(row => !row?.id || typeof row.title !== 'string' || !row.status)) return null;
+    if (!Array.isArray(rows) || rows.some(row =>
+      ![row?.id, row?.title, row?.status].every(v => typeof v === 'string' && v.trim()) ||
+      ![row.priority, row.due, row.project, row.notes, row.legacy_id, row.legacy_source, row.updated_at, row.created_at]
+        .every(v => v == null || typeof v === 'string') ||
+      (row.metadata != null && (typeof row.metadata !== 'object' || Array.isArray(row.metadata))))) return null;
     return rows.map(toCockpitTask);
   } catch {
     return null;

@@ -83,7 +83,22 @@ describe('needs-zaal digest and the Stop grill pause', () => {
     );
     const { sent } = await run();
     expect(sent[0].text).toContain('first 200 board rows');
-    expect(sent[0].text).not.toMatch(/All clear|0 items/);
+    expect(sent[0].text).not.toMatch(/All clear|0 items|Tap inline/);
+  });
+
+  it('preserves paused deadlines without questions or exact totals on a capped read', async () => {
+    process.env.ZOE_GRILL_STOP = '1';
+    await setGrillPaused(true);
+    const [task] = (await readCockpitTasks())!;
+    vi.mocked(readCockpitTasks).mockResolvedValueOnce(Array.from({ length: 200 }, (_, i) => ({
+      ...task, id: String(i), due: i ? null : '2026-10-08T13:00:00Z',
+    })));
+    const { r, sent } = await run();
+    expect(r).toMatchObject({ dueCount: null, decisionCount: null });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toContain('Decision deadline');
+    expect(sent[0].text).toContain('Question count unavailable');
+    expect(sent[0].text).not.toMatch(/Pick the venue|Tap inline|200 board decisions/);
   });
 
   it('paused: one overview, no grill questions in it, no verdict cards, a Resume button', async () => {

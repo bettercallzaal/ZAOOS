@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { getOpenTeamTasks, runTeamDigest, formatTeamTasks, teamTrackerConfigured, summarizeTeamForBrief, zaalFocusForBrief, buildTeamTaskRow, capturePriority, formatTeamDigest, buildPrioritiesEpisode, buildTeamContextBlock, formatOwnerDigest, isBareCapture, splitCapturesByQuality, type TeamTask } from '../team-tracker';
+import { readCockpitTasks } from '../../cockpit/adapters';
+import { getTeamMemberMap, getOpenTeamTasks, runTeamDigest, formatTeamTasks, teamTrackerConfigured, summarizeTeamForBrief, zaalFocusForBrief, buildTeamTaskRow, capturePriority, formatTeamDigest, buildPrioritiesEpisode, buildTeamContextBlock, formatOwnerDigest, isBareCapture, splitCapturesByQuality, type TeamTask } from '../team-tracker';
 
 // ── capture quality gate (card b8cba711) ────────────────────────────────────
 
@@ -276,8 +277,43 @@ describe('team board availability', () => {
       title: String(i), status: 'todo', priority: null, due: null, project: null, legacy_id: null,
     }));
     expect(formatTeamTasks(tasks)).toContain('at least 30 open');
+    expect(formatTeamTasks(tasks)).toContain('at least 15 more');
+    const members = new Map([['x', 'Alex']]);
+    for (const text of [formatTeamDigest(tasks, members), formatOwnerDigest(tasks, members, 'Alex'),
+      zaalFocusForBrief(tasks), buildTeamContextBlock(tasks, members)]) expect(text).toContain('Partial board');
+    expect(formatTeamDigest([...tasks, { ...tasks[0], title: '[standing] x', status: 'doing' }], members))
+      .toContain('0 in progress');
     expect(summarizeTeamForBrief(tasks)).toContain('at least 30 open');
     expect(summarizeTeamForBrief(tasks.slice(1))).not.toContain('at least');
+  });
+
+  it('keeps directory outages distinct from empty maps and prevents mirroring', async () => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    try {
+      request.mockResolvedValueOnce(Response.json([]));
+      expect(await getTeamMemberMap()).toEqual(new Map());
+      request.mockRejectedValueOnce(new Error('timeout'));
+      expect(await getTeamMemberMap()).toBeNull();
+      request.mockResolvedValueOnce(Response.json([{ id: 1, name: 'Alex' }]));
+      expect(await getTeamMemberMap()).toBeNull();
+      request.mockResolvedValueOnce(Response.json([{ title: 'Synthetic', status: 'doing' }]))
+        .mockResolvedValueOnce(new Response(null, { status: 503 }));
+      expect(await runTeamDigest({ mirrorToBonfire: true })).toMatchObject({ taskCount: null, mirrored: false });
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it.each([{ id: 7 }, { status: true }, { priority: 1 }, { notes: {} }])('rejects malformed cockpit rows %j', async bad => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    const row = { id: 'a', status: 'todo', title: 'Synthetic', ...bad };
+    vi.stubGlobal('fetch', async () => Response.json([row]));
+    try {
+      expect(await readCockpitTasks()).toBeNull();
+      if ('priority' in bad) expect(await getOpenTeamTasks()).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('preserves a valid empty board and overdue rows', async () => {

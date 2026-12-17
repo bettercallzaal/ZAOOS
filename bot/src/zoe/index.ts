@@ -1846,7 +1846,7 @@ bot.command('board', async (ctx) => {
   const person = (ctx.match ?? '').toString().trim();
   if (person) {
     const [tasks, members] = await Promise.all([getOpenTeamTasks(), getTeamMemberMap()]);
-    await replyChunked(ctx, tasks ? formatOwnerDigest(tasks, members, person) : 'Team tracker unavailable.');
+    await replyChunked(ctx, tasks && members ? formatOwnerDigest(tasks, members, person) : 'Team tracker unavailable.');
     return;
   }
   const { digest } = await runTeamDigest({ mirrorToBonfire: false });

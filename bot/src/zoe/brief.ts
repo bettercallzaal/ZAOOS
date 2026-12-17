@@ -17,7 +17,7 @@
  */
 import { callClaudeCliCapAware } from './models/cli-cap-aware';
 import { listOpenTasks } from './tasks';
-import { getOpenTeamTasks, summarizeTeamForBrief, zaalFocusForBrief } from './team-tracker';
+import { boardScope, getOpenTeamTasks, summarizeTeamForBrief, zaalFocusForBrief } from './team-tracker';
 import { fleetConsensus } from './fleet-health';
 import { graphTopicAgeDays } from './recall';
 import { getCalendarEvents, formatEventForBrief, formatTodayTomorrowEvents } from './calendar';
@@ -219,6 +219,20 @@ function todayLabel(): { day: string; date: string } {
   return { day, date };
 }
 
+export async function readBriefBoard(read = getOpenTeamTasks) {
+  try {
+    const teamTasks = await read();
+    if (teamTasks) return {
+      teamTasks,
+      team: summarizeTeamForBrief(teamTasks) ?? 'No open team tasks.',
+      focus: zaalFocusForBrief(teamTasks),
+    };
+  } catch {
+    // Preserve the rest of the brief when a board response cannot be formatted.
+  }
+  return { teamTasks: null, team: 'Team tracker unavailable.', focus: 'Focus unavailable.' };
+}
+
 async function loadBriefContext(repoDir: string): Promise<BriefContext> {
   const tasks = await listOpenTasks();
   let commits24h: string[] = [];
@@ -274,9 +288,7 @@ async function loadBriefContext(repoDir: string): Promise<BriefContext> {
   // Team board state (cowork tracker). Best-effort; null if unconfigured/unreachable.
   // Doc 983: also compute the judgment-routing focus (top-3 by deadline + how many
   // tasks are waiting on Zaal's call) from the same fetch.
-  const teamTasks = await getOpenTeamTasks();
-  const team = teamTasks ? (summarizeTeamForBrief(teamTasks) ?? 'No open team tasks.') : 'Team tracker unavailable.';
-  const focus = teamTasks ? zaalFocusForBrief(teamTasks) : null;
+  const { teamTasks, team, focus } = await readBriefBoard();
 
   // Fleet health — proactive consensus + ZOL liveness. Best-effort; gracefully degrade.
   let fleet: string | null = null;
@@ -323,6 +335,7 @@ async function loadBriefContext(repoDir: string): Promise<BriefContext> {
       openPrs: prs,
       teamTasks: taskData,
     });
+    if (teamTasks && boardScope(teamTasks)) pendingDecisions = boardScope(teamTasks) + (pendingDecisions ?? '');
     if (!teamTasks) pendingDecisions = [pendingDecisions, 'Board decisions unavailable.'].filter(Boolean).join('\n');
   } catch {
     pendingDecisions = null;

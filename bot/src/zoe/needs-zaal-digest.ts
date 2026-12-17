@@ -267,7 +267,7 @@ export function formatNeedsZaalDigest(opts: {
   // A due decision is one obligation. Keep the deadline and suppress a second listing.
   const decisionIds = new Set(opts.decisions.map(t => t.id));
   const dueIds = new Set(opts.dueSoon.map(t => t.id));
-  const due = opts.grillPaused ? opts.dueSoon.filter(t => !decisionIds.has(t.id)) : opts.dueSoon;
+  const due = opts.dueSoon;
   const otherDecisions = opts.decisions.filter(t => !dueIds.has(t.id));
   const total = dueIds.size + opts.laneAsks.length + otherDecisions.length;
 
@@ -300,6 +300,10 @@ export function formatNeedsZaalDigest(opts: {
     lines.push(`🚨 **DUE < 48 HOURS (${due.length}):**`);
     for (const t of due) {
       const dueStr = t.due ? new Date(t.due).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Soon';
+      if (opts.grillPaused && decisionIds.has(t.id)) {
+        lines.push(`Decision deadline (Due: ${dueStr})`);
+        continue;
+      }
       lines.push(`• **${t.title}** (Due: ${dueStr}${decisionIds.has(t.id) ? ', decision needed' : ''})`);
       if (t.recommended) {
         lines.push(`  👉 Recommended: ${t.recommended}`);
@@ -310,7 +314,7 @@ export function formatNeedsZaalDigest(opts: {
 
   if (opts.grillPaused) {
     const held = opts.laneAsks.length + opts.decisions.length;
-    if (opts.lanesUnavailable) lines.push('Grill paused. Question count unavailable.');
+    if (opts.lanesUnavailable || opts.boardLimited) lines.push('Grill paused. Question count unavailable.');
     else if (opts.boardUnavailable) lines.push(`Grill paused. Lane questions held: ${opts.laneAsks.length}. Tap Resume grill to see them again.`);
     else lines.push(`Grill paused: ${held} question${held === 1 ? '' : 's'} held (${opts.laneAsks.length} from lanes, ${opts.decisions.length} board decisions). Tap Resume grill to see them again.`);
     if (deferredBlock.length) lines.push('', ...deferredBlock);
@@ -340,7 +344,7 @@ export function formatNeedsZaalDigest(opts: {
   }
 
   lines.push(...deferredBlock);
-  lines.push(`_Tap inline buttons on the cards below to rule instantly._`);
+  if (!opts.grillPaused && (due.length || otherDecisions.length)) lines.push(`_Tap inline buttons on the cards below to rule instantly._`);
   return lines.join('\n');
 }
 
@@ -398,10 +402,11 @@ export async function runNeedsZaalDigest(opts: {
   const { dueSoon, decisions } = filterNeedsZaalTasks(adaptedTasks, now);
 
   const autoDeferred = await readAutoDeferred(now.getTime() - 24 * 3600 * 1000);
+  const boardLimited = cockpitTasks !== null && cockpitTasks.length >= COCKPIT_TASK_LIMIT;
   const digestText = formatNeedsZaalDigest({
     timeSlot: opts.timeSlot,
     boardUnavailable: cockpitTasks === null,
-    boardLimited: cockpitTasks !== null && cockpitTasks.length >= COCKPIT_TASK_LIMIT,
+    boardLimited,
     lanesUnavailable,
     dueSoon,
     laneAsks,
@@ -448,9 +453,9 @@ export async function runNeedsZaalDigest(opts: {
 
   return {
     delivered: !blocked,
-    dueCount: cockpitTasks ? dueSoon.length : null,
+    dueCount: cockpitTasks && !boardLimited ? dueSoon.length : null,
     laneCount: lanesUnavailable ? null : laneAsks.length,
-    decisionCount: cockpitTasks ? decisions.length : null,
+    decisionCount: cockpitTasks && !boardLimited ? decisions.length : null,
     vault,
     grillPaused,
   };

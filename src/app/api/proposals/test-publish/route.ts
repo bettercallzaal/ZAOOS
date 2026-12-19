@@ -3,9 +3,9 @@ import { getSessionData } from '@/lib/auth/session';
 import { supabaseAdmin } from '@/lib/db/supabase';
 
 /**
- * GET — Debug endpoint to test the publish threshold flow
- * Shows exactly what's happening at each step
- * Admin only, temporary for debugging
+ * GET: Debug endpoint for the publish threshold flow.
+ * Read-only diagnostics. Never posts, never writes.
+ * Admin only.
  */
 export async function GET(req: NextRequest) {
   const session = await getSessionData();
@@ -68,38 +68,9 @@ export async function GET(req: NextRequest) {
   steps.farcasterPublishReady = !!(ENV.ZAO_OFFICIAL_SIGNER_UUID && ENV.ZAO_OFFICIAL_FID);
   steps.blueskyPublishReady = !!(process.env.BLUESKY_HANDLE && process.env.BLUESKY_APP_PASSWORD);
 
-  // Step 4: Try Bluesky publish if threshold met
+  // Step 4: Report whether a publish would happen. GET never posts or writes.
   if (totalRespectFor >= threshold && !proposal.published_cast_hash) {
     steps.action = 'WOULD PUBLISH';
-
-    const publishText = proposal.publish_text || `${proposal.title}`;
-
-    // Try Bluesky
-    try {
-      const { postToBluesky } = await import('@/lib/bluesky/client');
-      const bskyUri = await postToBluesky(
-        publishText + '\n\n— Approved by ZAO governance',
-        'https://zaoos.com/governance',
-      );
-      steps.blueskyResult = bskyUri;
-      steps.blueskySuccess = !!bskyUri;
-
-      if (bskyUri) {
-        // Mark as published
-        await supabaseAdmin
-          .from('proposals')
-          .update({
-            published_cast_hash: 'bluesky-only',
-            published_bluesky_uri: bskyUri,
-            published_at: new Date().toISOString(),
-            status: 'published',
-          })
-          .eq('id', proposalId);
-        steps.dbUpdate = 'Published!';
-      }
-    } catch (err) {
-      steps.blueskyError = err instanceof Error ? err.message : String(err);
-    }
   } else {
     steps.action = totalRespectFor < threshold ? 'BELOW THRESHOLD' : 'ALREADY PUBLISHED';
   }

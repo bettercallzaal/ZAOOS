@@ -106,7 +106,7 @@ tier: STANDARD
 - [ ] Filter by ID: `110671459871-30f1spbu0hptbs60cb4vsmv79i7bbvqj.apps.googleusercontent.com`
 - [ ] If hit: revoke app, document, escalate
 - [ ] Check Vercel inbox + account emails for "affected customer" notice
-- [ ] Check zaalp99@gmail.com + admin addresses for Vercel notification
+- [ ] Check info@thezao.com + admin addresses for Vercel notification
 - [ ] Pull Vercel env vars locally: `vercel env pull`
 
 ### PHASE 2 - Sensitive flag audit (next 60 minutes)
@@ -171,7 +171,7 @@ This is the systemic lesson. Every OAuth app in Google Workspace is an attack ve
 
 | # | Action | Owner | Type | By When |
 |---|--------|-------|------|---------|
-| 1 | Check inbox for Vercel "affected customer" notification (April 19-23) at zaalp99@gmail.com + admin email | Zaal | Triage | ASAP |
+| 1 | Check inbox for Vercel "affected customer" notification (April 19-23) at info@thezao.com + admin email | Zaal | Triage | ASAP |
 | 2 | If notification found: Execute Phase 3 (Rotation) for all critical keys | Zaal | Security | This week |
 | 3 | If no notification: Still rotate all secrets as precaution (assume non-sensitive vars exposed) | Zaal | Security | This week |
 | 4 | Audit Vercel Dashboard -> Settings -> Environment Variables; flip all remaining non-sensitive to "Sensitive" | Zaal | Hardening | This week |

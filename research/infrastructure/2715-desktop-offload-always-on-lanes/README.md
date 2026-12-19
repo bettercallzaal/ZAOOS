@@ -67,7 +67,7 @@ Two lines from Anthropic settle (b) for ZAO. Self-hosted cloud environments "are
 - **Agent accounts:** "On a headless orca serve host, register managed Claude/Codex accounts from the server shell: `orca account add --agent claude`". Install and authenticate Claude Code on the server, not the client (Orca remote docs). Install it in WSL with the Linux installer (Claude Code setup docs).
 - **Vault and dotfiles:** `git clone` inside WSL2, then the dotfiles bootstrap, as the 9 Sep spec says. The desktop gets its own clones, never a shared folder. One writer per working tree (`.claude/rules/worktree-handoff.md`).
 - **Secrets:** Zaal enters each one with `/secret` into `~/.zao/private/` on the desktop. Values never move by copy, chat or a tool.
-- **Git identity:** `git config --global user.email zaalp99@gmail.com` and the name `Zaal Panthaki` in WSL (`workflow-discipline.md` rule 4). `gh auth login` is Zaal's.
+- **Git identity:** `git config --global user.email info@thezao.com` and the name `Zaal Panthaki` in WSL (`workflow-discipline.md` rule 4). `gh auth login` is Zaal's.
 - **MCP servers:** configured per machine; install on the server.
 - **Remote access:** Tailscale SSH's server side runs "only" on Linux and macOS, not Windows, so SSH targets the WSL2 side. Orca's SSH worktrees say "Disconnects don't kill running agents; Orca reconnects and re-attaches".
 - **Phone:** Orca mobile (pairing code, Relay or LAN) and Remote Control both work. The Orca docs say "Closing the desktop app drops a direct/LAN session until you reopen it", so phone pairing should point at the server, not at the Mac's app.

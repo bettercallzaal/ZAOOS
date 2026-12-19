@@ -181,7 +181,7 @@ zaoos.com
 1. Create Substack at substack.com/thezao (or similar)
 2. Import subscriber list (from wavewarz.info signups, COC attendees, ZABAL applicants)
 3. Set "From" name: The ZAO
-4. Set "Reply-to": zaalp99@gmail.com
+4. Set "Reply-to": info@thezao.com
 
 If platform isn't ready by Jul 21: send via Mailchimp (free up to 500 contacts) or plain email BCC. Content above is platform-agnostic.
 

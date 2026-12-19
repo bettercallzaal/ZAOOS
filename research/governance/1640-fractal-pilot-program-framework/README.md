@@ -159,7 +159,7 @@ The ZAO ecosystem partnership is perpetual and can be ended by either party at a
 ## How to Apply
 
 To apply for a Fractal Pilot:
-1. DM Zaal on Telegram or email zaal@thezao.com
+1. DM Zaal on Telegram or email info@thezao.com
 2. Subject: "Fractal Pilot — [Your community name]"
 3. Include: community name, size, weekly meeting format, your role
 

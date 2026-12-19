@@ -73,7 +73,7 @@ Full press kit: [doc 1483 URL or link]
 Best,
 Zaal Panthaki
 @bettercallzaal (X/Farcaster)
-zaalp99@gmail.com
+info@thezao.com
 wavewarz.info
 ```
 

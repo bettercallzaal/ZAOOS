@@ -26,7 +26,7 @@ tier: DISPATCH
 
 | Field | Value | Source |
 |---|---|---|
-| Full name | Zaal Panthaki | `zaalp99@gmail.com` (per system context) + Doc 050 |
+| Full name | Zaal Panthaki | `info@thezao.com` (per system context) + Doc 050 |
 | Age range | ~24-26 (RIT BS class of 2022) | Doc 050 |
 | Hometown / current | Ellsworth, Maine (rural Downeast) — relocated 2024 | Doc 050; bettercallzaal.com About timeline |
 | Education | BS Electrical Engineering, Rochester Institute of Technology (2022) | Doc 050; HackMD resume |
@@ -38,7 +38,7 @@ tier: DISPATCH
 | YouTube | `@bettercallzaal` — hosts BCZ YapZ (20 episodes) | youtube.com/@bettercallzaal (PARTIAL) |
 | GitHub | `bettercallzaal` — 65+ public repos | github.com/bettercallzaal (per Doc 050) |
 | Personal site | bettercallzaal.com — tagline "Got a problem? BetterCallZaal." | bettercallzaal.com (FULL) |
-| Email | `zaal@thezao.com` (ecosystem) + `zaalp99@gmail.com` (personal) | memory `project_zao_contact_email` |
+| Email | `info@thezao.com` (ecosystem) + `info@thezao.com` (personal) | memory `project_zao_contact_email` |
 | Legal entity | BCZ Strategies LLC (Delaware) | memory `project_bcz_strategies_llc` |
 
 ## The ZAO Arc (Founder Story)

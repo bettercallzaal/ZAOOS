@@ -39,7 +39,7 @@ Green Pill is Kevin Owocki's podcast on crypto for public goods, regenerative fi
 ## Part 2: Full Pitch Email
 
 **To:** [Kevin Owocki or Green Pill producer email]  
-**From:** Zaal Panthaki (zaalp99@gmail.com)  
+**From:** Zaal Panthaki (info@thezao.com)  
 **Subject:** Pitch: The DAO That Pays Musicians for Losing (Green Pill angle)
 
 ---

@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   parseLaneGrillSections,
@@ -33,7 +34,7 @@ More notes here.
       const items = parseLaneGrillSections(
         '/mock/vault',
         (p) => {
-          const base = p.split('/').pop()!;
+          const base = basename(p);
           return mockFiles[base] ?? null;
         },
         Object.keys(mockFiles),
@@ -52,6 +53,12 @@ More notes here.
       expect(skillsItems[1].recommended).toBe('zoe sole writer');
       expect(skillsItems[1].cardId).toBe('9772');
       expect(skillsItems[2].recommended).toBeUndefined();
+    });
+
+    it('collapses exact duplicates within a lane but keeps distinct lanes and unanswered questions', () => {
+      const body = '## for the grill\n- Ship?\n- Ship?\n- ~~Already answered~~\n';
+      const asks = parseLaneGrillSections('/mock', () => body, ['alpha.md', 'beta.md']);
+      expect(asks.map(a => a.lane)).toEqual(['alpha', 'beta']);
     });
 
     it('returns empty array on nonexistent vault directory without throwing', () => {
@@ -235,6 +242,14 @@ More notes here.
       expect(text).toContain('BOARD DECISIONS');
       expect(text).toContain('Single owner for fleet-claude-auth.state');
       expect(text).toContain('Recommended: zoe sole writer');
+    });
+
+    it('cannot declare all clear when the board is unavailable and lanes are quiet', () => {
+      const text = formatNeedsZaalDigest({
+        timeSlot: 'morning', dueSoon: [], laneAsks: [], decisions: [], boardUnavailable: true,
+      });
+      expect(text).toContain('Team board unavailable');
+      expect(text).not.toMatch(/All clear|0 items|no open board decisions/i);
     });
 
     it('formats evening digest header when timeSlot is evening', () => {

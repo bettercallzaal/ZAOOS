@@ -49,8 +49,8 @@ export function readTeamViewConfig(env: NodeJS.ProcessEnv = process.env): TeamVi
 export interface TeamViewDeps {
   getGroupConfig: (chatId: number) => Promise<GroupConfig | null>;
   trackerConfigured: () => boolean;
-  getTasks: () => Promise<TeamTask[]>;
-  getMembers: () => Promise<Map<string, string>>;
+  getTasks: () => Promise<TeamTask[] | null>;
+  getMembers: () => Promise<Map<string, string> | null>;
   featureRan: (name: string, detail?: string) => void;
   botUsername: () => string | null;
   botId: () => number | null;
@@ -106,6 +106,7 @@ export async function handleTeamView(ctx: Context, arg: string, cfg: TeamViewCon
   let text: string;
   try {
     const [tasks, members] = await Promise.all([deps.getTasks(), deps.getMembers()]);
+    if (!tasks || !members) throw new Error('Team tracker unavailable.');
     const match = resolveMember(members, who);
     if (match.kind === 'none') {
       await ctx.reply(`No teammate named "${who.slice(0, 40)}" on the board.`);

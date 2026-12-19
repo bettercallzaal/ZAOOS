@@ -173,6 +173,24 @@ describe('agent orders - query and helpers', () => {
     expect(r).toMatchObject({ pageId: 'p9', orderId: 'ORD-1011', title: 'Hello', status: 'Open', urgent: true, tier: 'C', details: 'more' });
   });
 
+  it.each(['{}', 'null', '{"results":null}', '{"results":{}}', '{"results":[{"properties":{}}]}', 'invalid'])(
+    'rejects unavailable Agent Orders before intake or claims (%s)', async (body) => {
+      const fetchImpl = vi.fn(async () => new Response(body));
+      const { d, intake } = deps(notionOrdersClient({ token: 'test', fetchImpl }));
+      await expect(runAgentOrdersTick(d, ON)).rejects.toThrow('Open unavailable');
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(intake).not.toHaveBeenCalled();
+    },
+  );
+
+  it('distinguishes a successful empty queue from an unavailable claimed queue', async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(Response.json({ results: [] }))
+      .mockResolvedValueOnce(Response.json({}));
+    const client = notionOrdersClient({ token: 'test', fetchImpl });
+    await expect(client.queryRows('Open')).resolves.toEqual([]);
+    await expect(client.queryRows('Claimed')).rejects.toThrow('Claimed unavailable');
+  });
+
   it('the Notion client sends the version header and fails without echoing the token', async () => {
     const fetchImpl = vi.fn(async (_url: string, _init: RequestInit) => new Response('nope', { status: 401 }));
     const client = notionOrdersClient({ token: 'secret-token-value', fetchImpl });

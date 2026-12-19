@@ -1828,7 +1828,7 @@ bot.command('team', async (ctx) => {
     return;
   }
   const tasks = await getOpenTeamTasks();
-  await replyChunked(ctx, formatTeamTasks(tasks));
+  await replyChunked(ctx, tasks ? formatTeamTasks(tasks) : 'Team tracker unavailable.');
 });
 
 // /board - the shareable per-OWNER team digest ("what is each person on right
@@ -1846,7 +1846,7 @@ bot.command('board', async (ctx) => {
   const person = (ctx.match ?? '').toString().trim();
   if (person) {
     const [tasks, members] = await Promise.all([getOpenTeamTasks(), getTeamMemberMap()]);
-    await replyChunked(ctx, formatOwnerDigest(tasks, members, person));
+    await replyChunked(ctx, tasks && members ? formatOwnerDigest(tasks, members, person) : 'Team tracker unavailable.');
     return;
   }
   const { digest } = await runTeamDigest({ mirrorToBonfire: false });
@@ -3487,7 +3487,7 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
   if (tasksCmd) {
     try {
       const tasks = await getOpenTeamTasks();
-      const formatted = formatTeamTasks(tasks);
+      const formatted = tasks ? formatTeamTasks(tasks) : 'Team tracker unavailable.'
       await replyChunked(ctx, formatted);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

@@ -45,18 +45,26 @@ export interface TeamTask {
 
 const MAX_TASKS = 30;
 
+export function boardScope(tasks: TeamTask[]): string {
+  return tasks.length >= MAX_TASKS ? `Partial board (first ${MAX_TASKS} rows only). ` : '';
+}
+
+function openCount(tasks: TeamTask[]): string {
+  return `${tasks.length >= MAX_TASKS ? 'at least ' : ''}${tasks.length} open`;
+}
+
 export function teamTrackerConfigured(): boolean {
   return Boolean(process.env.COWORK_TRACKER_URL && process.env.COWORK_TRACKER_KEY);
 }
 
 /**
  * Fetch open (not done, not archived) team tasks, soonest-due first.
- * Returns [] if unconfigured or on any error (best-effort - never throws).
+ * Only a successful read can establish an empty board. Null means unavailable.
  */
-export async function getOpenTeamTasks(): Promise<TeamTask[]> {
+export async function getOpenTeamTasks(request: typeof fetch = fetch): Promise<TeamTask[] | null> {
   const base = process.env.COWORK_TRACKER_URL;
   const key = process.env.COWORK_TRACKER_KEY;
-  if (!base || !key) return [];
+  if (!base || !key) return null;
 
   const url =
     `${base.replace(/\/$/, '')}/rest/v1/tasks` +
@@ -67,16 +75,20 @@ export async function getOpenTeamTasks(): Promise<TeamTask[]> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url, {
+    const res = await request(url, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
       signal: controller.signal,
       cache: 'no-store',
     }).finally(() => clearTimeout(timer));
-    if (!res.ok) return [];
-    const data = (await res.json()) as TeamTask[];
-    return Array.isArray(data) ? data : [];
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data) && data.every(t => typeof t?.title === 'string' && t.title.trim() &&
+      typeof t.status === 'string' && t.status.trim() &&
+      [t.priority, t.due, t.project, t.legacy_id, t.owner_id].every(v => v == null || typeof v === 'string') &&
+      (t.metadata == null || (typeof t.metadata === 'object' && !Array.isArray(t.metadata))))
+      ? data : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -304,7 +316,7 @@ function isOverdue(due: string | null): boolean {
  * project prefix and the noisy uniform due dates.
  */
 export function formatTeamTasks(tasks: TeamTask[]): string {
-  if (tasks.length === 0) return 'No open team tasks (or the tracker is not wired up).';
+  if (tasks.length === 0) return 'No open team tasks.';
 
   const overdue = tasks.filter((t) => isOverdue(t.due)).length;
   const sorted = [...tasks].sort((a, b) => {
@@ -323,9 +335,9 @@ export function formatTeamTasks(tasks: TeamTask[]): string {
   });
 
   const header =
-    `Team tracker - ${tasks.length} open` + (overdue ? `, ${overdue} overdue` : '') + ':';
+    `${boardScope(tasks)}Team tracker - ${openCount(tasks)}` + (overdue ? `, ${overdue} overdue` : '') + ':';
   const more =
-    tasks.length > MAX_SHOWN ? `\n\n+${tasks.length - MAX_SHOWN} more (full board: thezao.xyz)` : '';
+    tasks.length > MAX_SHOWN ? `\n\n${boardScope(tasks) ? 'at least ' : '+'}${tasks.length - MAX_SHOWN} more (full board: thezao.xyz)` : '';
   return `${header}\n\n${lines.join('\n')}${more}`;
 }
 
@@ -342,7 +354,7 @@ export function summarizeTeamForBrief(tasks: TeamTask[]): string | null {
     .slice(0, 3)
     .map((t) => t.title)
     .join('; ');
-  return `${tasks.length} open${overdue ? `, ${overdue} overdue` : ''}${top ? `. Top: ${top}` : ''}`;
+  return `${boardScope(tasks)}${openCount(tasks)}${overdue ? `, ${overdue} overdue` : ''}${top ? `. Top: ${top}` : ''}`;
 }
 
 /**
@@ -357,11 +369,11 @@ export function zaalFocusForBrief(tasks: TeamTask[]): string | null {
     .sort((a, b) => String(a.due).localeCompare(String(b.due)));
   const top3 = dated.slice(0, 3).map((t) => `${t.title} (due ${String(t.due).slice(0, 10)})`);
   const needsMe = tasks.filter((t) => (t.metadata?.next_owner ?? '') === 'me').length;
-  if (top3.length === 0 && needsMe === 0) return null;
+  if (top3.length === 0 && needsMe === 0) return boardScope(tasks) ? boardScope(tasks) + 'No focus items in this sample.' : null;
   const parts: string[] = [];
   if (top3.length) parts.push(`TOP 3 BY DEADLINE: ${top3.join(' | ')}`);
   if (needsMe) parts.push(`${needsMe} task${needsMe === 1 ? '' : 's'} waiting on your call`);
-  return parts.join('. ');
+  return boardScope(tasks) + parts.join('. ');
 }
 
 // --- team-coordination digest (doc 2201) ------------------------------------
@@ -382,15 +394,13 @@ function isInProgress(status: string): boolean {
 }
 
 /**
- * Fetch a {owner_id -> display name} map from team_members. Best-effort: returns
- * an empty map if unconfigured or on any error (so the digest degrades to
- * "unassigned" rather than throwing). team_members is small - no limit needed.
+ * Only a successful team_members read can establish an empty directory.
  */
-export async function getTeamMemberMap(): Promise<Map<string, string>> {
+export async function getTeamMemberMap(): Promise<Map<string, string> | null> {
   const base = process.env.COWORK_TRACKER_URL;
   const key = process.env.COWORK_TRACKER_KEY;
   const map = new Map<string, string>();
-  if (!base || !key) return map;
+  if (!base || !key) return null;
   const url = `${base.replace(/\/$/, '')}/rest/v1/team_members?select=id,legacy_owner,name`;
   try {
     const controller = new AbortController();
@@ -400,14 +410,18 @@ export async function getTeamMemberMap(): Promise<Map<string, string>> {
       signal: controller.signal,
       cache: 'no-store',
     }).finally(() => clearTimeout(timer));
-    if (!res.ok) return map;
+    if (!res.ok) return null;
     const rows = (await res.json()) as Array<{ id: string; legacy_owner: string | null; name: string | null }>;
+    if (!Array.isArray(rows)) return null;
     for (const r of rows) {
-      if (r.id) map.set(r.id, r.legacy_owner || r.name || 'member');
+      if (typeof r?.id !== 'string' || !r.id.trim() ||
+          ![r.name, r.legacy_owner].every(v => v == null || typeof v === 'string') ||
+          !(r.name?.trim() || r.legacy_owner?.trim())) return null;
+      map.set(r.id, r.legacy_owner || r.name || 'member');
     }
     return map;
   } catch {
-    return map;
+    return null;
   }
 }
 
@@ -425,7 +439,7 @@ export function buildTeamContextBlock(tasks: TeamTask[], members: Map<string, st
   const active = tasks.filter((t) => !isRecurring(t.title));
   if (active.length === 0) return undefined;
   const doing = active.filter((t) => isInProgress(t.status));
-  const lines: string[] = [`Team board (live): ${active.length} open.`];
+  const lines: string[] = [`${boardScope(tasks)}Team board (live): ${active.length} open.`];
   if (doing.length) {
     lines.push('In progress now:');
     for (const t of doing.slice(0, 10)) {
@@ -448,6 +462,7 @@ export async function getTeamContextBlock(nowMs: number): Promise<string | undef
   }
   try {
     const [tasks, members] = await Promise.all([getOpenTeamTasks(), getTeamMemberMap()]);
+    if (!tasks || !members) return undefined;
     const block = buildTeamContextBlock(tasks, members);
     _teamCtxCache = { block, ts: nowMs };
     return block;
@@ -468,7 +483,7 @@ const MAX_PER_OWNER = 6;
  * an owner, in-progress before todo, then priority. 'unassigned' always last.
  */
 export function formatTeamDigest(tasks: TeamTask[], members: Map<string, string>): string {
-  if (tasks.length === 0) return 'No open team tasks (or the tracker is not wired up).';
+  if (tasks.length === 0) return 'No open team tasks.';
 
   // Group by owner display name, excluding standing/recurring noise.
   const groups = new Map<string, TeamTask[]>();
@@ -477,6 +492,7 @@ export function formatTeamDigest(tasks: TeamTask[], members: Map<string, string>
     const who = ownerName(t.owner_id, members);
     (groups.get(who) ?? groups.set(who, []).get(who)!).push(t);
   }
+  if (groups.size === 0 && boardScope(tasks)) return boardScope(tasks) + 'Only standing items in this sample.';
   if (groups.size === 0) return 'No active team tasks right now (only standing items are open).';
 
   const ownerHasDoing = (list: TeamTask[]) => list.some((t) => isInProgress(t.status));
@@ -506,8 +522,8 @@ export function formatTeamDigest(tasks: TeamTask[], members: Map<string, string>
     return `${who} (${list.length}):\n${lines.join('\n')}${more}`;
   });
 
-  const doingCount = tasks.filter((t) => isInProgress(t.status)).length;
-  const header = `Team todos - ${doingCount} in progress now, ${groups.size} people active:`;
+  const doingCount = tasks.filter((t) => !isRecurring(t.title) && isInProgress(t.status)).length;
+  const header = `${boardScope(tasks)}Team todos - ${doingCount} in progress now, ${groups.size} people active:`;
   return `${header}\n\n${blocks.join('\n\n')}\n\nfull board: thezao.xyz`;
 }
 
@@ -536,6 +552,7 @@ export function formatOwnerDigest(
   const displayName =
     [...matchIds].map((id) => members.get(id)).find(Boolean) ?? query.trim();
   if (theirs.length === 0) {
+    if (boardScope(tasks)) return boardScope(tasks) + 'No matching tasks in this sample.';
     return `No open tasks found for "${query.trim()}" (they may have nothing assigned, or the name didn't match a teammate).`;
   }
   const sorted = [...theirs].sort((a, b) => {
@@ -551,7 +568,7 @@ export function formatOwnerDigest(
     return `- ${pri}${t.title}${doing}${over}`;
   });
   const doingN = theirs.filter((t) => isInProgress(t.status)).length;
-  return `${displayName} - ${theirs.length} open, ${doingN} in progress:\n\n${lines.join('\n')}`;
+  return `${boardScope(tasks)}${displayName} - ${theirs.length} open, ${doingN} in progress:\n\n${lines.join('\n')}`;
 }
 
 /**
@@ -574,7 +591,7 @@ export function buildPrioritiesEpisode(
 
   const day = dateIso.slice(0, 10);
   const line = (t: TeamTask) => `- ${t.title} (${ownerName(t.owner_id, members)})`;
-  const parts: string[] = [`ZAO current priorities as of ${day}.`];
+  const parts: string[] = [`${boardScope(tasks)}ZAO current priorities as of ${day}.`];
   if (doing.length) parts.push(`In progress right now:\n${doing.map(line).join('\n')}`);
   if (topTodos.length) parts.push(`Top open priorities (P0/P1):\n${topTodos.map(line).join('\n')}`);
   return { name: `zao-priorities:${day}`, body: parts.join('\n\n') };
@@ -582,7 +599,7 @@ export function buildPrioritiesEpisode(
 
 export interface TeamDigestResult {
   digest: string;
-  taskCount: number;
+  taskCount: number | null;
   mirrored: boolean;
 }
 
@@ -594,6 +611,7 @@ export interface TeamDigestResult {
  */
 export async function runTeamDigest(opts?: { mirrorToBonfire?: boolean }): Promise<TeamDigestResult> {
   const [tasks, members] = await Promise.all([getOpenTeamTasks(), getTeamMemberMap()]);
+  if (!tasks || !members) return { digest: 'Team tracker unavailable.', taskCount: null, mirrored: false };
   const digest = formatTeamDigest(tasks, members);
   let mirrored = false;
   if (opts?.mirrorToBonfire) {

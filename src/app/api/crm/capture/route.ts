@@ -11,7 +11,7 @@ import { logger } from '@/lib/logger';
  * - Honeypot field to block basic spam
  * - Simple rate-limiting by source IP
  * - CORS restricted to configured origins
- * - Optional token-based auth
+ * - Required token-based auth (fail closed if CRM_CAPTURE_TOKEN is unset)
  * - Zod validation before DB write
  *
  * Webflow usage: set the form action to POST /api/crm/capture with these fields:
@@ -57,7 +57,8 @@ function checkRateLimit(ip: string): boolean {
 }
 
 function checkToken(req: NextRequest): boolean {
-  if (!ENV.CRM_CAPTURE_TOKEN) return true; // no token required
+  // Fail closed: Origin is spoofable, so an unset token must refuse every POST.
+  if (!ENV.CRM_CAPTURE_TOKEN) return false;
   const queryToken = req.nextUrl.searchParams.get('token');
   const authHeader = req.headers.get('authorization');
   const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;

@@ -46,7 +46,7 @@ Complete these in order. Check off each item as done.
 - [ ] EIN: Use Fractured Atlas EIN (obtain from Fractured Atlas portal)
 - [ ] Organization type: Fiscally sponsored project of Fractured Atlas (501c3)
 - [ ] Contact name: **Zaal Panthaki**
-- [ ] Contact email: zaalp99@gmail.com
+- [ ] Contact email: info@thezao.com
 - [ ] Website: **wavewarz.info** (primary) / zaostock.com (event)
 - [ ] Social media: @bettercallzaal (X), @wavewarz (X), /zao (Farcaster)
 - [ ] Founded: 2024

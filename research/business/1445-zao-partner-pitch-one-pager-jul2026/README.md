@@ -100,7 +100,7 @@ The ZAO partners with:
 
 - X: @bettercallzaal | @wavewarz
 - Farcaster: @zaal.eth | /zao channel
-- Email: zaalp99@gmail.com
+- Email: info@thezao.com
 - ZAOOS: github.com/ZAOIP/zao-os
 
 ---

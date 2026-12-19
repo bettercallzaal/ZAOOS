@@ -43,7 +43,7 @@ Members with ENS names may have rich profile data stored on-chain:
 | `com.github` | GitHub username | "bettercallzaal" |
 | `com.discord` | Discord handle | "zaal#1234" |
 | `org.telegram` | Telegram handle | "@zaal" |
-| `email` | Email address | "zaal@thezao.com" |
+| `email` | Email address | "info@thezao.com" |
 
 **Viem code:**
 ```typescript

@@ -9,12 +9,12 @@ Email links and research topics to **zoe-zao@agentmail.to** from your phone. Pro
 
 ## Security: Sender Whitelist
 
-**ONLY process emails that trace back to `zaalp99@gmail.com`.** A message qualifies if ANY of these is true:
+**ONLY process emails that trace back to `info@thezao.com`.** A message qualifies if ANY of these is true:
 
-- `from` field contains `zaalp99@gmail.com` (direct send from Zaal's phone)
-- `Resent-From:` header contains `zaalp99@gmail.com` (auto-forwarded via Gmail filter)
-- `X-Forwarded-For:` header contains `zaalp99@gmail.com` (also auto-forwarded)
-- `Delivered-To:` header is `zoe-zao@agentmail.to` AND raw headers include `zaalp99@gmail.com` anywhere in the forwarding chain
+- `from` field contains `info@thezao.com` (direct send from Zaal's phone)
+- `Resent-From:` header contains `info@thezao.com` (auto-forwarded via Gmail filter)
+- `X-Forwarded-For:` header contains `info@thezao.com` (also auto-forwarded)
+- `Delivered-To:` header is `zoe-zao@agentmail.to` AND raw headers include `info@thezao.com` anywhere in the forwarding chain
 
 When forwarded from Gmail, the original `From:` will be the upstream sender (e.g. a newsletter or a friend) - check the forward headers, not just `from`. Silently skip messages that don't trace to Zaal. Doc 652 explains the auto-forward path.
 
@@ -83,7 +83,7 @@ curl -s "https://api.agentmail.to/v0/inboxes/zoe-zao@agentmail.to/messages?limit
 
 Then in Python/code, filter for:
 - **Unread:** messages where `"unread" in labels`
-- **Sender:** messages where `from` contains `zaalp99@gmail.com`
+- **Sender:** messages where `from` contains `info@thezao.com`
 - **Folder:** messages where `"<folder-name>" in labels`
 
 Display as a numbered list:
@@ -115,7 +115,7 @@ Fetch all messages then filter client-side for messages that have the folder lab
    
    **Important:** Message IDs contain special characters (`<`, `>`, `=`, `+`, `@`). URL-encode them before using in the URL path.
 
-2. **Verify sender** - per the whitelist rule above. Accept if `from`, `Resent-From`, `X-Forwarded-For`, or the raw headers trace back to `zaalp99@gmail.com`. Skip otherwise.
+2. **Verify sender** - per the whitelist rule above. Accept if `from`, `Resent-From`, `X-Forwarded-For`, or the raw headers trace back to `info@thezao.com`. Skip otherwise.
 
 3. Extract URLs from the body text (look for https:// patterns).
 

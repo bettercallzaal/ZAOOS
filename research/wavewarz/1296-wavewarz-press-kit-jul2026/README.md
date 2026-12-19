@@ -122,7 +122,7 @@ wavewarz.info is free, requires no account, and has a public API. Any journalist
 
 | Channel | Handle/Address |
 |---------|---------------|
-| Email | zaalp99@gmail.com |
+| Email | info@thezao.com |
 | X (Twitter) | @bettercallzaal (Zaal) + @wavewarz (platform) |
 | Farcaster | @bettercallzaal |
 | Live platform | wavewarz.info |
@@ -149,7 +149,7 @@ Contact @bettercallzaal on X for high-res assets.
 ## For Interview Requests
 
 Zaal Panthaki is available for:
-- Press interviews (email zaalp99@gmail.com)
+- Press interviews (email info@thezao.com)
 - Podcast appearances
 - Panel discussions (music tech, DAO governance, creator economics)
 - Live demonstrations (can show a real WaveWarZ battle during the interview)

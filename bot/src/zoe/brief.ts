@@ -177,6 +177,23 @@ export async function checkZOLStatus(): Promise<string | null> {
   }
 }
 
+/**
+ * True when a displayed From traces back to Zaal: the public contact address,
+ * any address listed in ZOE_INBOX_TRUSTED_FROM (comma-separated, set in the
+ * bot's private env so personal addresses stay out of the repo), or the
+ * display name.
+ */
+export function isTrustedInboxSender(
+  from: string,
+  extra: string | undefined = process.env.ZOE_INBOX_TRUSTED_FROM,
+): boolean {
+  const f = from.toLowerCase();
+  const trusted = ['info@thezao.com', ...(extra ?? '').split(',')]
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return trusted.some((addr) => f.includes(addr)) || f.includes('zaal panthaki');
+}
+
 async function fetchInboxSnapshot(): Promise<AgentMailFetchResult | null> {
   const key = process.env.AGENTMAIL_API_KEY;
   if (!key) return null;
@@ -192,12 +209,9 @@ async function fetchInboxSnapshot(): Promise<AgentMailFetchResult | null> {
     const body = (await res.json()) as { messages?: AgentMailMessage[] } | AgentMailMessage[];
     const messages = Array.isArray(body) ? body : (body.messages ?? []);
     // Whitelist: only count messages that trace back to Zaal (direct or forwarded).
-    const fromZaal = messages.filter((m) => {
-      const f = (m.from ?? '').toLowerCase();
-      // Direct or forwarded - the inbox skill checks Resent-From / X-Forwarded-For at the
-      // full-message endpoint, but for the count we approximate with the displayed From.
-      return f.includes('zaalp99@gmail.com') || f.includes('zaal panthaki');
-    });
+    // Direct or forwarded - the inbox skill checks Resent-From / X-Forwarded-For at the
+    // full-message endpoint, but for the count we approximate with the displayed From.
+    const fromZaal = messages.filter((m) => isTrustedInboxSender(m.from ?? ''));
     const unread = fromZaal.filter((m) => (m.labels ?? []).includes('unread'));
     return {
       unreadCount: unread.length,

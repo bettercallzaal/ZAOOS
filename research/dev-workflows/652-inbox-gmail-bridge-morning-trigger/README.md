@@ -44,7 +44,7 @@ Pain points:
 ## Target Picture
 
 ```
-Gmail (zaalp99@gmail.com)
+Gmail (info@thezao.com)
    |
    |-- Filter: label "zoe-inbox" + forward to zoe-zao@agentmail.to
    |          (criteria: any of - subject "zoe", to "zoe-zao@", from select senders,
@@ -113,13 +113,13 @@ Step-by-step (Gmail web, Settings -> Forwarding and POP/IMAP):
 
 ## Sender Whitelist Compatibility
 
-`/inbox` skill enforces `from:zaalp99@gmail.com` (security rule). When Gmail auto-forwards, the original sender's `From:` header is preserved in the forwarded message (Gmail wraps with `Resent-From:` but does not rewrite `From:`). 
+`/inbox` skill enforces `from:info@thezao.com` (security rule). When Gmail auto-forwards, the original sender's `From:` header is preserved in the forwarded message (Gmail wraps with `Resent-From:` but does not rewrite `From:`). 
 
-**Problem:** the original `From:` will be the source of the email (e.g. a newsletter), not `zaalp99@gmail.com`. The current whitelist will silently drop everything.
+**Problem:** the original `From:` will be the source of the email (e.g. a newsletter), not `info@thezao.com`. The current whitelist will silently drop everything.
 
 **Fix:** loosen the whitelist check to accept EITHER:
-- `from` contains `zaalp99@gmail.com` (direct send from Zaal's phone)
-- OR `Resent-From:` / `Delivered-To:` / `X-Forwarded-For:` headers contain `zaalp99@gmail.com` (auto-forwarded from Zaal's account)
+- `from` contains `info@thezao.com` (direct send from Zaal's phone)
+- OR `Resent-From:` / `Delivered-To:` / `X-Forwarded-For:` headers contain `info@thezao.com` (auto-forwarded from Zaal's account)
 
 Implementation: patch `/inbox` skill SKILL.md "Security" section to check forwarded-by headers as well. AgentMail exposes the full raw message; the routine should parse `Resent-From` / `X-Forwarded-For` from headers. This needs a code/skill update (see Next Actions #2).
 
@@ -209,7 +209,7 @@ Network mode: `full network` for all three (need Neynar, AgentMail, exa).
 | Action | Owner | Type | By When |
 |--------|-------|------|---------|
 | Set up Gmail filter: label `zoe-inbox` + forward to verified `zoe-zao@agentmail.to` (start with manual-label pattern) | @Zaal | Gmail config | Tonight |
-| Patch `/inbox` skill SKILL.md security section to accept `Resent-From` / `X-Forwarded-For: zaalp99@gmail.com` in addition to direct `From:` | @Zaal (Claude) | Skill edit | Same PR as this doc |
+| Patch `/inbox` skill SKILL.md security section to accept `Resent-From` / `X-Forwarded-For: info@thezao.com` in addition to direct `From:` | @Zaal (Claude) | Skill edit | Same PR as this doc |
 | Patch `/morning` skill SKILL.md to add inbox count + digest-PR check | @Zaal (Claude) | Skill edit | Same PR as this doc |
 | Verify Anthropic Gmail MCP auth still live; if not, run `mcp__claude_ai_Gmail__authenticate` and complete OAuth | @Zaal | One-time | Before next /morning |
 | Stand up `zao-inbox-digest` Claude Routine per Doc 422 (cloud cron, 6:30 ET daily) | @Zaal | Routine setup | This week |

@@ -318,7 +318,7 @@ Solo founder of The ZAO (decentralized impact network for music + creators).
 - X: @bettercallzaal
 - ENS: zaal.eth (registered 2022-08-26)
 - Wallet: 0x7234c36a71ec237c2ae7698e8916e0735001e9af
-- Email: zaalp99@gmail.com
+- Email: info@thezao.com
 
 ## Schedule (M-F default)
 - 4:30am wake

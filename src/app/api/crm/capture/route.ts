@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { deriveContactSlug, hasStableContactKey, type InteractionType } from '@/lib/crm/types';
@@ -11,10 +12,15 @@ import { logger } from '@/lib/logger';
  * - Honeypot field to block basic spam
  * - Simple rate-limiting by source IP
  * - CORS restricted to configured origins
- * - Optional token-based auth
+ * - Required token-based auth (fail closed if CRM_CAPTURE_TOKEN is unset)
  * - Zod validation before DB write
  *
- * Webflow usage: set the form action to POST /api/crm/capture with these fields:
+ * Webflow usage: set the form action to POST /api/crm/capture?token=<CRM_CAPTURE_TOKEN>
+ * (or send Authorization: Bearer <CRM_CAPTURE_TOKEN> from a server-side relay).
+ * Without the token every POST gets 401, and with CRM_CAPTURE_TOKEN unset in the
+ * deploy env every POST is refused. A token in a public form's action URL is
+ * visible in the page source, so it stops casual abuse, not a targeted sender.
+ * Fields:
  * - name (required)
  * - email (optional but recommended)
  * - message or notes (optional, captures as private_notes)
@@ -56,13 +62,26 @@ function checkRateLimit(ip: string): boolean {
   return true; // allowed
 }
 
+/**
+ * Constant-time secret comparison, the same as /api/crm/interactions. Hashing
+ * both sides to a fixed-length digest avoids a length leak and lets
+ * timingSafeEqual run on equal buffers, so the compare is not a timing oracle.
+ */
+function secretsMatch(a: string, b: string): boolean {
+  const ha = createHash('sha256').update(a).digest();
+  const hb = createHash('sha256').update(b).digest();
+  return timingSafeEqual(ha, hb);
+}
+
 function checkToken(req: NextRequest): boolean {
-  if (!ENV.CRM_CAPTURE_TOKEN) return true; // no token required
+  // Fail closed: Origin is spoofable, so an unset token must refuse every POST.
+  if (!ENV.CRM_CAPTURE_TOKEN) return false;
   const queryToken = req.nextUrl.searchParams.get('token');
   const authHeader = req.headers.get('authorization');
   const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
   const provided = queryToken || bearerToken;
-  return provided === ENV.CRM_CAPTURE_TOKEN;
+  if (!provided) return false;
+  return secretsMatch(provided, ENV.CRM_CAPTURE_TOKEN);
 }
 
 function checkCors(req: NextRequest): boolean {

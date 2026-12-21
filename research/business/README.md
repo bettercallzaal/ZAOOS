@@ -331,3 +331,4 @@
 | 2717 | [Bangor to New York on Points](./2717-bgr-nyc-award-points/) | STANDALONE | One program that flies BGR-NYC on points on any day: United to Newark, JetBlue and Alaska as side pockets |
 | 2729 | [Investigate sound gear in Ellsworth](./2729-investigate-sound-gear-in-ellsworth/) | DISPATCH | ZOE research: Investigate sound gear in Ellsworth |
 | 2741 | [Sparkz Hearth page UI: onchain to the depth each artist chooses](./2741-sparkz-hearth-ui-onchain-experience/) | STANDALONE | Onchain depth ladder (Offchain, Signed, Anchored, Collectible, Token) via EAS on Base and a merkle root; Proof tab, Timeline, signed credits, export; no chart or ticker |
+| 2747 | [Investigate sound gear in Ellsworth](./2747-investigate-sound-gear-in-ellsworth/) | DISPATCH | ZOE research: Investigate sound gear in Ellsworth |

@@ -216,7 +216,7 @@ describe('send cap', () => {
 });
 
 describe('zoebotIsPrivate', () => {
-  it.each([[2, true], [1, true], [3, false], [0, false], [Number.NaN, false]])('%s members -> %s', async (n, want) => {
+  it.each([[2, true], [1, false], [3, false], [0, false], [Number.NaN, false]])('%s members -> %s', async (n, want) => {
     expect(await zoebotIsPrivate(async () => n)).toBe(want);
   });
   it('is false when Telegram cannot say', async () => {

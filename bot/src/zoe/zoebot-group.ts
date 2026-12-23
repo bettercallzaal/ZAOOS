@@ -18,11 +18,11 @@ export function isZoebotChat(chatId: number): boolean {
   return id !== 0 && id !== zaalBotzGroup && chatId === id;
 }
 
-/** True only when Telegram says the group holds at most Zaal and ZOE. */
+/** True only when Telegram says the group holds exactly two members, Zaal and ZOE. */
 export async function zoebotIsPrivate(memberCount: () => Promise<number>): Promise<boolean> {
   try {
     const n = await memberCount();
-    return Number.isInteger(n) && n >= 1 && n <= 2;
+    return n === 2;
   } catch {
     return false;
   }

@@ -2,19 +2,12 @@
  * pending-answers.ts - "the last thing ZOE asked in a chat," so Zaal can answer
  * it by just typing (no swipe, no button).
  *
- * The combo (Zaal 2026-07-29): the ZAAL BOTZ General surface is the gesture-free
- * ANSWER surface - a plain typed message there routes to the last relay/question
- * ZOE pushed. Normal chat lives in the DM and in group topics. So when ZOE pushes
- * a relay or a question to General, it ARMS the qid here; the General handler
- * TAKES it on the next plain message and routes it as "[answer:<qid>]".
+ * Since ORD-2528 (replaces the Jul 29 rule): General is a chat for people, so a
+ * plain message there is NOT an answer. Only a direct reply to ZOE's message
+ * (message-context.ts) or a button tap counts. Pushes still arm the qid here,
+ * but no message handler consumes it.
  *
- * Separate from index.ts's `pendingTypeAnswers` (which is armed by a Reply-button
- * tap and consumed anywhere in the group). This one is armed automatically on push
- * and consumed only in General - that scoping is what keeps topic chat untouched.
- *
- * In-memory + last-write-wins ("answer the most recent thing"). Resets on bot
- * restart, which is fine: a dropped arm just means Zaal taps Reply or swipes, the
- * fallbacks that always work.
+ * In-memory + last-write-wins. Resets on bot restart.
  */
 
 const armed = new Map<number, string>(); // chatId -> qid

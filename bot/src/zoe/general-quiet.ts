@@ -1,0 +1,77 @@
+/**
+ * general-quiet.ts - when ZOE may speak in the ZAAL BOTZ General topic, and
+ * which chats may see what she is waiting on (ORD-2528).
+ *
+ * General is a chat for people. Zaal's chat to a teammate there was taken as
+ * the answer to an old question and as his evening reflection, and the memory
+ * patches from it were posted back into the group.
+ *
+ * Pure functions, so the rules are tested without booting the bot.
+ */
+
+interface Person {
+  id?: number;
+  username?: string;
+  first_name?: string;
+}
+
+export interface GroupMessage {
+  /** Typed text, or the transcript of a voice note. */
+  text: string;
+  entities?: ReadonlyArray<{ type: string; offset: number; length: number; user?: Person }>;
+  reply_to_message?: { from?: Person };
+  /** True inside a forum topic. General messages do not carry it. */
+  is_topic_message?: boolean;
+}
+
+export interface BotIdentity {
+  botId: number | null;
+  botUsername: string | null;
+}
+
+// IMan is matched by name: no Telegram id or handle for IMan is in this repo.
+const IMAN_NAME = /^@?iman/i;
+
+function isIman(p: Person | undefined): boolean {
+  return !!p && (IMAN_NAME.test(p.username ?? '') || IMAN_NAME.test(p.first_name ?? ''));
+}
+
+/** The message replies to IMan, tags IMan, or opens with IMan's name. */
+function isForIman(m: GroupMessage): boolean {
+  if (isIman(m.reply_to_message?.from)) return true;
+  if (/^\s*@?iman(?![a-z])/i.test(m.text)) return true;
+  return (m.entities ?? []).some(
+    (e) =>
+      (e.type === 'mention' && IMAN_NAME.test(m.text.slice(e.offset, e.offset + e.length))) ||
+      (e.type === 'text_mention' && isIman(e.user)),
+  );
+}
+
+/** The message replies to ZOE, tags ZOE, or starts with her name. */
+function isForZoe(m: GroupMessage, bot: BotIdentity): boolean {
+  if (bot.botId !== null && m.reply_to_message?.from?.id === bot.botId) return true;
+  if (/^\s*@?zoe(?![\w-])/i.test(m.text)) return true;
+  const handle = bot.botUsername ? `@${bot.botUsername.toLowerCase()}` : null;
+  return (m.entities ?? []).some(
+    (e) =>
+      (e.type === 'mention' && m.text.slice(e.offset, e.offset + e.length).toLowerCase() === handle) ||
+      (e.type === 'text_mention' && bot.botId !== null && e.user?.id === bot.botId),
+  );
+}
+
+export type GeneralVerdict = 'not-general' | 'for-iman' | 'for-zoe' | 'for-the-room';
+
+/** IMan wins over ZOE: a message that tags or replies to IMan gets no answer. */
+export function generalVerdict(m: GroupMessage, bot: BotIdentity): GeneralVerdict {
+  if (m.is_topic_message) return 'not-general';
+  if (isForIman(m)) return 'for-iman';
+  return isForZoe(m, bot) ? 'for-zoe' : 'for-the-room';
+}
+
+/**
+ * The pending item a message in this chat may see. Reflections, memory patches
+ * and approvals belong to Zaal's DM, so only a private chat may use one up.
+ */
+export function pendingForChat<T>(chatType: string | undefined, pending: T | undefined): T | undefined {
+  return chatType === 'private' ? pending : undefined;
+}

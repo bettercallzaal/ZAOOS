@@ -214,7 +214,7 @@ import {
   sleepKeyboard,
 } from './sleep-checkin';
 import { FA_CALLBACK, FA_FINISHED_TEXT, faKeyboard, faStepText, faWalkthroughEnabled, nextStep, parseFaCallback } from './fa-walkthrough';
-import { takePendingAnswer } from './pending-answers';
+import { generalVerdict, pendingForChat } from './general-quiet';
 import { tryInstantRelayReply } from './relay-bridge';
 import { commitResearchDoc } from './research-doc';
 import { extractFirstUrl, findDocsMatching, isFollowUpNotResearch, wasResearched } from './research-dedupe';
@@ -2072,6 +2072,10 @@ bot.callbackQuery(/^post-(approve|regen|skip):/, async (ctx) => {
 // forward-looking multi-steward list. Surfaces one pending item; reply y/n.
 bot.command('bonfire', async (ctx) => {
   if (!(await ownerOnly(ctx))) return;
+  if (ctx.chat.type !== 'private') {
+    await ctx.reply('Send /bonfire in my DM to review submissions.');
+    return;
+  }
   if (!queueConfigured()) {
     await ctx.reply(
       'Bonfire queue not configured — set ZG_UPSTASH_REST_URL + ZG_UPSTASH_REST_TOKEN.',
@@ -2753,6 +2757,11 @@ bot.on('message:text', async (ctx) => {
       }
     }
 
+    // General is a chat for people (general-quiet.ts). A message to IMan is not
+    // ZOE's, so it stops here: no answer, no lane, no bridge log.
+    const general = generalVerdict(ctx.message, { botId: botIdHolder.value, botUsername: usernameHolder.value });
+    if (general === 'for-iman') return;
+
     // NATIVE REPLY ROUTING: if Zaal replied DIRECTLY to a message with recorded
     // context (e.g. a relay push, qid "rl-<lane>"), route it as "[answer:<qid>]"
     // so the orchestrator reads it the same way the "Type my own" button does -
@@ -2795,28 +2804,9 @@ bot.on('message:text', async (ctx) => {
       return;
     }
 
-    // COMBO (Zaal 2026-07-29): General is the gesture-free ANSWER surface. A plain
-    // typed message in General (no topic thread) answers the last relay/question ZOE
-    // pushed - no swipe, no button. Topics + DM stay normal chat, so this fires ONLY
-    // in General (threadId falsy) and only when something is armed. "use zaalbots as
-    // just a response, normal chat -> DM."
-    if (!threadId) {
-      const armedQid = takePendingAnswer(zaalBotzGroupId);
-      if (armedQid) {
-        // Relay answer -> route to its lane INSTANTLY (no 5-min tick lag) and do
-        // NOT log [answer] (the tick would double-route). Non-relay (orchestrator
-        // question) falls through to the tick path.
-        if (await tryInstantRelayReply(armedQid, text, new Date().toISOString())) {
-          await ctx.reply(`Sent to ${armedQid.replace(/^rl-/, '')}.`).catch(logSwallowed('reply'));
-          return;
-        }
-        await recordAnswer(armedQid, text, 'zaalbotz-general', String(zaalBotzGroupId)).catch((e) =>
-          console.error('[zoe/index] general-answer log failed:', (e as Error)?.message),
-        );
-        await ctx.reply(`Got your answer for "${armedQid}".`).catch(logSwallowed('reply'));
-        return;
-      }
-    }
+    // In General only a reply to ZOE, a tag or her name gets an answer. A reply
+    // to a recorded question and a "Type my own" tap were both handled above.
+    if (general === 'for-the-room') return;
 
     const topicName = await topicNameForThread(threadId).catch(() => undefined);
     let action = routeTopic(topicName);
@@ -3108,6 +3098,12 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
     const threadId = ctx.message.message_thread_id;
     const awaitingQid = pendingTypeAnswers.get(chatId);
     const replyOpt = threadId ? { message_thread_id: threadId } : {};
+    // Same General rule as typed text, with the transcript as the text.
+    const general = generalVerdict(
+      { text: transcript, reply_to_message: ctx.message.reply_to_message, is_topic_message: ctx.message.is_topic_message },
+      { botId: botIdHolder.value, botUsername: usernameHolder.value },
+    );
+    if (general === 'for-iman' || (general === 'for-the-room' && !awaitingQid)) return;
     if (awaitingQid) {
       pendingTypeAnswers.delete(chatId);
       await recordAnswer(awaitingQid, transcript, 'zaalbotz-voice', String(zaalBotzGroupIdV)).catch((e) =>
@@ -3328,7 +3324,9 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
   // Command-prefixed messages (plan:/note:/nudge) are exempt (H1): they always
   // reach their handler even while a pending is armed. The pending stays in
   // place, so a later free-form DM still resolves it.
-  const pending = getPending('private');
+  // ZAAL BOTZ group turns come through here too. Only a private chat may see,
+  // and so use up, a waiting reflection or approval (ORD-2528).
+  const pending = pendingForChat(ctx.chat?.type, getPending('private'));
   if (pending) {
     if (pending.kind === 'await-reflection') {
       // The next free-form DM is Zaal's reflection answer — UNLESS it's a
@@ -3656,7 +3654,7 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
   if (shouldDecompose(text)) {
     const blocking = getPending('private');
     if (!blocking || blocking.kind === 'await-reflection') {
-      if (blocking) await clearPending('private');
+      if (pendingForChat(ctx.chat?.type, blocking)) await clearPending('private');
       await handlePlanCommand(ctx, text, { autoDetected: true });
       return;
     }
@@ -4512,12 +4510,23 @@ async function handlePlanCommand(
 ): Promise<void> {
   if (!ctx.chat) return;
   const chatId = ctx.chat.id;
+  // A plan asked for in a group is approved in the DM: nothing about a pending
+  // approval is posted in a group (ORD-2528).
+  const inDm = ctx.chat.type === 'private';
+  const sayInDm = async (t: string): Promise<void> => {
+    if (inDm) {
+      await replyChunked(ctx, t);
+      return;
+    }
+    await sendChunkedToTelegram((cid, chunk) => bot.api.sendMessage(cid, chunk), zaalId, t);
+    await ctx.reply('Sent to your DM.').catch(logSwallowed('reply'));
+  };
   // Refuse-when-busy (doc 770 H2): don't decompose (or clobber) a plan while a
   // different approval is already waiting on Zaal's y/n. Checked before the
   // decompose spend.
   const busy = getPending('private');
   if (wouldClobber(busy, 'plan')) {
-    await ctx.reply(
+    await sayInDm(
       `You've got a pending ${pendingKindLabel(busy!.kind)} waiting on your y/n. Reply to it (or say "cancel") first, then re-send your plan.`,
     );
     return;
@@ -4540,6 +4549,16 @@ async function handlePlanCommand(
     const singleResearch =
       dispatchable && plan.subtasks.length === 1 && plan.subtasks[0].worker === 'research-worker';
     let priorNote = '';
+    // Arming a plan would replace a reflection that is waiting in the DM, and a
+    // group message must never use that up.
+    if (dispatchable && !inDm && prior?.kind === 'await-reflection') {
+      if (singleResearch) {
+        await runApprovedPlan(ctx, goal, plan, []);
+      } else {
+        await sayInDm(`Plan not queued for "${goal.slice(0, 200)}". Answer what is waiting here first, then send it again.`);
+      }
+      return;
+    }
     if (dispatchable) {
       if (prior && (prior.kind === 'plan-gate' || prior.kind === 'reflexion' || prior.kind === 'learn')) {
         priorNote = `\n\n(Heads up: this replaced a pending ${prior.kind} you hadn't resolved.)`;
@@ -4564,7 +4583,7 @@ async function handlePlanCommand(
       opts.autoDetected && dispatchable
         ? 'This looks like multi-step work, so I drafted a plan to run with agents.\n\n'
         : '';
-    await replyChunked(ctx, autoNote + renderPlanForApproval(plan) + priorNote);
+    await sayInDm(autoNote + renderPlanForApproval(plan) + priorNote);
     console.log(
       `[zoe/index] plan proposed — subtasks=${plan.subtasks.length} ambiguities=${plan.ambiguities.length} dispatchable=${dispatchable} cost=$${result.costUsd.toFixed(4)}`,
     );

@@ -35,6 +35,8 @@ interface Fake {
   closed: number[];
   events: string[];
   fail: boolean;
+  /** Fail only a message with this text in it. */
+  refuse: string;
   tick: (at: Date) => ReturnType<typeof runOpenQuestionsTick>;
 }
 
@@ -45,12 +47,13 @@ function fake(): Fake {
     closed: [],
     events: [],
     fail: false,
+    refuse: '',
     tick: (at) => {
       const deps: OpenQuestionsDeps = {
         chatId: -1001234567890,
         now: () => at,
         send: async (text, opts) => {
-          if (f.fail) throw new Error('blocked');
+          if (f.fail || (f.refuse && text.includes(f.refuse))) throw new Error('blocked');
           f.sends.push({ id: ++id, text, opts });
           f.events.push(`send ${id}`);
           return id;
@@ -124,12 +127,45 @@ describe('the queue', () => {
       [
         line('unmarked', 'other', { groupSafe: undefined }), line('money', 'other', { what: 'Pay $40 now?' }), line('usdc', 'other', { onYes: 'It sends 25 USDC' }),
         line('word', 'other', { what: 'About SecretThing' }), line('nopick', 'other', { pick: '' }), line('prio', 'urgent'),
-        line('q'.repeat(70)), line('opts', 'other', { options: [] }), 'not json', line('good'), line('gone', 'safety', { withdrawn: true }),
+        line('z'.repeat(70)), line('opts', 'other', { options: [] }), 'not json', line('good'), line('gone', 'safety', { withdrawn: true }),
       ].join('\n'),
       { ZOE_OPEN_QUESTIONS_BLOCK: 'secretthing' },
     );
     expect(questions.map((q) => q.qid)).toEqual(['good']);
     expect(refused).toHaveLength(9);
+  });
+  it.each(['Pay USD 500', '500 USDT', '0.5 BTC', '500 bucks', '2 SOL', '5k', 'USDC 25', '25usdc', '$1', '40 $', '\u20ac 9', '\u20b9500', '1.5m', '30 cents', 'dollars', '0.1eth', 'SOL 3', '20 pounds'])(
+    'money: "%s" is refused',
+    (t) => {
+      for (const extra of [{ what: `About ${t} now` }, { onYes: `${t}.` }, { pick: t }, { options: [t, 'No'] }]) {
+        expect(parseQueue(line('a', 'other', extra), {}).refused).toEqual(['a: holds a money amount']);
+      }
+    },
+  );
+  it('ordinary numbers and words still pass', () => {
+    const what = 'Close 177 GB in 2 folders by 10:30 AM on PR 4391? It takes 15 minutes. We solved step 3, method 2.';
+    expect(parseQueue(line('a', 'other', { what }), {}).refused).toEqual([]);
+  });
+  it.each(['ord:2', 'a b', 'a.b', 'a/b', '\u00e9'])('the id "%s" is refused', (qid) => {
+    expect(parseQueue(line(qid), {}).questions).toEqual([]);
+  });
+  it.each(['task-1', 'research-x', 'rl-seat', 'q-priority-what', 'RL-seat', 'coding-1', 'the-zao-2', 'wavewarz-3'])('the reserved id "%s" is refused', (qid) => {
+    expect(parseQueue(line(qid), {}).refused).toEqual([`${qid}: reserved id prefix`]);
+  });
+  it('every id in the follow-up table is reserved', () => {
+    const src = readFileSync(join(__dirname, '..', 'orchestrator-tick.ts'), 'utf8');
+    const ids = [...src.matchAll(/fromQid: '([^']+)'/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(3);
+    for (const qid of ids) expect(parseQueue(line(qid), {}).questions).toEqual([]);
+  });
+  it('refuses over-long text and options, and options that store the same answer', () => {
+    const { questions, refused } = parseQueue(
+      [line('long', 'other', { what: 'x'.repeat(5000) }), line('wide', 'other', { options: ['x'.repeat(41)] }), line('many', 'other', { options: [...'abcdefghi'] }),
+        line('same', 'other', { options: ['+', '-'] }), line('fits', 'other', { what: 'x'.repeat(900) })].join('\n'),
+      {},
+    );
+    expect(questions.map((q) => q.qid)).toEqual(['fits']);
+    expect(refused).toHaveLength(4);
   });
 });
 
@@ -258,6 +294,17 @@ describe('faults', () => {
     expect((await f.tick(et('12:14'))).sent).toEqual([]);
     expect((await f.tick(et('12:15'))).sent).toEqual(['a']);
   });
+  it('after a failed send nothing else goes out for 15 minutes', async () => {
+    queue(line('a', 'safety'), line('b'));
+    const f = fake();
+    f.fail = true;
+    await expect(f.tick(et('12:00'))).rejects.toThrow('blocked');
+    f.fail = false;
+    await f.tick(et('12:01'));
+    await f.tick(et('12:14'));
+    expect(f.sends).toHaveLength(0);
+    expect((await f.tick(et('12:15'))).sent).toEqual(['a', 'b']);
+  });
   it('a broken state file stops the tick instead of asking again', async () => {
     queue(line('a'));
     writeFileSync(statePath(), '{"open":');
@@ -273,6 +320,39 @@ describe('faults', () => {
     rmSync(join(home, 'answers.jsonl'));
     expect((await f.tick(et('12:01'))).action).toBe('answers-unread');
     expect(f.sends).toHaveLength(0);
+  });
+  it('an answer row lost from the file does not bring the question back', async () => {
+    queue(line('a'), line('b'));
+    answer('a', 'b');
+    const f = fake();
+    await f.tick(et('12:00'));
+    answer('b');
+    await f.tick(et('12:01'));
+    expect(f.sends).toHaveLength(0);
+  });
+  it('a question that never sends does not hold up the others or the reminder', async () => {
+    queue(line('bad', 'safety'), line('a'));
+    const f = fake();
+    f.refuse = 'What bad';
+    await expect(f.tick(et('12:00'))).rejects.toThrow('blocked');
+    await expect(f.tick(et('12:15'))).rejects.toThrow('blocked');
+    expect((await f.tick(et('12:30'))).sent).toEqual(['a']);
+    expect((await f.tick(et('12:45'))).reminded).toBe(true);
+    f.refuse = '';
+    expect((await f.tick(et('13:14'))).sent).toEqual([]);
+    expect((await f.tick(et('13:15'))).sent).toEqual(['bad']);
+  });
+  it('stays under the chat breaker: at most 6 sends and edits a pass, the rest on the next', async () => {
+    queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)));
+    const f = fake();
+    await f.tick(et('12:00'));
+    f.events.length = 0;
+    queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)), ...['v', 'w', 'x', 'y', 'z'].map((q) => line(q, 'safety')));
+    await f.tick(et('12:01'));
+    expect(f.events).toHaveLength(6);
+    await f.tick(et('12:02'));
+    expect(f.events).toHaveLength(10);
+    expect((await readOpenState()).open.map((o) => o.qid).sort()).toEqual(['v', 'w', 'x', 'y', 'z']);
   });
   it('logs a refused line once, and every send', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -293,6 +373,13 @@ describe('zao-question-add', () => {
     expect(parseQueue(readFileSync(queuePath(), 'utf8'), {}).questions[0]).toMatchObject({ qid: 'q1', onYes: 'It "runs"', options: ['Now', 'Later'] });
     run('--withdraw', 'q1');
     expect(parseQueue(readFileSync(queuePath(), 'utf8'), {}).questions).toEqual([]);
+  });
+  it.each(['ord:2', 'task-1', 'research-1', 'rl-seat', 'q-1', 'Task-1'])('refuses the id "%s"', (qid) => {
+    expect(() => run(qid, 'blocking', 'What?', 'x', 'Yes', '--group-safe')).toThrow();
+    expect(existsSync(queuePath())).toBe(false);
+  });
+  it('refuses a question that is too long', () => {
+    expect(() => run('q1', 'blocking', 'x'.repeat(5000), 'x', 'Yes', '--group-safe')).toThrow();
   });
   it('refuses without the group-safe word', () => {
     expect(() => run('q1', 'blocking', 'What?', 'x', 'Yes')).toThrow();

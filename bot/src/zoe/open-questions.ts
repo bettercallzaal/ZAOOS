@@ -3,8 +3,9 @@
  * it after each tap, and send one reminder for the whole set (ORD-2552).
  *
  * With ZOE_OPEN_QUESTIONS=1 a scheduler tick runs every minute:
- *   1. A question with an answer in answers.jsonl leaves the set. A qid that
- *      was ever answered is never asked again.
+ *   1. A question with an answer in answers.jsonl leaves the set. The answered
+ *      ids are kept in the state file too, so a row lost from answers.jsonl
+ *      after this has read it does not bring a question back.
  *   2. The set is filled from the queue file to ZOE_OPEN_QUESTIONS_MAX
  *      (default 5), most important first. Fewer real questions, fewer sent.
  *   3. A waiting question that is strictly more important than the least
@@ -25,11 +26,13 @@
  * crosses a tap would put live buttons back on an answered question.
  *
  * THE GROUP IS READ BY OTHERS. A queue line must carry `groupSafe: true`, set
- * by whoever wrote the question. As a backstop, a line that holds a money
- * amount or a word from ZOE_OPEN_QUESTIONS_BLOCK (comma list) is not sent.
+ * by whoever wrote the question. As a backstop, a line is not sent when it
+ * names a currency, holds a number with a currency sign, token or k/m/bn, or
+ * holds a word from ZOE_OPEN_QUESTIONS_BLOCK (comma list). It is a word check:
+ * "five hundred" passes. The writer still has to read the text.
  *
  * A tap only records an answer (index.ts, the q: callback). Nothing here acts
- * on one.
+ * on one, and an id that other code acts on is refused (RESERVED_PREFIXES).
  *
  * Files, all under ZOE_HOME: open-questions-queue.jsonl (append only, written
  * by scripts/zao-ops/zao-question-add; the last line for a qid wins),
@@ -38,6 +41,7 @@
 import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { topicFromQid } from './always-open-topics';
 import { readAnswers } from './answers';
 import { encodeQuestion, TYPE_SENTINEL } from './questions';
 import { easternMinute, inQuietWindow, quietEnabled } from './quiet-window';
@@ -46,6 +50,19 @@ export const FIRST_REMINDER_MS = 15 * 60_000;
 export const NEXT_REMINDER_MS = 30 * 60_000;
 /** After a send that did not arrive. A retry each minute would queue a copy each minute. */
 export const RETRY_MS = 15 * 60_000;
+/** A question that failed twice waits longer than the rest, so one that can
+ *  never be sent does not hold up the others. */
+export const FAILED_QUESTION_MS = 60 * 60_000;
+/** Sends and edits in one pass. The chat breaker (bot-update-guards.ts) opens
+ *  above 8 a minute; the rest go out on the next pass. */
+export const MAX_CALLS = 6;
+export const MAX_TEXT = 1000;
+export const MAX_OPTION = 40;
+/** An answer to an id with one of these makes other code act: task- closes a
+ *  board task, research- starts research, rl- writes to a lane
+ *  (orchestrator-tick.ts), q- posts a follow-up question. Topic ids
+ *  (topicFromQid) are reserved too. zao-question-add holds the same list. */
+export const RESERVED_PREFIXES = ['task-', 'research-', 'rl-', 'q-'] as const;
 export const DEFAULT_SILENT = '18:45-21:30,22:00-04:00';
 
 /** Most important first. */
@@ -76,8 +93,10 @@ export interface OpenState {
   /** Last reminder since baseMs, or null. */
   remindedMs: number | null;
   retryAfterMs: number;
-  /** answers.jsonl has had rows before, so an empty read is a fault, not "no answers". */
-  answersSeen: boolean;
+  /** Every qid seen answered. Not empty while answers.jsonl reads empty = a fault. */
+  answered: string[];
+  /** qid -> when it may be tried again, for questions that did not arrive. */
+  failed: Record<string, number>;
   /** Queue lines refused last time, so each is logged once and not each minute. */
   refused: string[];
 }
@@ -87,7 +106,8 @@ export const emptyOpenState = (): OpenState => ({
   baseMs: 0,
   remindedMs: null,
   retryAfterMs: 0,
-  answersSeen: false,
+  answered: [],
+  failed: {},
   refused: [],
 });
 
@@ -129,21 +149,36 @@ export function questionButtons(q: QueuedQuestion): { text: string; callback_dat
   ];
 }
 
-const MONEY = /[$\u20ac\u00a3]\s?\d|\b\d[\d,.]*\s?(?:usd|usdc|eth|dollars?|euros?)\b/i;
+/** A currency named at all, a sign next to a number, a number next to a token, or 5k / 1.5m / 2bn. */
+const MONEY = [
+  /\b(?:usd[ct]?|dai|eur|gbp|btc|bitcoins?|w?eth|ethereum|dollars?|bucks?|euros?|cents?)\b/i,
+  /\d\s?(?:usd[ct]?|dai|eur|gbp|btc|w?eth)\b/i,
+  /\p{Sc}\s?[\d.]|\d\s?\p{Sc}/u,
+  /\d\s?(?:sol|pol|matic|pounds?|quid|grand)\b|\b(?:sol|pol|matic)\s?\d/i,
+  /\d(?:k|m|mm|bn)\b/i,
+];
 
 /** Why this queue line may not go to the group, or null when it may. */
 function refusal(r: Record<string, unknown>, env: NodeJS.ProcessEnv): string | null {
   for (const k of ['qid', 'what', 'onYes', 'pick']) {
     if (typeof r[k] !== 'string' || !(r[k] as string).trim()) return `no ${k}`;
   }
+  const qid = r.qid as string;
+  if (!/^[A-Za-z0-9_-]+$/.test(qid)) return 'id may hold only letters, digits, _ and -';
+  const id = qid.toLowerCase();
+  if (RESERVED_PREFIXES.some((p) => id.startsWith(p)) || topicFromQid(id) !== null) return 'reserved id prefix';
   if (!(PRIORITIES as readonly unknown[]).includes(r.priority)) return 'unknown priority';
   if (r.groupSafe !== true) return 'not marked groupSafe';
   const options = r.options;
   if (options !== undefined && !(Array.isArray(options) && options.length > 0 && options.every((o) => typeof o === 'string' && o.trim()))) {
     return 'bad options';
   }
-  const all = [r.what, r.onYes, r.pick, ...((options as string[] | undefined) ?? [])].join('\n');
-  if (MONEY.test(all)) return 'holds a money amount';
+  const labels = (options as string[] | undefined) ?? [];
+  if (labels.length > 8 || labels.some((o) => o.length > MAX_OPTION)) return 'options too long';
+  if (new Set(labels.map(slug)).size !== labels.length) return 'two options would store the same answer';
+  const all = [r.what, r.onYes, r.pick, ...labels].join('\n');
+  if (all.length > MAX_TEXT) return `over ${MAX_TEXT} characters`;
+  if (MONEY.some((re) => re.test(all))) return 'holds a money amount';
   const blocked = (env.ZOE_OPEN_QUESTIONS_BLOCK ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
   if (blocked.some((w) => all.toLowerCase().includes(w))) return 'holds a blocked word';
   return null;
@@ -228,7 +263,7 @@ export async function readOpenState(): Promise<OpenState> {
   const raw = await readOrNull(statePath());
   if (raw === null) return emptyOpenState();
   const s = JSON.parse(raw) as OpenState;
-  if (!Array.isArray(s?.open)) throw new Error('open-questions.json has no open list');
+  if (!Array.isArray(s?.open) || !Array.isArray(s.answered)) throw new Error('open-questions.json has no open or answered list');
   return { ...emptyOpenState(), ...s };
 }
 
@@ -269,9 +304,9 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
 
   const s = await readOpenState();
   const answers = await readAnswers();
-  if (!answers.length && s.answersSeen) return { ...r, action: 'answers-unread' };
-  if (answers.length) s.answersSeen = true;
-  const answered = new Set(answers.map((a) => a.qid));
+  if (!answers.length && s.answered.length) return { ...r, action: 'answers-unread' };
+  const answered = new Set([...s.answered, ...answers.map((a) => a.qid)]);
+  s.answered = [...answered];
 
   const { questions, refused } = parseQueue((await readOrNull(queuePath())) ?? '');
   const fresh = refused.filter((x) => !s.refused.includes(x));
@@ -294,7 +329,9 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
       .appendFile(logPath(), `${JSON.stringify({ at: clock().toISOString(), kind, qid, messageId, silent: 'disable_notification' in silent })}\n`)
       .catch((e) => console.error('[zoe/open-questions] log write failed:', (e as Error)?.message));
 
+  let calls = 0;
   const takeBack = async (o: OpenQuestion, text: string): Promise<void> => {
+    calls++;
     await deps.close(o.messageId, text);
     s.open = s.open.filter((x) => x !== o);
     await writeOpenState(s);
@@ -305,12 +342,16 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
   if (now.getTime() < s.retryAfterMs) return r;
   try {
     // Withdrawn, or no longer allowed in the group: it must not stay up.
-    for (const o of [...s.open]) if (!byQid.has(o.qid)) await takeBack(o, 'This question is no longer needed.');
+    for (const o of s.open.filter((x) => !byQid.has(x.qid))) {
+      if (calls >= MAX_CALLS) return r;
+      await takeBack(o, 'This question is no longer needed.');
+    }
 
     const max = maxOpen();
-    const waiting = questions.filter((q) => !answered.has(q.qid) && !s.open.some((o) => o.qid === q.qid));
+    const waiting = questions.filter((q) => !answered.has(q.qid) && now.getTime() >= (s.failed[q.qid] ?? 0) && !s.open.some((o) => o.qid === q.qid));
     const total = Math.min(max, waiting.length + s.open.length);
     for (const q of waiting) {
+      if (calls + (s.open.length >= max ? 2 : 1) > MAX_CALLS) return r;
       if (s.open.length >= max) {
         const ranked = s.open.map((o) => ({ o, rank: rank(byQid.get(o.qid) as QueuedQuestion) }));
         const least = ranked.reduce((a, b) => (b.rank >= a.rank ? b : a));
@@ -320,10 +361,13 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
       }
       let slot = 1;
       while (s.open.some((o) => o.slot === slot)) slot++;
+      s.failed[q.qid] = now.getTime() + (q.qid in s.failed ? FAILED_QUESTION_MS : RETRY_MS);
+      calls++;
       const messageId = await deps.send(questionText(q, slot, Math.max(total, slot)), {
         ...silent,
         reply_markup: { inline_keyboard: questionButtons(q) },
       });
+      delete s.failed[q.qid];
       s.open.push({ qid: q.qid, slot, messageId });
       s.baseMs = now.getTime();
       s.remindedMs = null;
@@ -333,7 +377,7 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
       await log('question', q.qid, messageId);
     }
 
-    if (s.open.length && now.getTime() >= reminderDueMs(s)) {
+    if (s.open.length && calls < MAX_CALLS && now.getTime() >= reminderDueMs(s)) {
       const top = s.open.reduce((a, b) =>
         questions.indexOf(byQid.get(b.qid) as QueuedQuestion) < questions.indexOf(byQid.get(a.qid) as QueuedQuestion) ? b : a,
       );

@@ -25,7 +25,7 @@ tier: STANDARD
 
 ## Source Inventory
 
-10 inbox items from `zaalp99@gmail.com` -> `zoe-zao@agentmail.to`, all from 2026-04-27 to 2026-04-30:
+10 inbox items from the account owner -> `zoe-zao@agentmail.to`, all from 2026-04-27 to 2026-04-30:
 
 | # | Source | Type | Engagement | Bucket |
 |---|---|---|---|---|

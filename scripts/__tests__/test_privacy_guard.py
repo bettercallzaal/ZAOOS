@@ -102,6 +102,30 @@ class GuardTest(unittest.TestCase):
                 self.stops({f"notes{i}.md": talk}, "transcript")
                 self.repo.base = self.repo.git("rev-parse", "HEAD")
 
+    def test_other_ways_to_write_who_is_speaking_are_a_conversation(self):
+        above = ["**{w}**", "### {w}", "{w}:", "**{w}:**", "{w}, [Dec 23, 2026 at 2:03:{i:02d} PM]:", "{w} 23 December 2026 14:{i:02d}"]
+        before = ["{w} (Harbor Arts): ", "[00:{i:02d}] {w}: ", "[00:{i:02d}] **{w}** (host): ", "<b>{w}:</b> ", "<p><strong>{w}</strong>: "]
+        for i, style in enumerate(above + before):
+            join = "\n" if style in above else ""
+            talk = "\n".join(style.format(w=w, i=n) + join + words for n, (w, words) in enumerate(zip(WHO, WORDS)))
+            with self.subTest(style=style):
+                self.stops({f"way{i}.md": talk}, "transcript")
+                self.repo.base = self.repo.git("rev-parse", "HEAD")
+        self.stops({"page.html": "<br>".join(f"<b>{w}:</b> {words}" for w, words in zip(WHO, WORDS))}, "transcript")
+
+    def test_names_in_any_alphabet_are_a_conversation(self):
+        for i, (one, two) in enumerate([("\u00c9lodie", "Casey"), ("\u00d8yvind", "\u0141ucja"), ("\u0410\u043d\u043d\u0430", "\u738b\u82b3"), ("Ana de Souza", "Casey")]):
+            with self.subTest(one=one):
+                self.stops({f"name{i}.md": TALK.replace("Robin", one).replace("Casey", two)}, "transcript")
+                self.repo.base = self.repo.git("rev-parse", "HEAD")
+
+    def test_repeated_headings_over_lists_are_not_a_conversation(self):
+        self.passes({
+            "CHANGELOG.md": "\n".join("### Added\nThe list page now loads faster\n### Fixed\nThe menu closes when it should" for _ in range(6)),
+            "plan.md": "\n".join("### Week 1\nThe crew sets up the stage\n### Week 2\nThe crew runs the first show" for _ in range(6)),
+            "team.md": "\n".join("### Robin\n- sets up the stage before noon\n### Casey\n- runs the sound desk all night" for _ in range(6)),
+        })
+
     def test_chat_exports_are_a_conversation(self):
         for i, style in enumerate(["[23/12/2026, 14:{i:02d}:11] {w}: ok", "23/12/2026, 14:{i:02d} - {w} Vale: ok"]):
             with self.subTest(style=style):

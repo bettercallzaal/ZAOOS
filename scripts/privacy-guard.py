@@ -36,6 +36,7 @@ of a copied conversation, not every one, so it does not replace reading a file.
 from __future__ import annotations
 
 import argparse
+import html
 import importlib.util
 import json
 import re
@@ -80,11 +81,21 @@ RECORDING_LINK = re.compile(
     r"https?://(?:[\w-]+\.)*(?:fathom\.video/(?:share|calls)|otter\.ai/(?:u|s)/|fireflies\.ai/view|"
     r"read\.ai/analytics|granola\.ai/|zoom\.us/rec/)", re.I)
 CLOCK = r"\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?(?:\s?[AaPp]\.?[Mm]\b\.?)?"
-DAY = r"(?:\d{1,4}[./-]\d{1,2}[./-]\d{1,4}|(?:[Tt]oday|[Yy]esterday)(?: at)?)"
+MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]{0,6}\.?"
+DAY = (rf"(?:\d{{1,4}}[./-]\d{{1,2}}[./-]\d{{1,4}}|[Tt]oday|[Yy]esterday|{MONTH} \d{{1,2}}(?:st|nd|rd|th)?(?:,? \d{{4}})?|"
+       rf"\d{{1,2}} {MONTH}(?:,? \d{{4}})?)(?:,? at)?")
 NAME = r"[^\W\d_][\w.'-]*(?: [\w.'-]+){0,2}"
 TIMED = re.compile(r"^\W{0,4}(\d{1,2}(?::\d{2}){1,2})(?:[.,]\d+)?\b\W{0,4}\s*(?=\S)")
 CAPTION_TIME = re.compile(r"^\s*(?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{3}\s*-->\s*(?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{3}")
-TURN = re.compile(r"^\W{0,4}([A-Z][\w.'-]*(?: [A-Z0-9][\w.'-]*){0,2})\W{0,3}(?:\(?\[?\d{1,2}:\d{2}(?::\d{2})?\)?\]?)?\W{0,3}:\W{0,3}\s+\S.{14,}")
+# "Name: words", with a time before it or a time or a role after it. named() then checks the capitals, in any alphabet.
+TURN = re.compile(rf"^\W{{0,4}}(?:{CLOCK}\W{{1,5}})?({NAME})(?:\W{{0,3}}[(\[][^()\[\]]{{1,40}}[)\]])?"
+                  r"\W{0,3}(?:\(?\[?\d{1,2}:\d{2}(?::\d{2})?\)?\]?)?\W{0,3}:\W{0,3}\s+\S.{14,}")
+# A name alone on a line, as a heading, in bold or with a colon. It counts only with words, not a list or table, below it.
+NAME_ALONE = re.compile(rf"^\s*(?:#{{1,6}}\s+\W{{0,3}}|(?:\*\*|__)|(?=[^:]{{1,60}}:\s*$))({NAME})\W{{0,4}}$")
+NOT_SPEECH = re.compile(r"^\s*(?:[-*+|#<`]\s|\||#|```|\d+[.)]\s|---|!?\[)")
+PARTICLES = {"de", "da", "di", "del", "della", "la", "le", "van", "von", "der", "den", "bin", "al", "el"}
+LINE_END = re.compile(r"<br\s*/?>|</(?:p|div|li|tr|h[1-6])>", re.I)
+TAG = re.compile(r"</?[a-zA-Z][^<>]{0,200}>")
 # "robin: words". Lower case is also how settings are written, so it needs four words or more.
 LOW_TURN = re.compile(r"^(?:\*\*)?([a-z][\w.'-]*(?: [a-z][\w.'-]*)?)(?:\*\*)?:(?:\*\*)?\s+(?:\S+\s+){3,}\S")
 # A chat export: day, time, name, words on one line.
@@ -100,7 +111,9 @@ FILLER = re.compile(r"\b(?:yeah|yep|um+|uh+|uh-huh|mm-?hmm|mhm|you know|i mean|g
 # Labels that take turns in ordinary notes. They are not people.
 LABELS = {"question", "answer", "q", "a", "before", "after", "problem", "fix", "claim", "evidence", "source", "status",
           "input", "output", "expected", "actual", "good", "bad", "do", "don't", "pro", "con", "pros", "cons", "why",
+          "added", "changed", "fixed", "removed", "deprecated", "security", "summary", "context", "decision", "next steps",
           "how", "what", "who", "when", "where", "title", "name", "description", "note", "result", "check"}
+NUMBERED = re.compile(r"(?:phase|week|day|step|gap|part|option|tier|section|version) \d+$", re.I)
 JSON_SPEAKER = re.compile(r"""["'](?:speaker|speaker_?name|speaker_?label|display_?name|author|sender|from)["']\s*:\s*(?:\{[^{}]{0,80}?)?["']([^"']{1,60})["']""", re.I)
 JSON_WORDS = re.compile(r"""["'](?:text|words|content|message|transcript|sentence)["']\s*:\s*["'][^"']{8,}""", re.I)
 REPLY = re.compile(r"^\W*On .{6,120} wrote:\s*$")
@@ -177,8 +190,23 @@ def timed_like_a_recording(times: list[str]) -> bool:
     return round_ones < len(times) * 0.8 or not times[0].replace(":", "").strip("0")
 
 
+def named(match: re.Match | None) -> re.Match | None:
+    """The match, if its name is written like a name: each word starts with a letter that is not lower case."""
+    if match and all(not word[0].islower() or word in PARTICLES for word in match.group(1).split()):
+        return match
+    return None
+
+
+def without_tags(rows: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """The words a reader sees when the line is a web page."""
+    return [(n, html.unescape(TAG.sub("", part)) if "<" in line or "&" in line else part)
+            for n, line in rows for part in (LINE_END.split(line) if "<" in line else [line])]
+
+
 def conversation_line(rows: list[tuple[int, str]], keyed: bool = False, code: bool = False) -> int | None:
     """First line of a conversation, or None."""
+    if not code:
+        rows = without_tags(rows)
     captions = [n for n, line in rows if CAPTION_TIME.match(line)]
     if len(captions) >= 2:
         return captions[0]
@@ -198,12 +226,15 @@ def conversation_line(rows: list[tuple[int, str]], keyed: bool = False, code: bo
     for i, (n, line) in enumerate(filled):
         if TRAILER.match(line):
             continue
-        m = CHAT.match(line) or TURN.match(line)
+        m = CHAT.match(line) or named(TURN.match(line))
         if not m and not (keyed or code):
             m = LOW_TURN.match(line)
         if not m and i + 1 < len(filled):
             m = NAME_THEN_TIME.match(line) or TIME_THEN_NAME.match(line)
-        if m and m.group(1).lower() not in LABELS:
+            below = filled[i + 1][1]
+            if not m and not (keyed or code) and len(below.strip()) >= 15 and not NOT_SPEECH.match(below):
+                m = named(NAME_ALONE.match(line))
+        if m and m.group(1).lower() not in LABELS and not NUMBERED.match(m.group(1)):
             turns.append((n, m.group(1).lower()))
     names = Counter(name for _, name in turns)
     regular = {name for name, count in names.items() if count >= 3}

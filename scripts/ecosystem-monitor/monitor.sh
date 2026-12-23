@@ -22,6 +22,7 @@ FLEET_HOST="${FLEET_HOST:-zaal@31.97.148.88}"
 EXPECTED_UNITS="zoe-bot zao-devz-stack zaostock-bot cowork-agent farscout"
 mkdir -p "$(dirname "$OUT")"
 NOW="$(date +%Y-%m-%d)"; NOW_EPOCH="$(date +%s)"
+ERR="$(mktemp)"; trap 'rm -f "$ERR"' EXIT
 
 # portable epoch-from-ISO (GNU + BSD date)
 iso_epoch() { date -j -f "%Y-%m-%dT%H:%M:%SZ" "$1" +%s 2>/dev/null || date -d "$1" +%s 2>/dev/null || echo "$NOW_EPOCH"; }
@@ -40,9 +41,15 @@ declare -a STALE_ROWS=(); ATTENTION=""
 
 for acct in "${ACCOUNTS[@]}"; do
   echo "## $acct"; echo ""
+  if ! rows="$(gh api "users/$acct/repos?per_page=100&sort=pushed" --jq '.[] | [.name,(.pushed_at//"?"),(.open_issues_count//0),(.archived//false),(.language//"-")] | @tsv' 2>"$ERR")"; then
+    # say why: an account that does not exist (yet) is not the same as a failed read
+    if grep -q 'HTTP 404' "$ERR"; then echo "account not found"
+    else echo "read failed: $(tr '\n' ' ' < "$ERR")"; fi
+    echo ""
+    continue
+  fi
   echo "| repo | last push | age(d) | open | archived | lang |"
   echo "|------|-----------|--------|------|----------|------|"
-  rows="$(gh api "users/$acct/repos?per_page=100&sort=pushed" --jq '.[] | [.name,(.pushed_at//"?"),(.open_issues_count//0),(.archived//false),(.language//"-")] | @tsv' 2>/dev/null)" || rows="" # an account that does not exist (yet)
   while IFS=$'\t' read -r name pushed open arch lang; do
     [ -z "$name" ] && continue
     age=$(age_days "$pushed"); TOTAL=$((TOTAL+1)); OPEN=$((OPEN+open))

@@ -17,9 +17,11 @@ import { logger } from '@/lib/logger';
  *
  * Webflow usage: set the form action to POST /api/crm/capture?token=<CRM_CAPTURE_TOKEN>
  * (or send Authorization: Bearer <CRM_CAPTURE_TOKEN> from a server-side relay).
- * Without the token every POST gets 401, and with CRM_CAPTURE_TOKEN unset in the
- * deploy env every POST is refused. A token in a public form's action URL is
- * visible in the page source, so it stops casual abuse, not a targeted sender.
+ * A POST from a disallowed origin gets 403 and a rate-limited one gets 429; both
+ * are checked first. Any other POST without the token gets 401, including every
+ * one while CRM_CAPTURE_TOKEN is unset in the deploy env. A relay must send an
+ * allowed Origin header too. A token in a public form's action URL is visible in
+ * the page source, so it stops casual abuse, not a targeted sender.
  * Fields:
  * - name (required)
  * - email (optional but recommended)

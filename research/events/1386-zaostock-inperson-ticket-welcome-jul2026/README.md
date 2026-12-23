@@ -39,7 +39,7 @@ Here's what you just unlocked:
 
 **Tell someone.** If you're bringing friends, forward them this link: [Eventbrite link]
 
-Questions? DM @bettercallzaal or email zaalp99@gmail.com.
+Questions? DM @bettercallzaal or email info@thezao.com.
 
 See you October 3.
 

@@ -2,13 +2,13 @@
 
 **Type:** OUTREACH-DRAFT  
 **Topic:** Identity  
-**Status:** SEND JUL 23 — Zaal sends from zaalp99@gmail.com. Subject line and body are paste-ready. Stats refreshed Jul 23, 2026 — use numbers below, not prior versions.
+**Status:** SEND JUL 23 — Zaal sends from info@thezao.com. Subject line and body are paste-ready. Stats refreshed Jul 23, 2026 — use numbers below, not prior versions.
 
 ---
 
 ## Send Instructions
 
-1. Open email client (zaalp99@gmail.com)
+1. Open email client (info@thezao.com)
 2. Paste the subject and body below (fill `[HOST NAME]` from doc 1462 or recent Green Pill episode)
 3. Attach or link: nothing required in v1 — keep it clean
 4. Send Jul 23, morning (10AM EST recommended — podcast teams often check email early)
@@ -60,7 +60,7 @@ Happy to send a short brief if you want more context first. Or we can just talk.
 
 Zaal Panthaki
 Co-Founder, ZAO / WaveWarZ
-zaalp99@gmail.com
+info@thezao.com
 wavewarz.info | @bettercallzaal
 ```
 
@@ -113,7 +113,7 @@ IRL — feels like a Green Pill story if the episode timing works before October
 Open to a 20-min call if easier than email.
 
 Zaal
-zaalp99@gmail.com
+info@thezao.com
 ```
 
 ---

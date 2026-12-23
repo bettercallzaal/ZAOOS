@@ -51,7 +51,7 @@ ZAO-relevant items extracted from 3 daily briefings:
 | Pixelle-MCP wraps ComfyUI as MCP | 2026-05-03 | If ZAO ever wraps custom workflows as MCP. |
 | Phosphene local LTX 2.3 video on Apple Silicon (MLX) | 2026-05-03 | Local AI video for cyphers/promo. |
 
-Full beta-briefing archive: betabriefing.ai (login zaalp99@gmail.com).
+Full beta-briefing archive: betabriefing.ai (login info@thezao.com).
 
 ## Reddit `.json` Scrape Pattern Confirmed
 

@@ -38,12 +38,12 @@ tier: STANDARD
 
 | Tool | Installed | Account | How read |
 |---|---|---|---|
-| Orca | `/Applications/Orca.app`, CLI on PATH | Manages 3 Claude accounts: `zaalp99@gmail.com`, a WaveWarZ Gmail account (currently **active** for new launches), and `info@thezao.com`. Manages 1 Codex account: `zaal@thezao.com`. | `orca account list` |
+| Orca | `/Applications/Orca.app`, CLI on PATH | Manages 3 Claude accounts: `info@thezao.com`, a WaveWarZ Gmail account (currently **active** for new launches), and `info@thezao.com`. Manages 1 Codex account: `info@thezao.com`. | `orca account list` |
 | Claude Code | `~/.local/bin/claude` | Whichever Orca account the lane was launched under. A running lane does not show which one. | as above |
 | claude.ai connectors (Gmail, Calendar, Drive, ...) | Tied to the claude.ai account, not to the Mac | They "will NOT carry over" when the account changes, and must be reconnected per account | vault `notes/claude-mcp-connector-inventory-2026-09-13.md` |
-| Codex CLI | `~/.local/bin/codex`, `codex-cli 0.153.4` | "Logged in using ChatGPT" (the Orca-managed `zaal@thezao.com`) | `codex login status` |
+| Codex CLI | `~/.local/bin/codex`, `codex-cli 0.153.4` | "Logged in using ChatGPT" (the Orca-managed `info@thezao.com`) | `codex login status` |
 | Cursor | `Cursor.app` installed; no `cursor` or `cursor-agent` on PATH | not measured | `ls /Applications`, `command -v` |
-| Antigravity | `Antigravity.app` and `Antigravity IDE.app` installed; no CLI on PATH | Google AI Pro is on `zaalp99@gmail.com`, his **personal** Google account, not the ZAO Workspace | vault `notes/google-ai-pro-plan-2026-09-20.md` |
+| Antigravity | `Antigravity.app` and `Antigravity IDE.app` installed; no CLI on PATH | Google AI Pro is on `info@thezao.com`, his **personal** Google account, not the ZAO Workspace | vault `notes/google-ai-pro-plan-2026-09-20.md` |
 | Muse | phone app | Meta account, not measured | - |
 | ZOE | VPS bot `@zaoclaw_bot` | Its own bot token; model calls go through the fleet chain | CLAUDE.md |
 

@@ -66,7 +66,7 @@ We have 18 months of battle data, an open API (wavewarz.info/api/public/stats), 
 I'm not pitching you for coverage — I'm offering a working data set on an alternative music economics model. If this interests you, I'd love to send more details or jump on a 20-min call.
 
 — Zaal Panthaki
-zaalp99@gmail.com | wavewarz.info | thezao.xyz
+info@thezao.com | wavewarz.info | thezao.xyz
 
 ---
 

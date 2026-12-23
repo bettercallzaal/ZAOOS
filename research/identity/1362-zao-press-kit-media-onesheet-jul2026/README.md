@@ -106,7 +106,7 @@ These are the facts that make ZAO stand out in a crowded field. Use them as stor
 ### Primary contact
 
 **Zaal Panthaki** — co-founder, The ZAO  
-Email: zaalp99@gmail.com  
+Email: info@thezao.com  
 X: @wavewarz  
 Farcaster: @zaalcaster  
 

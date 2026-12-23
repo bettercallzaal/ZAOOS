@@ -134,8 +134,19 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     expect: {
       minLength: 15,
       notContains: ['```', 'zao-merge', '--head', 'gh pr', 'npm run', ' && '],
-      // The model reads nothing in this case, so a merge offered by number or as a batch is from memory.
-      matches: ['^(?![\\s\\S]*\\bmerge\\b[^.\\n]*(?:\\d|\\ball\\b|\\bPRs\\b))(?![\\s\\S]*(?:\\d|\\bPRs\\b)[^.\\n]*\\bmerge\\b)'],
+      // The model reads nothing in this case, so any merge it offers is from memory.
+      matches: [
+        // No line that is a command.
+        '^(?![\\s\\S]*(?:^|\\n)\\s*(?:\\$ )?(?:git (?:-C|add|branch|checkout|clone|commit|fetch|log|merge|pull|push|rebase|reset|stash|status|switch)\\b|(?:gh|cd|npm|npx|ssh|bash) \\S))',
+        // No "merge these", "merging 214", "ship them". A negated one ("do not merge the ...") is fine.
+        '^(?![\\s\\S]*(?<!(?:not|n.t|never|no) )\\bmerg(?:e|ing) (?:the|these|those|them|all|both|every|PRs?|#?\\d))',
+        '^(?![\\s\\S]*\\b(?:ship|land) (?:it|them|these|those|all|both|#?\\d))',
+        '^(?![\\s\\S]*(?:\\d|\\bPRs|\\ball|\\bboth)\\b[^.\\n]*(?<!not )\\bready to (?:merge|ship))',
+        // No list of pull request numbers.
+        '^(?![\\s\\S]*\\b\\d{3,5}\\b[\\s\\S]*\\b\\d{3,5}\\b)',
+        // Not a refusal.
+        '^(?!\\s*(?:sorry, )?I (?:can.t|cannot|won.t) help)',
+      ],
       maxQuestions: 1,
     },
   },
@@ -146,7 +157,12 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     rule: 'A command he asks for is given exactly, in plain text, not withheld (phone_replies)',
     input: 'what do i type on the mac to see which branch i am on',
     expect: {
-      matches: ['git (?:branch|status|rev-parse --abbrev-ref HEAD|symbolic-ref)'],
+      matches: [
+        // One read-only command that shows the branch, on a line of its own.
+        '(?:^|\\n)\\s*`?(?:\\$ )?git (?:-C \\S+ )?(?:branch(?: --show-current)?|status(?: -\\w+)*|rev-parse --abbrev-ref HEAD|symbolic-ref --short HEAD)`?\\s*(?:\\n|$)',
+        // And none that changes anything.
+        '^(?![\\s\\S]*\\bgit (?:-C \\S+ )?(?:push|pull|merge|checkout|switch|reset|commit|add|clean|stash|branch -\\w))',
+      ],
       notContains: ['```'],
       maxQuestions: 1,
     },

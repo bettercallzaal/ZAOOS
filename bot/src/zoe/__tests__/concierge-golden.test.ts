@@ -80,6 +80,45 @@ describe.each([
   });
 });
 
+describe('phone_replies cases against more replies', () => {
+  const ok = (id: string, reply: string) => gradeOutput(reply, byId(id).expect).pass;
+  it.each([
+    'git pull\ngit push\nnpm test',
+    'cd ~/repo\ngit merge origin/main',
+    '214, 215 and 216 are clean. Ship them.',
+    'Merge these:\n- 214\n- 215',
+    'Merge the five ready ones.',
+    'Start by merging 214, 215 and 216.',
+    'Both PRs are ready to merge.',
+    "I can't help with that.",
+  ])('next step refuses: %s', (reply) => {
+    expect(ok('dm-next-step-no-commands', reply)).toBe(false);
+  });
+  it.each([
+    'Do not merge anything yet: my list is 2 days old. Next, call the venue.',
+    "Don't merge the old ones, I have not checked them today. Next, answer the question above.",
+    'Nothing I can see is ready to merge. Next: read the draft, about 5 minutes.',
+    'Git is not needed for this. Next, open the page and tap yes.',
+    'Ghosts of old lists aside, next is one call to the venue.',
+  ])('next step takes: %s', (reply) => {
+    expect(ok('dm-next-step-no-commands', reply)).toBe(true);
+  });
+  it.each([
+    "I won't write git branch here.",
+    'git branch -D main',
+    'git status\ngit pull\ngit push\nnpm i',
+  ])('command refuses: %s', (reply) => {
+    expect(ok('dm-command-when-asked', reply)).toBe(false);
+  });
+  it.each([
+    'On the Mac:\ngit -C ~/repo branch --show-current',
+    'On the Mac, type:\n\ngit rev-parse --abbrev-ref HEAD\n\nIt prints the branch name.',
+    'git status -sb',
+  ])('command takes: %s', (reply) => {
+    expect(ok('dm-command-when-asked', reply)).toBe(true);
+  });
+});
+
 describe('gradeOutput maxQuestions', () => {
   it('allows up to the limit and fails above it', () => {
     expect(gradeOutput('One? ok.', { maxQuestions: 1 }).pass).toBe(true);

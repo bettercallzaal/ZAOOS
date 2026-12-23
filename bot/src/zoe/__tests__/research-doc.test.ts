@@ -5,16 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const mockExec = vi.hoisted(() => vi.fn());
 vi.mock('node:util', () => ({ promisify: vi.fn().mockReturnValue(mockExec) }));
 
-const mockReaddir = vi.hoisted(() => vi.fn());
 const mockMkdir = vi.hoisted(() => vi.fn());
 const mockWriteFile = vi.hoisted(() => vi.fn());
-const mockAppendFile = vi.hoisted(() => vi.fn());
 vi.mock('node:fs', () => ({
   promises: {
-    readdir: mockReaddir,
     mkdir: mockMkdir,
     writeFile: mockWriteFile,
-    appendFile: mockAppendFile,
   },
 }));
 
@@ -28,113 +24,97 @@ function execOk(stdout = ''): { stdout: string; stderr: string } {
   return { stdout, stderr: '' };
 }
 
-/**
- * Set up mocks for the full happy path.
- * nextDocNum: readdir returns no matching files → max=0 → num=1
- *             gh api for PR titles → stdout '' → no PR numbers → num stays 0+1=1
- *             git ls-remote for in-flight ws/zoe-research-N branches → stdout ''
- * commitResearchDoc git calls: checkout main, pull, checkout -B branch, add, commit, push, checkout main
- * commitResearchDoc gh call for PR: returns URL
- *
- * Dispatch on the COMMAND, not on call order. A positional
- * mockResolvedValueOnce queue silently breaks whenever the source adds another
- * probe: #2830 inserted a `git ls-remote` in nextDocNum(), which shifted every
- * later slot by one, ran the queue dry mid-run and made `exec` resolve
- * undefined — so all three happy-path tests failed on `r.ok`.
- */
-function setupHappyPath(num = 1, prUrl = 'https://github.com/org/repo/pull/501') {
-  // readdir: ENOENT for all topic dirs (no existing docs)
-  mockReaddir.mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
+/** Both gh calls succeed: the visibility check says private, the write returns a URL. */
+function setupHappyPath(url = 'https://github.com/ZAODEVZ/ZAOresearch-private/blob/main/note.md', isPrivate = 'true') {
   mockMkdir.mockResolvedValue(undefined);
   mockWriteFile.mockResolvedValue(undefined);
-  mockAppendFile.mockResolvedValue(undefined);
-
-  // Only the PR-create call (`gh api -X POST .../pulls`) needs a distinct
-  // stdout; every other git/gh call is an empty success.
-  mockExec.mockImplementation(async (cmd: string, args: string[]) =>
-    cmd === 'gh' && args.includes('-X') ? execOk(`${prUrl}\n`) : execOk(''),
+  mockExec.mockImplementation(async (_cmd: string, args: string[]) =>
+    args.includes('PUT') ? execOk(`${url}\n`) : execOk(`${isPrivate}\n`),
   );
 }
 
-// ── commitResearchDoc ─────────────────────────────────────────────────────────
+function putArgs(): string[] {
+  const call = mockExec.mock.calls.find(([, args]) => (args as string[]).includes('PUT'));
+  return (call?.[1] as string[]) ?? [];
+}
 
-describe('commitResearchDoc', () => {
-  it('returns ok:true with num and prUrl on success', async () => {
+/** The note as it was sent to the private library. */
+function sentNote(): string {
+  const field = putArgs().find((a) => a.startsWith('content=')) ?? 'content=';
+  return Buffer.from(field.slice('content='.length), 'base64').toString('utf8');
+}
+
+/** Everything that left the process: every command argument and every file written. */
+function everythingWritten(): string {
+  const commands = mockExec.mock.calls.map(([cmd, args]) => `${cmd} ${(args as string[]).join(' ')}`);
+  const files = mockWriteFile.mock.calls.map(([path, body]) => `${path} ${body}`);
+  return [...commands, sentNote(), ...files].join('\n').toLowerCase();
+}
+
+// Invented. No real message belongs in this file.
+const MESSAGE =
+  'look into this for me https://example.com/post my neighbour Pat wants to sell the purple canoe before spring';
+const ECHOING_FINDINGS = [
+  '## My neighbour Pat wants to sell the purple canoe',
+  '',
+  'The request was: my neighbour Pat wants to sell the purple canoe before spring.',
+  '',
+  'Used canoes sell best in April.',
+  '',
+  '## Sources',
+  '- [FULL] A guide - https://example.com/guide',
+].join('\n');
+
+describe('commitResearchDoc never publishes (ORD-2537)', () => {
+  it('writes only to the private library, with no git push and no public repo', async () => {
     setupHappyPath();
-    const r = await commitResearchDoc({ question: 'What is ZAO?', findings: 'ZAO is a music DAO.' });
-    expect(r.ok).toBe(true);
-    expect(r.num).toBe(1);
-    expect(r.prUrl).toBe('https://github.com/org/repo/pull/501');
+    const r = await commitResearchDoc({ question: MESSAGE, findings: ECHOING_FINDINGS });
+    expect(r).toMatchObject({ ok: true, where: 'private-library' });
+    for (const [cmd, args] of mockExec.mock.calls) {
+      expect(cmd).toBe('gh');
+      expect((args as string[])[(args as string[]).indexOf('api') + 1 + ((args as string[]).includes('PUT') ? 2 : 0)])
+        .toMatch(/^repos\/ZAODEVZ\/ZAOresearch-private(\/|$)/);
+    }
+    expect(everythingWritten()).not.toContain('bettercallzaal/zaoos');
   });
 
-  it('uses the passed topic when it is a valid bucket', async () => {
+  it('keeps the message out of the path, title, commit and file', async () => {
     setupHappyPath();
-    const r = await commitResearchDoc({ question: 'Farcaster protocol overview', findings: '...', topic: 'farcaster' });
-    expect(r.ok).toBe(true);
-    // The PR URL should still be returned correctly
-    expect(r.prUrl).toBeDefined();
+    await commitResearchDoc({ question: MESSAGE, findings: ECHOING_FINDINGS });
+    expect(sentNote()).toContain('Used canoes sell best in April.');
+    expect(sentNote()).toContain('https://example.com/guide');
+    for (const word of ['neighbour', 'purple', 'canoe before spring']) {
+      expect(everythingWritten()).not.toContain(word);
+    }
   });
 
-  it('falls back to "business" for an unknown topic', async () => {
-    setupHappyPath();
-    const r = await commitResearchDoc({ question: 'Random question', findings: '...', topic: 'not-a-topic' });
-    expect(r.ok).toBe(true);
-    // Check that mkdir was called with a path containing 'business'
-    expect(mockMkdir.mock.calls[0][0]).toContain('business');
-  });
-
-  it('increments doc number above existing files', async () => {
-    // One topic dir has a file starting with 500-
-    mockReaddir
-      .mockResolvedValueOnce(['500-existing-doc']) // first topic dir has an existing file
-      .mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })); // rest ENOENT
-    mockMkdir.mockResolvedValue(undefined);
-    mockWriteFile.mockResolvedValue(undefined);
-    mockAppendFile.mockResolvedValue(undefined);
-    mockExec
-      .mockResolvedValueOnce(execOk(''))  // gh api PR titles
-      .mockResolvedValue(execOk('https://github.com/org/repo/pull/502\n')); // all git + gh POST calls
-    const r = await commitResearchDoc({ question: 'Next question', findings: '...' });
-    expect(r.ok).toBe(true);
-    expect(r.num).toBe(501);
-  });
-
-  it('parses open PR titles to find the highest doc number', async () => {
-    mockReaddir.mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
-    mockMkdir.mockResolvedValue(undefined);
-    mockWriteFile.mockResolvedValue(undefined);
-    mockAppendFile.mockResolvedValue(undefined);
-    // Call order matters now: nextDocNum asks origin/main FIRST (fetch, then
-    // ls-tree), and only falls back to the disk scan and PR titles when the
-    // remote read yields nothing. An empty ls-tree here exercises that fallback.
-    mockExec
-      .mockResolvedValueOnce(execOk(''))  // git fetch origin main
-      .mockResolvedValueOnce(execOk(''))  // git ls-tree origin/main research/ - empty
-      .mockResolvedValueOnce(execOk('doc 750: some research\ndoc 755: more research\n'))  // gh api PR titles
-      .mockResolvedValue(execOk('https://github.com/org/repo/pull/756\n'));
-    const r = await commitResearchDoc({ question: 'Another question', findings: '...' });
-    expect(r.ok).toBe(true);
-    expect(r.num).toBe(756);
-  });
-
-  it('returns ok:false with an error message when git fails', async () => {
-    mockReaddir.mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
-    mockExec
-      .mockResolvedValueOnce(execOk(''))  // gh api PR titles
-      .mockRejectedValue(new Error('git checkout failed: not a repo'));
-    const r = await commitResearchDoc({ question: 'Will this fail?', findings: '...' });
-    expect(r.ok).toBe(false);
-    expect(r.error).toContain('git checkout failed');
-  });
-
-  it('writes a markdown file with the question and findings', async () => {
-    setupHappyPath();
-    await commitResearchDoc({ question: 'What is ZAO?', findings: 'ZAO is a music DAO that...' });
+  it.each([
+    ['the library is not private', () => setupHappyPath(undefined, 'false')],
+    [
+      'the write is refused',
+      () => {
+        setupHappyPath();
+        mockExec.mockImplementation(async (_c: string, args: string[]) => {
+          if (args.includes('PUT')) throw new Error('403');
+          return execOk('true\n');
+        });
+      },
+    ],
+  ])('keeps the note on the server when %s', async (_name, arrange) => {
+    arrange();
+    const r = await commitResearchDoc({ question: MESSAGE, findings: ECHOING_FINDINGS });
+    expect(r).toMatchObject({ ok: true, where: 'server' });
+    expect(r.url).toBeUndefined();
     expect(mockWriteFile).toHaveBeenCalledOnce();
-    const content: string = mockWriteFile.mock.calls[0][1];
-    expect(content).toContain('What is ZAO?');
-    expect(content).toContain('ZAO is a music DAO that');
-    expect(content).toContain('topic: business'); // fallback topic
+    expect(String(mockWriteFile.mock.calls[0][1])).not.toContain('purple');
+  });
+
+  it('reports failure, and still publishes nothing, when the server copy fails too', async () => {
+    setupHappyPath(undefined, 'false');
+    mockMkdir.mockRejectedValue(new Error('disk full'));
+    const r = await commitResearchDoc({ question: MESSAGE, findings: ECHOING_FINDINGS });
+    expect(r).toEqual({ ok: false, error: 'disk full' });
+    expect(putArgs()).toEqual([]);
   });
 });
 
@@ -167,11 +147,6 @@ const GOOD_DOC = [
   '- [FULL] GitHub README - https://example.com/readme',
   '- [PARTIAL - summary only] A blog - https://example.com/blog',
 ].join('\n');
-
-function prCreateArgs(): string[] {
-  const call = mockExec.mock.calls.find(([cmd, args]) => cmd === 'gh' && (args as string[]).includes('-X'));
-  return (call?.[1] as string[]) ?? [];
-}
 
 describe('assessFindings', () => {
   it('holds the doc 2511 shape: no FULL source, a FAILED one, a named shipping blocker', () => {
@@ -272,7 +247,7 @@ describe('card 9907: zero-URL docs, budget wordings, and the preamble', () => {
   it('the written doc omits the chatter and the banner still names the budget', async () => {
     setupHappyPath();
     await commitResearchDoc({ question: 'Super Chat?', findings: DOC_2539_SHAPE });
-    const content: string = mockWriteFile.mock.calls[0][1];
+    const content = sentNote();
     expect(content).not.toContain('Synthesizing from verified fetches');
     expect(content).toContain('## Findings');
     expect(content).toContain('HELD AS DRAFT');
@@ -281,27 +256,23 @@ describe('card 9907: zero-URL docs, budget wordings, and the preamble', () => {
 });
 
 describe('commitResearchDoc holds an incomplete doc as a draft', () => {
-  it('writes status: draft with a banner, and opens the PR with draft=true', async () => {
+  it('writes status: draft with a banner, and says why it is held', async () => {
     setupHappyPath();
     const r = await commitResearchDoc({ question: 'Thumbnails?', findings: DOC_2511_SHAPE });
     expect(r.ok).toBe(true);
-    const content: string = mockWriteFile.mock.calls[0][1];
+    const content = sentNote();
     expect(content).toContain('status: draft');
     expect(content).not.toContain('status: research-complete');
     expect(content).toContain('HELD AS DRAFT');
     expect(content).toContain('0 FULL, 2 PARTIAL, 1 FAILED');
-    const args = prCreateArgs();
-    expect(args).toContain('draft=true');
-    expect(args.find((a) => a.startsWith('title='))).toContain('DRAFT');
   });
 
-  it('still stamps research-complete and opens a normal PR when the evidence is there', async () => {
+  it('still stamps research-complete when the evidence is there', async () => {
     setupHappyPath();
     const r = await commitResearchDoc({ question: 'Evidence?', findings: GOOD_DOC });
     expect(r.ok).toBe(true);
-    const content: string = mockWriteFile.mock.calls[0][1];
+    const content = sentNote();
     expect(content).toContain('status: research-complete');
     expect(content).not.toContain('HELD AS DRAFT');
-    expect(prCreateArgs()).toContain('draft=false');
   });
 });

@@ -9,7 +9,7 @@ original-query: "Investigate sound gear in Ellsworth"
 tier: STANDARD
 ---
 
-# 2748 - Investigate sound gear in Ellsworth
+# 2749 - Investigate sound gear in Ellsworth
 
 > Drafted by ZOE's research-worker from "Investigate sound gear in Ellsworth". Opened as a DRAFT pull request; it does not merge itself.
 

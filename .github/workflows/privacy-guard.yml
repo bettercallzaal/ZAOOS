@@ -5,7 +5,7 @@ name: Privacy guard
 # one check to keep right:
 #
 #   on:
-#     pull_request_target:
+#     pull_request:
 #       types: [opened, synchronize, reopened, edited]
 #   permissions:
 #     contents: read
@@ -13,11 +13,14 @@ name: Privacy guard
 #     privacy:
 #       uses: bettercallzaal/ZAOOS/.github/workflows/privacy-guard.yml@main
 #
-# pull_request_target runs the version on the base branch, so a PR cannot switch
-# the check off in its own diff. The PR's files are only fetched and read as data.
-# Nothing from the PR is checked out or run, and the token can only read.
+# Not pull_request_target: GitHub refuses that trigger on public repos by default, so
+# every run failed at startup and nothing was checked (seen Dec 23 2026, #4386).
+# With pull_request, a PR that edits this file runs its own edited copy. The merge
+# tool keeps any PR that touches .github/workflows for Zaal, so read those by hand.
+# The checker itself always comes from ZAOOS main, never from the PR. The PR's files
+# are only fetched and read as data, and the token can only read.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, edited]
   workflow_call:
 

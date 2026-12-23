@@ -1,0 +1,63 @@
+name: Privacy guard
+
+# Stops a PR that would publish a call transcript, a private message or someone's
+# contact details (ORD-2540). Other public repos call this same file, so there is
+# one check to keep right:
+#
+#   on:
+#     pull_request_target:
+#       types: [opened, synchronize, reopened, edited]
+#   permissions:
+#     contents: read
+#   jobs:
+#     privacy:
+#       uses: bettercallzaal/ZAOOS/.github/workflows/privacy-guard.yml@main
+#
+# pull_request_target runs the version on the base branch, so a PR cannot switch
+# the check off in its own diff. The PR's files are only fetched and read as data.
+# Nothing from the PR is checked out or run, and the token can only read.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: No private words in public
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the checker from ZAOOS main
+        uses: actions/checkout@v4
+        with:
+          repository: bettercallzaal/ZAOOS
+          ref: main
+          path: checker
+          sparse-checkout: |
+            scripts/privacy-guard.py
+            scripts/git-pii-scan.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Read what the PR adds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          test -n "$NUMBER" && test -n "$BASE" && test -n "$HEAD"
+          printf '%s\n\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pr-text"
+          git init -q --bare "$RUNNER_TEMP/pr.git"
+          cd "$RUNNER_TEMP/pr.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=Authorization: Basic $auth" fetch -q --no-tags \
+            "https://github.com/$REPO.git" "$BASE" "refs/pull/$NUMBER/head"
+          python3 -I "$GITHUB_WORKSPACE/checker/scripts/privacy-guard.py" \
+            --base "$BASE" --head "$HEAD" --text-file "$RUNNER_TEMP/pr-text"

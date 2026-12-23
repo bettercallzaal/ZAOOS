@@ -78,7 +78,8 @@ function secretsMatch(a: string, b: string): boolean {
 
 function checkToken(req: NextRequest): boolean {
   // Fail closed: Origin is spoofable, so an unset token must refuse every POST.
-  if (!ENV.CRM_CAPTURE_TOKEN) return false;
+  // A token made only of spaces counts as unset.
+  if (!ENV.CRM_CAPTURE_TOKEN?.trim()) return false;
   const queryTokens = req.nextUrl.searchParams.getAll('token');
   const authHeader = req.headers.get('authorization');
   const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;

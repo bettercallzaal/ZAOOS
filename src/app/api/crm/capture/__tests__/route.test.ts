@@ -284,6 +284,19 @@ describe('POST /api/crm/capture', () => {
     expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
   });
 
+  it('treats a CRM_CAPTURE_TOKEN made only of spaces as unset', async () => {
+    const blank = ' '.repeat(16);
+    mockEnv.CRM_CAPTURE_TOKEN = blank;
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest(`/api/crm/capture?token=${encodeURIComponent(blank)}`, payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
   it('rejects POST when the provided token mismatches', async () => {
     const chain = chainMock({ data: null, error: null });
     mockGetSupabaseAdmin.mockReturnValue({ from: chain.handler });

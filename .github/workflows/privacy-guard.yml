@@ -41,6 +41,8 @@ jobs:
             scripts/git-pii-scan.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
+      # Never put the PR title or description in env: Actions prints env values in the
+      # public log. The checker reads both from the event file.
       - name: Read what the PR adds
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,16 +50,13 @@ jobs:
           NUMBER: ${{ github.event.pull_request.number }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          TITLE: ${{ github.event.pull_request.title }}
-          BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
           test -n "$NUMBER" && test -n "$BASE" && test -n "$HEAD"
-          printf '%s\n\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pr-text"
           git init -q --bare "$RUNNER_TEMP/pr.git"
           cd "$RUNNER_TEMP/pr.git"
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c "http.extraheader=Authorization: Basic $auth" fetch -q --no-tags \
             "https://github.com/$REPO.git" "$BASE" "refs/pull/$NUMBER/head"
           python3 -I "$GITHUB_WORKSPACE/checker/scripts/privacy-guard.py" \
-            --base "$BASE" --head "$HEAD" --text-file "$RUNNER_TEMP/pr-text"
+            --base "$BASE" --head "$HEAD" --event-file "$GITHUB_EVENT_PATH"

@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { recordAnswer } from '../answers';
 import { createGroupSendCap } from '../group-reply-guard';
+import { handleReplyRoute } from '../tg-interactions';
 import {
   ZOEBOT_MAX_PER_MINUTE,
   ZOEBOT_NOT_PRIVATE,
@@ -12,6 +14,8 @@ import {
   zoebotIsPrivate,
   zoebotSendGate,
 } from '../zoebot-group';
+
+vi.mock('../answers', async (orig) => ({ ...(await orig<typeof import('../answers')>()), recordAnswer: vi.fn() }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -55,9 +59,10 @@ describe('zoebotSendGate', () => {
   function gate(members: () => number) {
     vi.stubEnv('ZOEBOT_GROUP_ID', String(GROUP));
     const sent: { method: string; payload: Record<string, unknown> }[] = [];
+    let next = 500;
     const prev = async (method: string, payload: Record<string, unknown>) => {
       sent.push({ method, payload });
-      return { ok: true, result: { message_id: 5 } };
+      return { ok: true, result: { message_id: (next += 1) } };
     };
     const t = zoebotSendGate({ dmChatId: () => DM, memberCount: async () => members() });
     const call = (method: string, payload: Record<string, unknown>) => t(prev as never, method as never, payload as never);
@@ -76,12 +81,50 @@ describe('zoebotSendGate', () => {
     await g.call('sendMessage', { chat_id: String(GROUP), text: 'two', message_thread_id: 4, reply_parameters: { message_id: 1 } });
     expect(g.sent[1].payload).toEqual({ chat_id: DM, text: 'two' });
   });
-  it('drops a private edit, and lets a finished question be marked', async () => {
+  it('marks a question answered without showing the answer to a third person', async () => {
+    let n = 3;
+    const g = gate(() => n);
+    const edit = { chat_id: GROUP, message_id: 9, text: 'Answered (salary-q): decline the offer', parse_mode: 'HTML' };
+    await g.call('editMessageText', { ...edit, reply_markup: { inline_keyboard: [] } });
+    expect(g.sent[0].payload).toEqual({
+      chat_id: GROUP, message_id: 9, text: 'Answered (salary-q).', reply_markup: { inline_keyboard: [] },
+    });
+    n = 2;
+    await g.call('editMessageText', edit);
+    expect(g.sent[1].payload).toEqual(edit);
+  });
+  it('sends an edit it may not show to the DM, and later edits follow it there', async () => {
+    let n = 2;
+    const g = gate(() => n);
+    const first = (await g.call('sendMessage', { chat_id: GROUP, text: 'Building' })) as unknown as { result: { message_id: number } };
+    const id = first.result.message_id;
+    n = 3;
+    await g.call('editMessageText', { chat_id: GROUP, message_id: id, text: 'step 1', parse_mode: 'HTML' });
+    await g.call('editMessageText', { chat_id: GROUP, message_id: id, text: 'Built it: PR #9' });
+    expect(g.sent.slice(1)).toEqual([
+      { method: 'sendMessage', payload: { chat_id: DM, text: 'step 1', parse_mode: 'HTML' } },
+      { method: 'editMessageText', payload: { chat_id: DM, message_id: 502, text: 'Built it: PR #9' } },
+    ]);
+  });
+  it('edits and deletes a moved message where it went, even after the group is private again', async () => {
+    let n = 3;
+    const g = gate(() => n);
+    const r = (await g.call('sendMessage', { chat_id: GROUP, text: 'Building your cockpit...' })) as unknown as { result: { message_id: number } };
+    const id = r.result.message_id;
+    n = 2;
+    await g.call('editMessageText', { chat_id: GROUP, message_id: id, text: 'the brief' });
+    await g.call('deleteMessage', { chat_id: GROUP, message_id: id });
+    expect(g.sent.map((s) => s.payload.chat_id)).toEqual([DM, DM, DM]);
+    await g.call('deleteMessage', { chat_id: GROUP, message_id: 3 });
+    expect(g.sent[3].payload).toEqual({ chat_id: GROUP, message_id: 3 });
+  });
+  it('covers Telegram methods it has never heard of, and says when an edit was not shown', async () => {
     const g = gate(() => 3);
-    await g.call('editMessageText', { chat_id: GROUP, message_id: 9, text: 'build log' });
-    expect(g.sent).toHaveLength(0);
-    await g.call('editMessageText', { chat_id: GROUP, message_id: 9, text: 'Answered (q1): Yes' });
-    expect(g.sent).toHaveLength(1);
+    await g.call('sendRichMessage', { chat_id: GROUP, text: 'x' });
+    await g.call('sendChatAction', { chat_id: GROUP, action: 'typing' });
+    expect(g.sent.map((s) => s.payload.chat_id)).toEqual([DM, GROUP]);
+    expect(await g.call('editMessageMedia', { chat_id: GROUP, message_id: 9, media: {} })).toMatchObject({ ok: false });
+    expect(g.sent).toHaveLength(2);
   });
   it('still shows the fixed lines, and leaves other chats alone', async () => {
     const g = gate(() => 3);
@@ -130,6 +173,19 @@ describe('saveZoebotAnswer', () => {
   });
 });
 
+describe('handleReplyRoute', () => {
+  it('says the answer was not saved when no store took it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(recordAnswer).mockRejectedValueOnce(new Error('disk'));
+    const ctx = { chat: { id: 1 }, message: { message_id: 2, text: 'yes', reply_to_message: { message_id: 987654 } } };
+    const r = await handleReplyRoute(ctx as unknown as Parameters<typeof handleReplyRoute>[0], {
+      isFromZaal: true,
+      messageIdToContext: new Map([[987654, { qid: 'q1' }]]),
+    });
+    expect(r).toMatchObject({ handled: true, id: 'q1', saved: false });
+  });
+});
+
 /** index.ts boots the poller on import, so its wiring is checked in the source. */
 describe('wiring in index.ts', () => {
   const src = readFileSync(join(__dirname, '..', 'index.ts'), 'utf8');
@@ -159,6 +215,13 @@ describe('wiring in index.ts', () => {
   it('never says got it for a reply that was not saved', () => {
     expect(src.match(/handleReplyRoute\(ctx/g)?.length).toBe(3);
     expect(src.match(/(routed|result)\.saved [!=]== false/g)?.length).toBe(3);
+  });
+  it('closes a typed or spoken question in ZAAL BOTZ only once it is saved', () => {
+    for (const kind of ['type', 'voice']) {
+      const save = src.indexOf(`'zaalbotz-${kind}'`);
+      expect(src.slice(save, save + 200)).toContain('if (saved) pendingTypeAnswers.close(chatId, awaitingQid);');
+      expect(src.slice(save, save + 420)).toContain(': ZOEBOT_NOT_SAVED');
+    }
   });
   it('uses the open question only through openQuestionFor', () => {
     expect(typed).toContain('openQuestionFor(');

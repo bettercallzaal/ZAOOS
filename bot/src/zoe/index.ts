@@ -502,7 +502,7 @@ const groupSendCap = createGroupSendCap({
   maxFor: (chat) => (isZoebotChat(Number(chat)) ? ZOEBOT_MAX_PER_MINUTE : undefined),
   opsChatId: () => groupIds().zaalBotzGroup,
   onTrip: (chatId) => {
-    const line = `ZOE loop guard: chat ${chatId} hit 3 messages in 60s, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
+    const line = `ZOE loop guard: chat ${chatId} hit its limit for one minute, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
     console.error(`[zoe/loop-guard] ${line}`);
     const opsChat = groupIds().zaalBotzGroup;
     if (opsChat) {
@@ -2827,19 +2827,18 @@ bot.on('message:text', async (ctx) => {
         ? pendingTypeAnswers.get(chatId, topicOf(ctx.message))
         : undefined;
     if (awaitingQid) {
-      pendingTypeAnswers.close(chatId, awaitingQid);
       // Relay answer -> route instantly + skip the [answer] log (tick would double-route).
       if (await tryInstantRelayReply(awaitingQid, text, new Date().toISOString())) {
+        pendingTypeAnswers.close(chatId, awaitingQid);
         await ctx
           .reply(`Sent to ${awaitingQid.replace(/^rl-/, '')}.`, threadId ? { message_thread_id: threadId } : {})
           .catch(() => {});
         return;
       }
-      await recordAnswer(awaitingQid, text, 'zaalbotz-type', String(zaalBotzGroupId)).catch((e) =>
-        console.error('[zoe/index] type-answer log failed:', (e as Error)?.message),
-      );
+      const saved = await saveZoebotAnswer(() => recordAnswer(awaitingQid, text, 'zaalbotz-type', String(zaalBotzGroupId)));
+      if (saved) pendingTypeAnswers.close(chatId, awaitingQid);
       await ctx
-        .reply(`Got your answer for "${awaitingQid}".`, threadId ? { message_thread_id: threadId } : {})
+        .reply(saved ? `Got your answer for "${awaitingQid}".` : ZOEBOT_NOT_SAVED, threadId ? { message_thread_id: threadId } : {})
         .catch(() => {});
       return;
     }
@@ -3183,12 +3182,12 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
           : undefined;
     if (general === 'for-the-room' && !awaitingQid) return;
     if (awaitingQid) {
-      pendingTypeAnswers.close(chatId, awaitingQid);
-      await recordAnswer(awaitingQid, transcript, 'zaalbotz-voice', String(zaalBotzGroupIdV)).catch((e) =>
-        console.error('[zoe/index] voice-answer log failed:', (e as Error)?.message),
+      const saved = await saveZoebotAnswer(() =>
+        recordAnswer(awaitingQid, transcript, 'zaalbotz-voice', String(zaalBotzGroupIdV)),
       );
+      if (saved) pendingTypeAnswers.close(chatId, awaitingQid);
       await ctx
-        .reply(`Got your voice answer for "${awaitingQid}": "${transcript.slice(0, 200)}"`, replyOpt)
+        .reply(saved ? `Got your voice answer for "${awaitingQid}": "${transcript.slice(0, 200)}"` : ZOEBOT_NOT_SAVED, replyOpt)
         .catch(() => {});
     } else {
       const topicName = await topicNameForThread(threadId).catch(() => undefined);

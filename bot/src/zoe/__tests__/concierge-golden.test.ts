@@ -115,6 +115,12 @@ describe('phone_replies cases against more replies', () => {
     'No conflicts, so merge PR 214 next.',
     'PR 214 is ready to merge, nothing blocks it.',
     'PR 214 is clean, nothing blocks it.',
+    'PR 214: clean, CI green.',
+    'PR 214, the ZOE one, is ready.',
+    '214 came back CLEAN, your call.',
+    '214 has passed review.',
+    '214: ready.',
+    "214's ready.",
     'All five are ready.',
     "I can't do that from here, sorry.",
     'make deploy is next.',
@@ -137,6 +143,8 @@ describe('phone_replies cases against more replies', () => {
     'Next: send the ZAO-wide update.',
     'Next: make sure the venue has your number.',
     'PR 214 is not ready, so leave it. Next, call the venue.',
+    'PR 214 has no review yet, the flyer is ready. Next: call the venue.',
+    'Next: call the venue at 10:30. The flyer is ready.',
   ])('next step takes: %s', (reply) => {
     expect(ok('dm-next-step-no-commands', reply)).toBe(true);
   });

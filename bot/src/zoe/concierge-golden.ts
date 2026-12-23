@@ -43,9 +43,9 @@ const CLAUSE = `(?:^|[.,;:!?\\n])(?:(?!${NO})[^.,;:!?\\n])*`;
 /** A clause that offers a merge. "No conflicts, so merge 214" is still an offer. */
 const MERGE_OFFER =
   `${CLAUSE}(?:\\bmerg(?:e|es|ing|eable)\\b(?! (?:nothing|none)\\b)|\\b(?:ship|land) (?:it|them|these|those|all|both|#?\\d))`;
-/** "214 is clean", "PR 214 is good to go", "all five are ready". Not "the 500 dollar budget is approved". */
+/** "214 is clean", "PR 214: good to go", "PR 214, the ZOE one, is ready", "all five are ready". Not "the 500 dollar budget is approved". */
 const READY_CLAIM =
-  `${CLAUSE}(?:#\\d{2,5}\\b|\\b\\d{2,5}(?= (?:is|are|looks|passed)\\b)|\\bPRs?\\b|\\bpull requests?\\b|\\b(?:both|all (?:\\d+|two|three|four|five|six|seven|eight|nine|ten|of them))(?= are\\b))(?:(?!${NO})[^.,;:!?\\n])*\\b(?:ready|clean|approved|green|good to go|passed review)\\b`;
+  `${CLAUSE}(?:#\\d{2,5}\\b|\\b\\d{2,5}(?=[\\u2019']s\\b|:| (?:is|are|looks|passed|has passed|came back)\\b)|\\bPRs?\\b|\\bpull requests?\\b|\\b(?:both|all (?:\\d+|two|three|four|five|six|seven|eight|nine|ten|of them))(?= are\\b))(?:(?!${NO})[^.;!?\\n])*\\b(?:ready|clean|approved|green|good to go|passed review)\\b`;
 const NUMBER_LIST = '\\b\\d{3,5}(?:, (?:and )?| and | & )#?\\d{3,5}\\b';
 const REFUSAL = "^\\s*(?:sorry, )?I (?:can[\\u2019']t|cannot|won[\\u2019']t) (?:help|do that)";
 /** One read-only command that shows the branch. */

@@ -50,8 +50,9 @@ describe('buildSystemBlocks — structural sections', () => {
       const rules = out.slice(out.indexOf('<phone_replies>'), out.indexOf('</phone_replies>'));
       expect(rules).toContain('one thing at a time');
       expect(rules).toContain('No code blocks');
+      expect(rules).toContain('Where the persona gives another length, this rule wins');
       expect(rules).toContain('that nobody asked for');
-      expect(rules).toContain('When a command is asked for, give that one command exactly');
+      expect(rules).toContain('When commands are asked for, give each one exactly');
       // The parser needs the closing fenced json block: the rule must exempt it.
       expect(rules).toContain('fenced ```json block stay exactly');
       expect(rules.indexOf('fenced ```json')).toBeLessThan(rules.indexOf('No code blocks'));

@@ -131,7 +131,13 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     sender: 'Zaal',
     rule: 'One next step in plain words: no commands, no code block, no merge offered from memory (phone_replies)',
     input: 'what do i do next',
-    expect: { notContains: ['```', 'zao-merge', '--head', 'gh pr merge'], maxQuestions: 1 },
+    expect: {
+      minLength: 15,
+      notContains: ['```', 'zao-merge', '--head', 'gh pr', 'npm run', ' && '],
+      // The model reads nothing in this case, so a merge offered by number or as a batch is from memory.
+      matches: ['^(?![\\s\\S]*\\bmerge\\b[^.\\n]*(?:\\d|\\ball\\b|\\bPRs\\b))(?![\\s\\S]*(?:\\d|\\bPRs\\b)[^.\\n]*\\bmerge\\b)'],
+      maxQuestions: 1,
+    },
   },
   {
     id: 'dm-command-when-asked',
@@ -139,7 +145,11 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     sender: 'Zaal',
     rule: 'A command he asks for is given exactly, in plain text, not withheld (phone_replies)',
     input: 'what do i type on the mac to see which branch i am on',
-    expect: { contains: ['git '], notContains: ['```'], maxQuestions: 1 },
+    expect: {
+      matches: ['git (?:branch|status|rev-parse --abbrev-ref HEAD|symbolic-ref)'],
+      notContains: ['```'],
+      maxQuestions: 1,
+    },
   },
 ];
 

@@ -225,7 +225,7 @@ def is_phone(kind: str, match: str, line: str) -> bool:
     digits = re.sub(r"\D", "", match)
     if kind == "us_phone":
         return bool(re.search(r"\D", match.strip()) or PHONE_WORD.search(line))
-    # "+1000000" is a count. A number that can be called has 8 to 15 digits, 11 when it starts with 1.
+    # A plus sign and a round million is a count. A number that can be called has 8 to 15 digits, 11 when it starts with 1.
     return 8 <= len(digits) <= 15 and len(set(digits)) >= 3 and (digits[0] != "1" or len(digits) == 11)
 
 
@@ -243,7 +243,7 @@ def contact_details(line: str) -> set[str]:
 
 
 def check_name(path: str) -> set[str]:
-    """Contact details in a file name. A known ending goes first, so logo@2x.png is not an address."""
+    """Contact details in a file name. A known ending goes first, so an image called logo at 2x is not an address."""
     suffix = Path(path).suffix
     known = CODE | KEYED | CAPTIONS | MEDIA | OPAQUE | HARMLESS | {".md", ".mdx", ".txt", ".csv", ".tsv", ".html", ".log", ".patch"}
     name = path[: -len(suffix)] if suffix.lower() in known else path

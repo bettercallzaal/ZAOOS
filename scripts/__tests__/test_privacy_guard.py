@@ -191,7 +191,7 @@ class GuardTest(unittest.TestCase):
     def test_counts_and_addresses_nobody_reads_pass(self):
         at = "@"
         self.passes({"a.md": "\n".join([
-            "Minted +1000000 today", f"0x{'1234567890' * 4}", "run 0123" + "4567890",
+            "Minted +" + "1000000 today", f"0x{'1234567890' * 4}", "run 0123" + "4567890",
             f"noreply{at}github.com", f"noreply{at}openai.com", f"no-reply{at}vercel.com",
             f"Signed-off-by: dependabot[bot] <support{at}github.com>", "https://example.com/i/4155550142",
         ]) + "\n"})
@@ -203,7 +203,7 @@ class GuardTest(unittest.TestCase):
                 self.assertNotIn("notes/", out)
                 self.assertNotIn(MAIL, out)
                 self.repo.base = self.repo.git("rev-parse", "HEAD")
-        self.passes({"img/logo@2x.png": b"\x89PNG\x00", "patches/tool@1.2.3.patch": "x\n"})
+        self.passes({"img/logo" + "@2x.png": b"\x89PNG\x00", "patches/tool" + "@1.2.3.patch": "x\n"})
 
     def test_a_file_with_no_lines_to_read_fails(self):
         spec = importlib.util.spec_from_file_location("guard", GUARD)

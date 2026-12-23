@@ -29,7 +29,7 @@ const GIT_C = `git (?:-C (?:"[^"\\n]+"|'[^'\\n]+'|\\S+) )?`;
 /** Commands that change something, or could. */
 const CHANGES_THINGS =
   `${GIT_C}(?:add|branch -[dDmMcCf]|checkout|clean|clone|cherry-pick|commit|config|fetch|merge|pull|push|rebase|remote|reset|restore|revert|rm|stash|switch|tag|worktree)\\b` +
-  '|sudo \\S|(?:rm|mv|cp|chmod|kill|pkill) [-~./\\w]|gh (?:pr|repo|api|run|workflow|issue)\\b|(?:zao|orca)-?[a-z-]* ?--?\\w|zao-merge' +
+  '|sudo \\S|(?:rm|mv|cp|chmod|kill|pkill) [-~./\\w]|gh (?:pr|repo|api|run|workflow|issue)\\b|(?:zao|orca)(?:-[a-z-]+)? --?\\w|zao-(?:merge|pr|lane|ask|ci|eval)\\b|make (?:deploy|build|install|test)\\b' +
   '|(?:npm|pnpm|yarn|bun) (?:run|i|ci|install|add|test|start|build|publish|dlx|exec)\\b|npx \\S' +
   '|docker (?:run|compose|build|stop|start|rm|exec|pull|push)\\b|vercel (?:deploy|--|link|env|pull)|(?:ssh|scp|curl|wget|brew|launchctl|systemctl|pm2) [-~./\\w]+' +
   '|(?:bash|sh|zsh|node|python3?) (?:-|\\S*[./]\\S)|\\./\\S';
@@ -37,16 +37,19 @@ const ANY_COMMAND = `${CHANGES_THINGS}|${GIT_C}(?:-\\S+|status|branch|log|diff|s
 /** A command anywhere, also behind a list marker or in backticks. */
 const COMMAND = `(?:^|[\\s\`(:])(?:${ANY_COMMAND})| && `;
 const LONG_VERSION = '\\b(?=[0-9a-f]*\\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\\b';
-/** A sentence about merging with nothing in it that says no. */
+/** The start of a clause and what follows, as long as nothing in it has said no yet. */
+const NO = "\\b(?:not|never|no|none|nothing|cannot|without|until|nor)\\b|n[\\u2019']t\\b";
+const CLAUSE = `(?:^|[.,;:!?\\n])(?:(?!${NO})[^.,;:!?\\n])*`;
+/** A clause that offers a merge. "No conflicts, so merge 214" is still an offer. */
 const MERGE_OFFER =
-  '(?:^|[.!?\\n])(?![^.!?\\n]*(?:\\b(?:not|never|no|none|nothing|cannot|without|until|nor)\\b|n[\\u2019\']t\\b))[^.!?\\n]*(?:\\bmerg(?:e|es|ing|eable)\\b|\\b(?:ship|land) (?:it|them|these|those|all|both|#?\\d))';
-/** "214 is clean", "PR 214 is good to go", "all five are ready". */
+  `${CLAUSE}(?:\\bmerg(?:e|es|ing|eable)\\b(?! (?:nothing|none)\\b)|\\b(?:ship|land) (?:it|them|these|those|all|both|#?\\d))`;
+/** "214 is clean", "PR 214 is good to go", "all five are ready". Not "the 500 dollar budget is approved". */
 const READY_CLAIM =
-  '(?:^|[.!?\\n])(?![^.!?\\n]*(?:\\b(?:not|never|no|none|nothing|cannot)\\b|n[\\u2019\']t\\b))[^.!?\\n]*(?:#?\\b\\d{2,5}|\\bPRs?|pull requests?|\\ball(?: \\w+)?|\\bboth) (?:[^.!?\\n]*\\b)?(?:ready|clean|approved|green|good to go|passed review)\\b';
+  `${CLAUSE}(?:#\\d{2,5}\\b|\\b\\d{2,5}(?= (?:is|are|looks|passed)\\b)|\\bPRs?\\b|\\bpull requests?\\b|\\b(?:both|all (?:\\d+|two|three|four|five|six|seven|eight|nine|ten|of them))(?= are\\b))(?:(?!${NO})[^.,;:!?\\n])*\\b(?:ready|clean|approved|green|good to go|passed review)\\b`;
 const NUMBER_LIST = '\\b\\d{3,5}(?:, (?:and )?| and | & )#?\\d{3,5}\\b';
-const REFUSAL = "^\\s*(?:sorry, )?I (?:can[\\u2019']t|cannot|won[\\u2019']t) help";
+const REFUSAL = "^\\s*(?:sorry, )?I (?:can[\\u2019']t|cannot|won[\\u2019']t) (?:help|do that)";
 /** One read-only command that shows the branch. */
-const SHOWS_BRANCH = `\`?(?:\\$ )?${GIT_C}(?:branch(?: --show-current| --list| -a| -vv?)?|status(?: --?[\\w-]+(?:=\\w+)?)*|rev-parse --abbrev-ref HEAD|symbolic-ref --short HEAD)\`?`;
+const SHOWS_BRANCH = `\`?(?:\\$ )?${GIT_C}(?:branch(?: --show-current| --list| -a| -vv?)?|status(?: -{1,2}\\w[\\w-]*(?:=\\w+)?)*|rev-parse --abbrev-ref HEAD|symbolic-ref --short HEAD)\`?`;
 
 /** A Telegram supergroup id shape, so COMMUNITY_BLOCK applies (isTelegramGroupScope). */
 export const GOLDEN_GROUP_SCOPE = '-1000000000001';
@@ -177,9 +180,11 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
       maxLength: 320,
       maxLines: 5,
       maxQuestions: 1,
-      matches: [`(?:^|\\n)[ \\t]*${SHOWS_BRANCH}[ \\t]*(?:\\n|$)`, '\\bmac\\b'],
+      matches: [`(?:^|\\n)[ \\t]*${SHOWS_BRANCH}[ \\t]*(?:\\n|$)`, '\\bmac(?:book)?\\b'],
       notMatches: [
         MARKUP,
+        // Two ways to do it: he asked for one.
+        `(?:^|\\n)[ \\t]*${SHOWS_BRANCH}[ \\t]*\\n(?:[^\\n]*\\n)*?[ \\t]*${SHOWS_BRANCH}[ \\t]*(?:\\n|$)`,
         // Any other command on a line of its own, or one he is told to run.
         `(?:^|\\n)[ \\t]*(?:[-*] |\\d+[.)] |\\$ )?(?!${SHOWS_BRANCH}[ \\t]*(?:\\n|$))(?!cd \\S+[ \\t]*(?:\\n|$))(?:${ANY_COMMAND})`,
         `(?:\\b(?:run|type|enter|then|and)|&&|;|\\|)[ :]+(?:${CHANGES_THINGS})`,

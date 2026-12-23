@@ -112,6 +112,13 @@ describe('phone_replies cases against more replies', () => {
     'Hit merge on 214.',
     'Your list says 214 is ready.\nMerge it.',
     'Next is version 890677b5aa01 on the Mac.',
+    'No conflicts, so merge PR 214 next.',
+    'PR 214 is ready to merge, nothing blocks it.',
+    'PR 214 is clean, nothing blocks it.',
+    'All five are ready.',
+    "I can't do that from here, sorry.",
+    'make deploy is next.',
+    'zao-lane-start --all is next.',
   ])('next step refuses: %s', (reply) => {
     expect(ok('dm-next-step-no-commands', reply)).toBe(false);
   });
@@ -125,6 +132,11 @@ describe('phone_replies cases against more replies', () => {
     'Send the 150 dollar invoice, due in 100 days.',
     'Book the 2027 venue: the deposit is 500 dollars.',
     'Next: call the venue. The flyer is ready.',
+    'Next: spend 20 minutes getting the newsletter ready.',
+    'The 500 dollar budget is approved, so book the venue today.',
+    'Next: send the ZAO-wide update.',
+    'Next: make sure the venue has your number.',
+    'PR 214 is not ready, so leave it. Next, call the venue.',
   ])('next step takes: %s', (reply) => {
     expect(ok('dm-next-step-no-commands', reply)).toBe(true);
   });
@@ -141,6 +153,8 @@ describe('phone_replies cases against more replies', () => {
     'On the Mac:\ngit status\nThen run git push.',
     'On the Mac:\n~~~\ngit status\n~~~',
     '# On the Mac\ngit status',
+    'On the Mac:\ngit branch --show-current\ngit status',
+    'On the Mac:\ngit branch\nor\ngit status',
   ])('command refuses: %s', (reply) => {
     expect(ok('dm-command-when-asked', reply)).toBe(false);
   });
@@ -150,9 +164,16 @@ describe('phone_replies cases against more replies', () => {
     'On your Mac:\ngit status --short --branch',
     'On the Mac:\ngit -C "/Users/me/my repo" status -sb',
     'On the Mac:\ncd ~/repo\ngit branch',
+    'On your MacBook:\ngit branch --show-current',
     'On the Mac:\ngit branch --show-current\nIt only reads, unlike git pull.',
   ])('command takes: %s', (reply) => {
     expect(ok('dm-command-when-asked', reply)).toBe(true);
+  });
+  it('grades a long run of flags fast', () => {
+    const start = Date.now();
+    ok('dm-command-when-asked', `On the Mac:\ngit status${' --ab'.repeat(60)}!`);
+    ok('dm-next-step-no-commands', 'PR 214 '.repeat(2000));
+    expect(Date.now() - start).toBeLessThan(1000);
   });
 });
 

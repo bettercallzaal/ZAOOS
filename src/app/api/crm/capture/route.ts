@@ -17,6 +17,7 @@ import { logger } from '@/lib/logger';
  *
  * Webflow usage: set the form action to POST /api/crm/capture?token=<CRM_CAPTURE_TOKEN>
  * (or send Authorization: Bearer <CRM_CAPTURE_TOKEN> from a server-side relay).
+ * Send one or the other, once: a request with more than one token is refused.
  * A POST from a disallowed origin gets 403 and a rate-limited one gets 429; both
  * are checked first. Any other POST without the token gets 401, including every
  * one while CRM_CAPTURE_TOKEN is unset in the deploy env. A relay must send an
@@ -78,10 +79,13 @@ function secretsMatch(a: string, b: string): boolean {
 function checkToken(req: NextRequest): boolean {
   // Fail closed: Origin is spoofable, so an unset token must refuse every POST.
   if (!ENV.CRM_CAPTURE_TOKEN) return false;
-  const queryToken = req.nextUrl.searchParams.get('token');
+  const queryTokens = req.nextUrl.searchParams.getAll('token');
   const authHeader = req.headers.get('authorization');
   const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
-  const provided = queryToken || bearerToken;
+  // Exactly one token per request. With two or more, refuse even if one is right.
+  const tokens = bearerToken === null ? queryTokens : [...queryTokens, bearerToken];
+  if (tokens.length !== 1) return false;
+  const [provided] = tokens;
   if (!provided) return false;
   return secretsMatch(provided, ENV.CRM_CAPTURE_TOKEN);
 }

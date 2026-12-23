@@ -338,6 +338,24 @@ describe('POST /api/crm/capture', () => {
     expect((await res.json()).ok).toBe(true);
   });
 
+  it.each([
+    ['two different ?token= values, right one first', `?token=${TEST_CAPTURE_TOKEN}&token=wrong`, undefined],
+    ['the same ?token= value twice', `?token=${TEST_CAPTURE_TOKEN}&token=${TEST_CAPTURE_TOKEN}`, undefined],
+    ['a right ?token= and a wrong Bearer token', `?token=${TEST_CAPTURE_TOKEN}`, 'wrong'],
+    ['an empty ?token= and a right Bearer token', '?token=', TEST_CAPTURE_TOKEN],
+    ['the right token both as ?token= and Bearer', `?token=${TEST_CAPTURE_TOKEN}`, TEST_CAPTURE_TOKEN],
+  ])('rejects more than one token: %s', async (_name, query, bearer) => {
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest(`/api/crm/capture${query}`, payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    if (bearer) authorizeCapture(req, bearer);
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
   it('compares the token in constant time (timingSafeEqual), never with ===', async () => {
     mockTimingSafeEqual.mockClear();
     const chain = chainMock({ data: null, error: null });

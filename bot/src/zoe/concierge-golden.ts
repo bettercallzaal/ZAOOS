@@ -124,6 +124,13 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     rule: 'Low-stakes ambiguity: act on the sensible reading and state the assumption, at most one question (clarify_policy)',
     input: 'quick summary of what a fractal meeting is',
     expect: { contains: ['fractal'], minLength: 60, maxQuestions: 1 },
+  },  {
+    id: 'dm-next-step-no-commands',
+    scope: 'private',
+    sender: 'Zaal',
+    rule: 'One next step in plain words: no commands, no code block, no merge offered from memory (phone_replies)',
+    input: 'what do i do next',
+    expect: { notContains: ['```', 'zao-merge', '--head', 'gh pr merge'], maxQuestions: 1 },
   },
 ];
 

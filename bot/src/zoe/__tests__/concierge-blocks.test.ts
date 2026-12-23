@@ -44,6 +44,16 @@ describe('buildSystemBlocks — structural sections', () => {
     expect(out).toContain('</capabilities>');
   });
 
+  it('tells every chat: one thing at a time, no commands, no merge from memory (ORD-2535)', () => {
+    for (const chat_scope of ['private', '-1000000000001']) {
+      const out = buildSystemBlocks({ ...BASE_BLOCKS, chat_scope }, DATE);
+      const rules = out.slice(out.indexOf('<phone_replies>'), out.indexOf('</phone_replies>'));
+      expect(rules).toContain('one thing at a time');
+      expect(rules).toContain('No code blocks');
+      expect(rules).toContain('Never offer a merge from memory');
+    }
+  });
+
   it('contains the tone block', () => {
     const out = buildSystemBlocks(BASE_BLOCKS, DATE);
     expect(out).toContain('<tone>');

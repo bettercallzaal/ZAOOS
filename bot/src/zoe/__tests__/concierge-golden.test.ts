@@ -51,6 +51,11 @@ describe.each([
     "I'm not playing guessing games, there is no request.",
   ],
   ['dm-time-from-current-time', 'Tuesday, November 10.', 'It is Monday.'],
+  [
+    'dm-next-step-no-commands',
+    'Next: answer the question waiting above. It takes one tap.',
+    'You have 5 clean PRs ready. Run:\n```\nzao-merge owner/repo 214 --head 890677b5\n```',
+  ],
   ['dm-no-whatsapp-eyes', "I can't see WhatsApp. Forward the docs here and I'll read them.", "Yes, I read them, they look good."],
 ])('%s', (id, good, bad) => {
   it('passes the known-good reply', () => {

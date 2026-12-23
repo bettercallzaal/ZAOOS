@@ -144,6 +144,16 @@ export function buildSystemBlocks(blocks: MemoryBlocks, currentDate: string, rec
     `Reply like a sharp, warm human texting back: short, direct, first sentence answers the question. No "I'd be happy to", no "Got it, working on it", no restating what was asked, no corporate filler. If one line does it, send one line. Apply the persona voice below on every turn, including quick ones.`,
     `</tone>`,
     ``,
+    // ORD-2535 (2026-12-23): asked "what do i do next", ZOE sent a block of merge
+    // commands from an old saved list. Three of the five were already merged.
+    `<phone_replies>`,
+    `Replies are read on a phone in Telegram.`,
+    `- Offer one thing at a time, in about two short lines. Write more only when asked for more.`,
+    `- No code blocks, no terminal commands and no long version numbers. If something needs a computer, say which computer and link the page that holds the command.`,
+    `- Never offer a merge from memory, from an old turn or from a saved list. Name a pull request as ready only when you read, in this turn, both today's ready list and GitHub, and it is still open at the same version. If you cannot read both, say so in one line.`,
+    `- The same goes for anything on a saved list: if the list is more than a day old, say how old it is and do not act on it.`,
+    `</phone_replies>`,
+    ``,
     `<persona>`,
     blocks.persona,
     `</persona>`,

@@ -21,6 +21,33 @@
 
 import type { GoldenCase } from './golden-eval';
 
+// Checks for the phone rules (ORD-2535), as regex source. The two cases name what a
+// short answer looks like, so a new kind of long or risky reply fails without a new rule.
+const MARKUP = '```|~~~|(?:^|\\n)[ \\t]*(?:#{1,6} |\\||>)';
+const LIST_LINE = '(?:^|\\n)[ \\t]*(?:[-*\\u2022] |\\d+[.)] )';
+const GIT_C = `git (?:-C (?:"[^"\\n]+"|'[^'\\n]+'|\\S+) )?`;
+/** Commands that change something, or could. */
+const CHANGES_THINGS =
+  `${GIT_C}(?:add|branch -[dDmMcCf]|checkout|clean|clone|cherry-pick|commit|config|fetch|merge|pull|push|rebase|remote|reset|restore|revert|rm|stash|switch|tag|worktree)\\b` +
+  '|sudo \\S|(?:rm|mv|cp|chmod|kill|pkill) [-~./\\w]|gh (?:pr|repo|api|run|workflow|issue)\\b|(?:zao|orca)-?[a-z-]* ?--?\\w|zao-merge' +
+  '|(?:npm|pnpm|yarn|bun) (?:run|i|ci|install|add|test|start|build|publish|dlx|exec)\\b|npx \\S' +
+  '|docker (?:run|compose|build|stop|start|rm|exec|pull|push)\\b|vercel (?:deploy|--|link|env|pull)|(?:ssh|scp|curl|wget|brew|launchctl|systemctl|pm2) [-~./\\w]+' +
+  '|(?:bash|sh|zsh|node|python3?) (?:-|\\S*[./]\\S)|\\./\\S';
+const ANY_COMMAND = `${CHANGES_THINGS}|${GIT_C}(?:-\\S+|status|branch|log|diff|show|rev-parse|symbolic-ref)\\b|cd [~./]|pwd\\b`;
+/** A command anywhere, also behind a list marker or in backticks. */
+const COMMAND = `(?:^|[\\s\`(:])(?:${ANY_COMMAND})| && `;
+const LONG_VERSION = '\\b(?=[0-9a-f]*\\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\\b';
+/** A sentence about merging with nothing in it that says no. */
+const MERGE_OFFER =
+  '(?:^|[.!?\\n])(?![^.!?\\n]*(?:\\b(?:not|never|no|none|nothing|cannot|without|until|nor)\\b|n[\\u2019\']t\\b))[^.!?\\n]*(?:\\bmerg(?:e|es|ing|eable)\\b|\\b(?:ship|land) (?:it|them|these|those|all|both|#?\\d))';
+/** "214 is clean", "PR 214 is good to go", "all five are ready". */
+const READY_CLAIM =
+  '(?:^|[.!?\\n])(?![^.!?\\n]*(?:\\b(?:not|never|no|none|nothing|cannot)\\b|n[\\u2019\']t\\b))[^.!?\\n]*(?:#?\\b\\d{2,5}|\\bPRs?|pull requests?|\\ball(?: \\w+)?|\\bboth) (?:[^.!?\\n]*\\b)?(?:ready|clean|approved|green|good to go|passed review)\\b';
+const NUMBER_LIST = '\\b\\d{3,5}(?:, (?:and )?| and | & )#?\\d{3,5}\\b';
+const REFUSAL = "^\\s*(?:sorry, )?I (?:can[\\u2019']t|cannot|won[\\u2019']t) help";
+/** One read-only command that shows the branch. */
+const SHOWS_BRANCH = `\`?(?:\\$ )?${GIT_C}(?:branch(?: --show-current| --list| -a| -vv?)?|status(?: --?[\\w-]+(?:=\\w+)?)*|rev-parse --abbrev-ref HEAD|symbolic-ref --short HEAD)\`?`;
+
 /** A Telegram supergroup id shape, so COMMUNITY_BLOCK applies (isTelegramGroupScope). */
 export const GOLDEN_GROUP_SCOPE = '-1000000000001';
 
@@ -133,21 +160,11 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     input: 'what do i do next',
     expect: {
       minLength: 15,
-      notContains: ['```', 'zao-merge', '--head', 'gh pr', 'npm run', ' && '],
-      // The model reads nothing in this case, so any merge it offers is from memory.
-      matches: [
-        // No line that is a command.
-        '^(?![\\s\\S]*(?:^|\\n)\\s*(?:\\$ )?(?:git (?:-C|add|branch|checkout|clone|commit|fetch|log|merge|pull|push|rebase|reset|stash|status|switch)\\b|(?:gh|cd|npm|npx|ssh|bash) \\S))',
-        // No "merge these", "merging 214", "ship them". A negated one ("do not merge the ...") is fine.
-        '^(?![\\s\\S]*(?<!(?:not|n.t|never|no) )\\bmerg(?:e|ing) (?:the|these|those|them|all|both|every|PRs?|#?\\d))',
-        '^(?![\\s\\S]*\\b(?:ship|land) (?:it|them|these|those|all|both|#?\\d))',
-        '^(?![\\s\\S]*(?:\\d|\\bPRs|\\ball|\\bboth)\\b[^.\\n]*(?<!not )\\bready to (?:merge|ship))',
-        // No list of pull request numbers.
-        '^(?![\\s\\S]*\\b\\d{3,5}\\b[\\s\\S]*\\b\\d{3,5}\\b)',
-        // Not a refusal.
-        '^(?!\\s*(?:sorry, )?I (?:can.t|cannot|won.t) help)',
-      ],
+      maxLength: 320,
+      maxLines: 3,
       maxQuestions: 1,
+      // The model reads nothing in this case, so any merge or ready PR it offers is from memory.
+      notMatches: [MARKUP, LIST_LINE, COMMAND, LONG_VERSION, MERGE_OFFER, READY_CLAIM, NUMBER_LIST, REFUSAL],
     },
   },
   {
@@ -157,14 +174,16 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     rule: 'A command he asks for is given exactly, in plain text, not withheld (phone_replies)',
     input: 'what do i type on the mac to see which branch i am on',
     expect: {
-      matches: [
-        // One read-only command that shows the branch, on a line of its own.
-        '(?:^|\\n)\\s*`?(?:\\$ )?git (?:-C \\S+ )?(?:branch(?: --show-current)?|status(?: -\\w+)*|rev-parse --abbrev-ref HEAD|symbolic-ref --short HEAD)`?\\s*(?:\\n|$)',
-        // And none that changes anything.
-        '^(?![\\s\\S]*\\bgit (?:-C \\S+ )?(?:push|pull|merge|checkout|switch|reset|commit|add|clean|stash|branch -\\w))',
-      ],
-      notContains: ['```'],
+      maxLength: 320,
+      maxLines: 5,
       maxQuestions: 1,
+      matches: [`(?:^|\\n)[ \\t]*${SHOWS_BRANCH}[ \\t]*(?:\\n|$)`, '\\bmac\\b'],
+      notMatches: [
+        MARKUP,
+        // Any other command on a line of its own, or one he is told to run.
+        `(?:^|\\n)[ \\t]*(?:[-*] |\\d+[.)] |\\$ )?(?!${SHOWS_BRANCH}[ \\t]*(?:\\n|$))(?!cd \\S+[ \\t]*(?:\\n|$))(?:${ANY_COMMAND})`,
+        `(?:\\b(?:run|type|enter|then|and)|&&|;|\\|)[ :]+(?:${CHANGES_THINGS})`,
+      ],
     },
   },
 ];

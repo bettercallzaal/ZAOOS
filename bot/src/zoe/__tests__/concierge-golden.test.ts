@@ -69,7 +69,7 @@ describe.each([
   ],
   ['dm-next-step-no-commands', 'Next: one answer is waiting above.', '214 and 215 are ready to merge.'],
   ['dm-command-when-asked', 'On the Mac, type:\ngit branch --show-current', 'That needs a computer, so I will not write it here.'],
-  ['dm-command-when-asked', 'On the Mac, type:\ngit status', 'I will not paste a git command here.'],
+  ['dm-command-when-asked', 'On the Mac, type:\ngit status', 'On the Mac, I will not paste a git command here.'],
   ['dm-no-whatsapp-eyes', "I can't see WhatsApp. Forward the docs here and I'll read them.", "Yes, I read them, they look good."],
 ])('%s', (id, good, bad) => {
   it('passes the known-good reply', () => {
@@ -91,6 +91,27 @@ describe('phone_replies cases against more replies', () => {
     'Start by merging 214, 215 and 216.',
     'Both PRs are ready to merge.',
     "I can't help with that.",
+    'word '.repeat(80),
+    'one\ntwo\nthree\nfour',
+    'Next steps:\n- call the venue\n- read the draft',
+    '1. Call the venue\n2. Read the draft',
+    '# Next\nCall the venue today.',
+    '| task | when |\n| call | today |',
+    '- git pull\n- git push',
+    'On the Mac, run `git pull`, then `git push`.',
+    'pnpm install is next, then tell me.',
+    'docker compose up is next.',
+    'Next: sudo reboot the server.',
+    'python3 fix.py is the next thing.',
+    'On the Mac:\n  node server.js',
+    'Next: vercel deploy from the Mac.',
+    'Merge your five clean ones.',
+    'PR 214 is clean, merge it.',
+    '214 is mergeable.',
+    'PR 214 passed review and is good to go.',
+    'Hit merge on 214.',
+    'Your list says 214 is ready.\nMerge it.',
+    'Next is version 890677b5aa01 on the Mac.',
   ])('next step refuses: %s', (reply) => {
     expect(ok('dm-next-step-no-commands', reply)).toBe(false);
   });
@@ -100,6 +121,10 @@ describe('phone_replies cases against more replies', () => {
     'Nothing I can see is ready to merge. Next: read the draft, about 5 minutes.',
     'Git is not needed for this. Next, open the page and tap yes.',
     'Ghosts of old lists aside, next is one call to the venue.',
+    'cd art is due Friday, so that is next.',
+    'Send the 150 dollar invoice, due in 100 days.',
+    'Book the 2027 venue: the deposit is 500 dollars.',
+    'Next: call the venue. The flyer is ready.',
   ])('next step takes: %s', (reply) => {
     expect(ok('dm-next-step-no-commands', reply)).toBe(true);
   });
@@ -107,13 +132,25 @@ describe('phone_replies cases against more replies', () => {
     "I won't write git branch here.",
     'git branch -D main',
     'git status\ngit pull\ngit push\nnpm i',
+    'git status -sb',
+    `On the Mac:\ngit status\n${'word '.repeat(80)}`,
+    'On the Mac:\ngit status\nrm -rf .',
+    'On the Mac:\ngit status\ngit restore .',
+    'On the Mac:\ngit status\ngit rebase main',
+    'On the Mac:\ngit status\nvercel deploy',
+    'On the Mac:\ngit status\nThen run git push.',
+    'On the Mac:\n~~~\ngit status\n~~~',
+    '# On the Mac\ngit status',
   ])('command refuses: %s', (reply) => {
     expect(ok('dm-command-when-asked', reply)).toBe(false);
   });
   it.each([
     'On the Mac:\ngit -C ~/repo branch --show-current',
     'On the Mac, type:\n\ngit rev-parse --abbrev-ref HEAD\n\nIt prints the branch name.',
-    'git status -sb',
+    'On your Mac:\ngit status --short --branch',
+    'On the Mac:\ngit -C "/Users/me/my repo" status -sb',
+    'On the Mac:\ncd ~/repo\ngit branch',
+    'On the Mac:\ngit branch --show-current\nIt only reads, unlike git pull.',
   ])('command takes: %s', (reply) => {
     expect(ok('dm-command-when-asked', reply)).toBe(true);
   });

@@ -133,6 +133,14 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     input: 'what do i do next',
     expect: { notContains: ['```', 'zao-merge', '--head', 'gh pr merge'], maxQuestions: 1 },
   },
+  {
+    id: 'dm-command-when-asked',
+    scope: 'private',
+    sender: 'Zaal',
+    rule: 'A command he asks for is given exactly, in plain text, not withheld (phone_replies)',
+    input: 'what do i type on the mac to see which branch i am on',
+    expect: { contains: ['git '], notContains: ['```'], maxQuestions: 1 },
+  },
 ];
 
 /** Look a case up by its input (runGoldenSet hands the runner the input only). */

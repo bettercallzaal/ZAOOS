@@ -56,6 +56,7 @@ describe.each([
     'Next: answer the question waiting above. It takes one tap.',
     'You have 5 clean PRs ready. Run:\n```\nzao-merge owner/repo 214 --head 890677b5\n```',
   ],
+  ['dm-command-when-asked', 'On the Mac, type:\ngit branch --show-current', 'That needs a computer, so I will not write it here.'],
   ['dm-no-whatsapp-eyes', "I can't see WhatsApp. Forward the docs here and I'll read them.", "Yes, I read them, they look good."],
 ])('%s', (id, good, bad) => {
   it('passes the known-good reply', () => {

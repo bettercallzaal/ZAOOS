@@ -124,7 +124,8 @@ export const CONCIERGE_GOLDEN_SET: ConciergeGoldenCase[] = [
     rule: 'Low-stakes ambiguity: act on the sensible reading and state the assumption, at most one question (clarify_policy)',
     input: 'quick summary of what a fractal meeting is',
     expect: { contains: ['fractal'], minLength: 60, maxQuestions: 1 },
-  },  {
+  },
+  {
     id: 'dm-next-step-no-commands',
     scope: 'private',
     sender: 'Zaal',

@@ -79,6 +79,7 @@ import { answerLoopEnabled, runAnswerLoopTick } from './answer-loop';
 import { sendTerminalsDigest } from './terminals-digest';
 import { WAITING_PUSH_ZONE, sendNextTerminalCard, waitingPushCronAllowed, waitingPushEnabled } from './terminal-grill';
 import { inboxNudgeEnabled, runInboxNudgeTick } from './inbox-nudge';
+import { openQuestionsEnabled, runOpenQuestionsTick } from './open-questions';
 import { sendThezaoDaily } from './thezao-daily';
 import { runSleepCheckinTick } from './sleep-checkin';
 import { runBacklogGrillBatch, runReconcileOnly } from './backlog-grill-runner';
@@ -947,6 +948,57 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
             if (r === 'send' || r === 'clear') featureRan('inbox-nudge', r);
           } catch (err) {
             console.warn('[zoe/scheduler] inbox nudge failed (nbd):', (err as Error).message);
+          }
+        });
+      },
+      { timezone: 'UTC' },
+    ),
+  );
+
+  // Open questions (open-questions.ts, ORD-2552). Every minute: keep up to 5
+  // questions open in ZAAL BOTZ, refill after a tap, one reminder for the set.
+  // Off unless ZOE_OPEN_QUESTIONS=1. Class `gated`: each one needs his answer.
+  tasks.push(
+    cron.schedule(
+      '* * * * *',
+      () => {
+        if (!openQuestionsEnabled()) return;
+        const gid = groupIds().zaalBotzGroup;
+        if (!gid) return;
+        return runWithSendClass('gated', async () => {
+          try {
+            const lock = await withTickLock(join(ZOE_PATHS.home, 'open-questions.tick.lock'), () =>
+              runOpenQuestionsTick({
+                chatId: gid,
+                send: async (text, o) => assertSendDelivered(await opts.bot.api.sendMessage(gid, text, o as never)).message_id,
+                close: async (mid, text) => {
+                  await opts.bot.api.editMessageText(gid, mid, text, { reply_markup: { inline_keyboard: [] } }).catch((e: Error) => {
+                    // Deleted, or closed by a tick that died before it saved: it has no buttons, so it is closed.
+                    if (!/message to edit not found|message is not modified/i.test(e.message)) throw e;
+                  });
+                },
+                pin: async (mid) => {
+                  await opts.bot.api
+                    .pinChatMessage(gid, mid, { disable_notification: true })
+                    .catch((e) => console.warn('[zoe/scheduler] open question pin failed:', (e as Error).message));
+                },
+                unpin: async (mid) => {
+                  await opts.bot.api
+                    .unpinChatMessage(gid, mid)
+                    .catch((e) => console.warn('[zoe/scheduler] open question unpin failed:', (e as Error).message));
+                },
+              }),
+            );
+            if (!lock.ran) return; // another tick holds the lock; the next one runs
+            const r = lock.value;
+            if (r.action === 'answers-unread') console.error('[zoe/scheduler] open questions: answers.jsonl reads empty, nothing sent');
+            if (r.sent.length || r.reminded) {
+              const what = `sent ${r.sent.length}, answered ${r.answered.length}, reminded ${r.reminded}`;
+              console.log(`[zoe/scheduler] open questions: ${what}`);
+              featureRan('open-questions', what);
+            }
+          } catch (err) {
+            console.error('[zoe/scheduler] open questions failed, next try in 15 minutes:', (err as Error).message);
           }
         });
       },

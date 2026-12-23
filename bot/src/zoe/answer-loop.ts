@@ -139,6 +139,9 @@ export function answerForOutcome(answers: AnswerRecord[], o: OutcomeRecord): Ans
   return best;
 }
 
+/** Telegram group ids are negative. Anything else is a DM or unknown. */
+const isGroup = (chat: string) => chat.startsWith('-');
+
 export function formatReport(o: OutcomeRecord, answer?: AnswerRecord): string {
   const lines = [`Done (${o.qid}): ${o.text}`];
   if (answer) lines.push(`You answered: ${answer.value}`);
@@ -174,10 +177,12 @@ export function openLoops(
   return out.sort((x, y) => x.ts.localeCompare(y.ts));
 }
 
-export function formatOpenLoops(open: AnswerRecord[], now: Date): string {
+export function formatOpenLoops(open: AnswerRecord[], now: Date, chat: string): string {
   const shown = open.slice(0, MAX_LISTED).map((a) => {
     const h = Math.round((now.getTime() - new Date(a.ts).getTime()) / 3600_000);
-    return `- ${a.qid}: ${a.value} (${h}h ago)`;
+    // An answer is quoted only in the chat it was given in, and named elsewhere.
+    const elsewhere = isGroup(a.scope) ? '(answered in another chat)' : '(answered in private)';
+    return `- ${a.qid}: ${a.scope === chat ? a.value : elsewhere} (${h}h ago)`;
   });
   const more = open.length > MAX_LISTED ? [`...and ${open.length - MAX_LISTED} more`] : [];
   return [
@@ -218,7 +223,9 @@ export async function runAnswerLoopTick(deps: AnswerLoopDeps): Promise<AnswerLoo
     if (done.has(key)) continue;
     const a = answerForOutcome(answers, o);
     const chat = a && a.scope && a.scope !== 'private' ? a.scope : deps.defaultChat;
-    const ok = await deps.send(chat, formatReport(o, a), a?.messageId).catch(() => false);
+    // A private answer reported in a group is neither quoted nor replied to.
+    const visible = a && (isGroup(a.scope) || !isGroup(chat)) ? a : undefined;
+    const ok = await deps.send(chat, formatReport(o, visible), visible?.messageId).catch(() => false);
     if (!ok) continue;
     done.add(key);
     state.reported.push(key);
@@ -232,7 +239,7 @@ export async function runAnswerLoopTick(deps: AnswerLoopDeps): Promise<AnswerLoo
   if (state.lastStaleDay !== today && deps.now.getUTCHours() >= (deps.staleHourUtc ?? 13)) {
     const open = openLoops(answers, outcomes, deps.now);
     if (open.length) {
-      const ok = await deps.send(deps.defaultChat, formatOpenLoops(open, deps.now)).catch(() => false);
+      const ok = await deps.send(deps.defaultChat, formatOpenLoops(open, deps.now, deps.defaultChat)).catch(() => false);
       if (ok) staleListed = open.length;
     }
     // Set even when empty or failed: one attempt a day, never a retry storm.

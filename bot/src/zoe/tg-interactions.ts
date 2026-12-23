@@ -303,7 +303,7 @@ export async function handleReplyRoute(
   }
 
   try {
-    const context = (await getMessageContext(replyToId)) || deps.messageIdToContext?.get(replyToId);
+    const context = (await getMessageContext(replyToId, ctx.chat?.id ?? 0)) || deps.messageIdToContext?.get(replyToId);
     if (!context) {
       return { handled: false };
     }

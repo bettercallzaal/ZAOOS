@@ -69,7 +69,6 @@
 | 670 | [Iman Call May 18 — ZAO Craig + PizzaDAO Zambia](./670-iman-call-may18-craig-pizzadao/) | EVENT/LOG | ZAO Craig auto-todo bot idea, PizzaDAO Zambia (May 23) financing, ZABAL Games signup drop (May 20) |
 | 674 | [Edge Esmeralda + Telamon Ardavanis Outreach](./674-edge-esmeralda-artizen-telamon-outreach/) | STANDALONE | 1:1 brief + ready-to-send collab email — Telamon's Edge Esmeralda accepted into ZAO Fund (Artizen S6) |
 | 675 | [Tanja Fractal Book Call (May 18)](./675-tanja-fractal-book-call-may18/) | EVENT/LOG | Crowd-contributed book on communal living organized via ZAO Fractals + Fractal Circles |
-| 678 | [ZAOstock Advisor Call (May 19)](./678-zaostock-advisor-call-may19/) | EVENT/LOG | failoften advisor call — venue locked, ZABAL Games tournament, scribe bot, company structure, docs push |
 | 681 | [ZAOstock 5/19 Standup: New Build Initiatives](./681-zaostock-may19-new-build-initiatives/) | STANDALONE | Build-vs-buy on Z of All Games, NFC pro tickets/digital twins, ZAO Cards, ZAO Scribe, AI DAO voting agent |
 | 682 | [Ryan Kagy Limitless Call (May 12)](./682-ryan-kagy-limitless-call-may12/) | EVENT/LOG | Bonfires founder — origin of Option A/B partnership fork + agent architecture + ZOE-rebirth direction |
 | 684 | [ZAOstock Task Tracking + Six Circles](./684-zaostock-task-tracking-circles-connection/) | STANDALONE | Todos live in 3 disconnected stores, none linked to a circle — recommend FK + canonical-store split |

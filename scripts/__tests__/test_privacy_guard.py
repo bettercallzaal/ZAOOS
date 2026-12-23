@@ -294,5 +294,13 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.repo.guard(base=base)[0], 2)
 
 
+    def test_the_workflow_uses_a_trigger_github_runs(self):
+        # GitHub refuses pull_request_target on public repos by default: the run fails at
+        # startup, no check appears on the PR, and nothing is read.
+        text = (GUARD.parents[1] / ".github/workflows/privacy-guard.yml").read_text(encoding="utf-8")
+        live = [line.strip() for line in text.splitlines() if not line.lstrip().startswith("#")]
+        self.assertIn("pull_request:", live)
+        self.assertNotIn("pull_request_target:", live)
+
 if __name__ == "__main__":
     unittest.main()

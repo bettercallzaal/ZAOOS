@@ -62,7 +62,6 @@ OPAQUE = {".pdf", ".doc", ".docx", ".odt", ".rtf", ".pages", ".xls", ".xlsx", ".
 HARMLESS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico", ".svg", ".bmp", ".heic",
             ".woff", ".woff2", ".ttf", ".otf", ".eot", ".wasm", ".glb"}
 LOCKFILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "Cargo.lock", "poetry.lock", "uv.lock"}
-NOT_PEOPLE = {"git@github.com"}
 NOREPLY = "@users.noreply.github.com"
 
 # Ten digits in a row are usually a comment or run id: 11 of the last 200 commit messages on main
@@ -155,7 +154,7 @@ def check_lines(rows: list[tuple[int, str]], prose: bool) -> list[tuple[int, str
     for n, line in rows:
         for kind, _, match, _ in pii.scan([("", line)]):
             low = match.lower()
-            if kind == "email" and not (low in NOT_PEOPLE or low.endswith(NOREPLY)):
+            if kind == "email" and not low.endswith(NOREPLY):
                 found.append((n, "email"))
             elif kind == "intl_phone" or (kind == "us_phone" and (re.search(r"\D", match.strip()) or PHONE_WORD.search(line))):
                 found.append((n, "phone"))

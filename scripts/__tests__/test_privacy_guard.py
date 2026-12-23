@@ -100,7 +100,7 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(out.count(": unreadable"), 2, out)
 
     def test_recording_link_is_stopped(self):
-        self.stops({"a.md": "Recording: https://fathom.video/share/madeup\n"}, "recording")
+        self.stops({"a.md": "Recording: https://fathom.video" + "/share/madeup\n"}, "recording")
 
     def test_email_header_and_reply_are_stopped(self):
         self.stops({"a.md": "From: Sam\nSubject: the invoice\n"}, "private-email")

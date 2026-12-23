@@ -178,15 +178,20 @@ export async function checkZOLStatus(): Promise<string | null> {
 }
 
 /**
- * Extra sender addresses the inbox count trusts, from ZOE_INBOX_SENDERS
- * (comma-separated). Kept in the environment so no personal address lives in
- * this public repo.
+ * True when a displayed From counts toward the inbox total: the public contact
+ * address, any address in ZOE_INBOX_SENDERS (comma-separated, kept in the
+ * environment so no personal address lives in this public repo), or the display
+ * name. This drives the count only; the inbox skill has its own sender rule.
  */
-function inboxSenders(): string[] {
-  return (process.env.ZOE_INBOX_SENDERS ?? '')
-    .split(',')
+export function isTrustedInboxSender(
+  from: string,
+  extra: string | undefined = process.env.ZOE_INBOX_SENDERS,
+): boolean {
+  const f = from.toLowerCase();
+  const trusted = ['info@thezao.com', ...(extra ?? '').split(',')]
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
+  return trusted.some((addr) => f.includes(addr)) || f.includes('zaal panthaki');
 }
 
 async function fetchInboxSnapshot(): Promise<AgentMailFetchResult | null> {
@@ -204,12 +209,9 @@ async function fetchInboxSnapshot(): Promise<AgentMailFetchResult | null> {
     const body = (await res.json()) as { messages?: AgentMailMessage[] } | AgentMailMessage[];
     const messages = Array.isArray(body) ? body : (body.messages ?? []);
     // Whitelist: only count messages that trace back to Zaal (direct or forwarded).
-    const fromZaal = messages.filter((m) => {
-      const f = (m.from ?? '').toLowerCase();
-      // Direct or forwarded - the inbox skill checks Resent-From / X-Forwarded-For at the
-      // full-message endpoint, but for the count we approximate with the displayed From.
-      return f.includes('zaal panthaki') || inboxSenders().some((s) => f.includes(s));
-    });
+    // Direct or forwarded - the inbox skill checks Resent-From / X-Forwarded-For at the
+    // full-message endpoint, but for the count we approximate with the displayed From.
+    const fromZaal = messages.filter((m) => isTrustedInboxSender(m.from ?? ''));
     const unread = fromZaal.filter((m) => (m.labels ?? []).includes('unread'));
     return {
       unreadCount: unread.length,

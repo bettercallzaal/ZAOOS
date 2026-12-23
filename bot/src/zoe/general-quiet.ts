@@ -36,10 +36,13 @@ function isIman(p: Person | undefined): boolean {
   return !!p && (IMAN_NAME.test(p.username ?? '') || IMAN_NAME.test(p.first_name ?? ''));
 }
 
-/** The message replies to IMan, tags IMan, or opens with IMan's name. */
-function isForIman(m: GroupMessage): boolean {
+function isReplyToZoe(m: GroupMessage, bot: BotIdentity): boolean {
+  return bot.botId !== null && m.reply_to_message?.from?.id === bot.botId;
+}
+
+/** The message replies to IMan or tags IMan. */
+function repliesToOrTagsIman(m: GroupMessage): boolean {
   if (isIman(m.reply_to_message?.from)) return true;
-  if (/^\s*@?iman(?![a-z])/i.test(m.text)) return true;
   return (m.entities ?? []).some(
     (e) =>
       (e.type === 'mention' && IMAN_NAME.test(m.text.slice(e.offset, e.offset + e.length))) ||
@@ -49,7 +52,7 @@ function isForIman(m: GroupMessage): boolean {
 
 /** The message replies to ZOE, tags ZOE, or starts with her name. */
 function isForZoe(m: GroupMessage, bot: BotIdentity): boolean {
-  if (bot.botId !== null && m.reply_to_message?.from?.id === bot.botId) return true;
+  if (isReplyToZoe(m, bot)) return true;
   if (/^\s*@?zoe(?![\w-])/i.test(m.text)) return true;
   const handle = bot.botUsername ? `@${bot.botUsername.toLowerCase()}` : null;
   return (m.entities ?? []).some(
@@ -61,10 +64,15 @@ function isForZoe(m: GroupMessage, bot: BotIdentity): boolean {
 
 export type GeneralVerdict = 'not-general' | 'for-iman' | 'for-zoe' | 'for-the-room';
 
-/** IMan wins over ZOE: a message that tags or replies to IMan gets no answer. */
+/**
+ * A message that tags or replies to IMan gets no answer. A reply to ZOE counts
+ * even when it opens with IMan's name ("IMan will take it" answers her question).
+ */
 export function generalVerdict(m: GroupMessage, bot: BotIdentity): GeneralVerdict {
   if (m.is_topic_message) return 'not-general';
-  if (isForIman(m)) return 'for-iman';
+  if (repliesToOrTagsIman(m)) return 'for-iman';
+  if (isReplyToZoe(m, bot)) return 'for-zoe';
+  if (/^\s*@?iman(?![a-z])/i.test(m.text)) return 'for-iman';
   return isForZoe(m, bot) ? 'for-zoe' : 'for-the-room';
 }
 

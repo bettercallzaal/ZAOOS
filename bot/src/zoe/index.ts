@@ -1448,7 +1448,7 @@ bot.on('callback_query:data', async (ctx, next) => {
     if (pinnedMid) {
       // Feature 1: Record message context for this question
       // So when Zaal replies to this message, we can route it with the correct qid context.
-      await recordMessageContext(pinnedMid, { qid: q.qid }).catch((err) => {
+      await recordMessageContext(pinnedMid, { chatId: ctx.callbackQuery.message?.chat.id ?? gid, qid: q.qid }).catch((err) => {
         console.error('[zoe/index] failed to record question message context:', err);
       });
       await ctx.api.unpinChatMessage(gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
@@ -1473,7 +1473,7 @@ bot.on('callback_query:data', async (ctx, next) => {
         .catch(() => undefined);
       // Also record the reply message ID so if Zaal replies to this message, we know the context
       if (replyMsg?.message_id) {
-        await recordMessageContext(replyMsg.message_id, { qid: q.qid }).catch((err) => {
+        await recordMessageContext(replyMsg.message_id, { chatId: replyMsg.chat.id, qid: q.qid }).catch((err) => {
           console.error('[zoe/index] failed to record reply message context:', err);
         });
       }
@@ -1727,7 +1727,7 @@ bot.on('message_reaction', async (ctx) => {
       getTaskForMessage: async (messageId) => {
         // Feature 3: Look up task ID from persistent message context store
         try {
-          const context = await getMessageContext(messageId);
+          const context = await getMessageContext(messageId, ctx.chat?.id ?? 0);
           return context?.taskId ?? null;
         } catch (err) {
           console.error('[zoe/index] getTaskForMessage failed:', err);
@@ -2772,6 +2772,7 @@ bot.on('message:text', async (ctx) => {
         () => ({ handled: false as const }),
       );
       if (routed.handled && routed.contextType === 'question') {
+        if (pendingTypeAnswers.get(chatId) === routed.id) pendingTypeAnswers.delete(chatId);
         await ctx
           .reply(`Got your answer for "${routed.id}".`, threadId ? { message_thread_id: threadId } : {})
           .catch(() => {});
@@ -2785,7 +2786,9 @@ bot.on('message:text', async (ctx) => {
     // If Zaal just tapped a question's "Type my own" button, this message is his
     // typed answer - log it as "[answer:<qid>]" (matching the tapped-button path)
     // and stop, so the orchestrator reads it as the answer, not a topic action.
-    const awaitingQid = pendingTypeAnswers.get(chatId);
+    // Not in General: the tap stays open with no time limit, so the next line
+    // there may be meant for a person. A reply to the prompt was routed above.
+    const awaitingQid = general === 'not-general' ? pendingTypeAnswers.get(chatId) : undefined;
     if (awaitingQid) {
       pendingTypeAnswers.delete(chatId);
       // Relay answer -> route instantly + skip the [answer] log (tick would double-route).
@@ -3096,16 +3099,25 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
   // open session reads it. (Voice-answer any button-question, hands-free.)
   if (isZaalBotzV) {
     const threadId = ctx.message.message_thread_id;
-    const awaitingQid = pendingTypeAnswers.get(chatId);
     const replyOpt = threadId ? { message_thread_id: threadId } : {};
     // Same General rule as typed text, with the transcript as the text.
     const general = generalVerdict(
       { text: transcript, reply_to_message: ctx.message.reply_to_message, is_topic_message: ctx.message.is_topic_message },
       { botId: botIdHolder.value, botUsername: usernameHolder.value },
     );
-    if (general === 'for-iman' || (general === 'for-the-room' && !awaitingQid)) return;
+    if (general === 'for-iman') return;
+    // In General a voice note answers only the question it replies to. Elsewhere
+    // an open "Type my own" tap still takes it.
+    const repliedId = ctx.message.reply_to_message?.message_id;
+    const awaitingQid =
+      general === 'not-general'
+        ? pendingTypeAnswers.get(chatId)
+        : repliedId
+          ? (await getMessageContext(repliedId, chatId))?.qid
+          : undefined;
+    if (general === 'for-the-room' && !awaitingQid) return;
     if (awaitingQid) {
-      pendingTypeAnswers.delete(chatId);
+      if (pendingTypeAnswers.get(chatId) === awaitingQid) pendingTypeAnswers.delete(chatId);
       await recordAnswer(awaitingQid, transcript, 'zaalbotz-voice', String(zaalBotzGroupIdV)).catch((e) =>
         console.error('[zoe/index] voice-answer log failed:', (e as Error)?.message),
       );

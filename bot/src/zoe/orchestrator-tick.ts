@@ -523,7 +523,7 @@ export async function runNudgePing(deps: {
           { qid: t.qid, text: `Still need your answer: ${t.label}`, options: t.options },
         );
         const mid = (sent as { message_id?: number } | null)?.message_id;
-        if (mid) await recordMessageContext(mid, { qid: t.qid });
+        if (mid) await recordMessageContext(mid, { chatId: deps.groupId, qid: t.qid });
       } catch (err) {
         console.error('[zoe/nudge-ladder] re-ping failed:', (err as Error)?.message);
       }
@@ -688,7 +688,7 @@ export async function runOrchestratorTick(deps: OrchestratorTickDeps): Promise<v
             // A direct reply to this message answers the question.
             const mid = (sent as { message_id?: number } | null)?.message_id;
             if (mid) {
-              await recordMessageContext(mid, { qid: action.nextQuestion.qid }).catch((e) =>
+              await recordMessageContext(mid, { chatId: deps.groupId, qid: action.nextQuestion.qid }).catch((e) =>
                 console.error('[zoe/orchestrator] question context not recorded:', (e as Error)?.message),
               );
             }
@@ -780,7 +780,7 @@ export async function runOrchestratorTick(deps: OrchestratorTickDeps): Promise<v
           sendMessage: (id, text, opts) => deps.bot.api.sendMessage(id, text, opts as never),
           now: () => deps.now.toISOString(),
           // register message_id -> rl-<lane> so a plain Telegram reply routes back
-          recordContext: (mid, qid) => recordMessageContext(mid, { qid }),
+          recordContext: (mid, qid) => recordMessageContext(mid, { chatId: deps.groupId, qid }),
           // records the last-pushed relay (pending-answers.ts)
           armPending: (chatId, qid) => armPendingAnswer(chatId, qid),
         });

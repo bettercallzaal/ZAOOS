@@ -77,13 +77,29 @@ describe('General: ZOE speaks only when spoken to', () => {
     expect(verdict(m)).toBe('for-zoe');
   });
 
+  it("a reply to ZOE's question counts even when it opens with IMan's name", () => {
+    expect(verdict({ text: 'IMan will take it', reply_to_message: { from: ZOE } })).toBe('for-zoe');
+    // A tag is still for IMan.
+    expect(verdict({ ...mention('@iman yours', '@iman'), reply_to_message: { from: ZOE } })).toBe('for-iman');
+  });
+
+  it('an open "Type my own" takes no line in General, typed or spoken', () => {
+    expect(block("bot.on('message:text'")).toContain(
+      "const awaitingQid = general === 'not-general' ? pendingTypeAnswers.get(chatId) : undefined;",
+    );
+    const voice = block("bot.on(['message:voice', 'message:audio']");
+    expect(voice).toContain("general === 'not-general'\n        ? pendingTypeAnswers.get(chatId)");
+    expect(voice).toContain('(await getMessageContext(repliedId, chatId))?.qid');
+    expect(voice.match(/pendingTypeAnswers\.get\(chatId\)/g)).toHaveLength(2);
+  });
+
   it('leaves other topics as they were', () => {
     expect(verdict({ text: 'we ship friday', is_topic_message: true })).toBe('not-general');
   });
 
   it('typed text and voice notes both stop when not spoken to', () => {
     expect(block("bot.on('message:text'")).toContain("if (general === 'for-the-room') return;");
-    expect(block("bot.on(['message:voice', 'message:audio']")).toContain("general === 'for-the-room' && !awaitingQid");
+    expect(block("bot.on(['message:voice', 'message:audio']")).toContain("if (general === 'for-the-room' && !awaitingQid) return;");
   });
 });
 
@@ -96,8 +112,8 @@ describe("a reply to ZOE's question in General", () => {
   });
 
   it('can be routed for the questions the orchestrator posts', () => {
-    expect(TICK).toContain('recordMessageContext(mid, { qid: action.nextQuestion.qid })');
-    expect(TICK).toContain('recordMessageContext(mid, { qid: t.qid })');
+    expect(TICK).toContain('recordMessageContext(mid, { chatId: deps.groupId, qid: action.nextQuestion.qid })');
+    expect(TICK).toContain('recordMessageContext(mid, { chatId: deps.groupId, qid: t.qid })');
   });
 });
 

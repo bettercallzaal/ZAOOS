@@ -139,6 +139,9 @@ export function answerForOutcome(answers: AnswerRecord[], o: OutcomeRecord): Ans
   return best;
 }
 
+/** Telegram group ids are negative. Anything else is a DM or unknown. */
+const isGroup = (chat: string) => chat.startsWith('-');
+
 export function formatReport(o: OutcomeRecord, answer?: AnswerRecord): string {
   const lines = [`Done (${o.qid}): ${o.text}`];
   if (answer) lines.push(`You answered: ${answer.value}`);
@@ -177,7 +180,8 @@ export function openLoops(
 export function formatOpenLoops(open: AnswerRecord[], now: Date): string {
   const shown = open.slice(0, MAX_LISTED).map((a) => {
     const h = Math.round((now.getTime() - new Date(a.ts).getTime()) / 3600_000);
-    return `- ${a.qid}: ${a.value} (${h}h ago)`;
+    // This list is posted in the group, so a DM answer is named, not quoted.
+    return `- ${a.qid}: ${isGroup(a.scope) ? a.value : '(answered in private)'} (${h}h ago)`;
   });
   const more = open.length > MAX_LISTED ? [`...and ${open.length - MAX_LISTED} more`] : [];
   return [
@@ -218,7 +222,9 @@ export async function runAnswerLoopTick(deps: AnswerLoopDeps): Promise<AnswerLoo
     if (done.has(key)) continue;
     const a = answerForOutcome(answers, o);
     const chat = a && a.scope && a.scope !== 'private' ? a.scope : deps.defaultChat;
-    const ok = await deps.send(chat, formatReport(o, a), a?.messageId).catch(() => false);
+    // A private answer reported in a group is neither quoted nor replied to.
+    const visible = a && (isGroup(a.scope) || !isGroup(chat)) ? a : undefined;
+    const ok = await deps.send(chat, formatReport(o, visible), visible?.messageId).catch(() => false);
     if (!ok) continue;
     done.add(key);
     state.reported.push(key);

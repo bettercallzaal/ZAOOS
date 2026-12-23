@@ -100,6 +100,18 @@ describe('openLoops', () => {
 describe('runAnswerLoopTick', () => {
   const morning = new Date('2026-10-10T08:00:00Z'); // before the stale hour
 
+  it('never posts a DM answer into a group', async () => {
+    await recordAnswer('q1', 'secret words', 'reply-thread', 'private', { messageId: 7 });
+    await recordOutcome('q1', 'done it', 'seat');
+    const s = sender();
+    await runAnswerLoopTick({ send: s.send, defaultChat: '-999', now: morning });
+    expect(s.sent[0]).toMatchObject({ chat: '-999', replyTo: undefined });
+    expect(s.sent[0].text).not.toContain('secret words');
+    const stale = formatOpenLoops([{ ...ans('q2', '2026-10-10T10:00:00Z', 'secret words'), scope: '42' }], new Date('2026-10-10T20:00:00Z'));
+    expect(stale).toContain('- q2: (answered in private) (10h ago)');
+    expect(stale).not.toContain('secret words');
+  });
+
   it('replies under the question with what changed, once', async () => {
     await recordAnswer('q1', 'merge it', 'zaalbotz-btn', '-100', { messageId: 7 });
     await recordOutcome('q1', 'merged #3875', 'seat');

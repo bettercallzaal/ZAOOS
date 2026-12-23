@@ -218,6 +218,7 @@ import { generalVerdict, isForIman, pendingForChat } from './general-quiet';
 import { TypeAnswers, topicOf } from './type-answers';
 import { tryInstantRelayReply } from './relay-bridge';
 import { commitResearchDoc } from './research-doc';
+import { asksToResearchLink, describeSavedNote, hasPrivateRepoLink, wantsLinkResearch } from './research-intent';
 import { extractFirstUrl, findDocsMatching, isFollowUpNotResearch, wasResearched } from './research-dedupe';
 import { enqueueTurn } from './turn-queue';
 import {
@@ -415,42 +416,6 @@ async function replyChunked(
       reply_markup: isLast && opts.replyMarkup ? opts.replyMarkup : undefined,
     });
   }
-}
-
-/**
- * Detect when a message wants link analysis/research.
- * Returns true if: URL present AND research intent keywords.
- *
- * Intent keywords: research, analyze, analysis, look into, dig into,
- * thoughts, what do you think, take on, break down, summarize, what's our,
- * whats our, vet, due diligence.
- *
- * When true, the message should route to research-worker dispatch (not recall).
- */
-function wantsLinkResearch(text: string): boolean {
-  const hasUrl = /https?:\/\/\S+/i.test(text);
-  if (!hasUrl) return false;
-
-  const intentKeywords = [
-    'research',
-    'analyze',
-    'analysis',
-    'look into',
-    'dig into',
-    'thoughts',
-    'what do you think',
-    'what do you reckon',
-    'take on',
-    'break down',
-    'summarize',
-    "what's our",
-    'whats our',
-    'vet',
-    'due diligence',
-  ];
-
-  const lowerText = text.toLowerCase();
-  return intentKeywords.some((keyword) => lowerText.includes(keyword));
 }
 
 async function appendClaudeNote(body: string): Promise<number> {
@@ -2855,6 +2820,13 @@ bot.on('message:text', async (ctx) => {
       String(zaalBotzGroupId),
     ).catch((e) => console.error('[zoe/index] zaalbotz bridge-log failed:', (e as Error)?.message));
 
+    if (action.kind === 'research' && (await hasPrivateRepoLink(text))) {
+      await ctx
+        .reply('Not started: that link is not public. Send it to me in our DM with "plan:" first and say y.')
+        .catch(() => {});
+      return;
+    }
+
     if (action.kind === 'research') {
       // Dedupe guard: check if this URL was already researched
       const url = extractFirstUrl(text);
@@ -2875,7 +2847,7 @@ bot.on('message:text', async (ctx) => {
         console.error('[zoe/index] research enqueue failed:', (e as Error)?.message),
       );
       await ctx
-        .reply("On it - researching this. I'll post the doc + PR here when it lands.")
+        .reply("On it - researching this. I'll post where it was saved when it lands.")
         .catch(() => {});
       // Kick the work-loop now so it starts immediately (else waits for the 2h cron).
       void runWorkTick({
@@ -3415,7 +3387,7 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
       pendingArmed: Boolean(getPending('private')),
       whyArmed: pendingWhyReplies.has(dmChatId),
     });
-    if (resource) {
+    if (resource && !(await hasPrivateRepoLink(text))) {
       // Stage 2 dedupe (doc 2652). Both reads fail open: an unreadable queue or
       // library queues the link rather than dropping it.
       const decision = resourceDecision(resource, {
@@ -3438,7 +3410,7 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
       await enqueueWork(resourceInput(resource), { chatId: dmChatId }, 'resource');
       const depth = await queueDepth().catch(() => 0);
       await ctx.reply(
-        `Queued ${resource.owner}/${resource.repo} for a self-upgrade fit check: what we would EXTEND, build NEW, or SKIP, checked against our live code. It lands as a research doc + PR (${depth} in the work queue, at most ${selfUpgradeDailyCap()} resources a day).`,
+        `Queued ${resource.owner}/${resource.repo} for a self-upgrade fit check: what we would EXTEND, build NEW, or SKIP, checked against our live code. It lands as a private research note (${depth} in the work queue, at most ${selfUpgradeDailyCap()} resources a day).`,
       );
       featureRan('self-upgrade-intake', `${resource.owner}/${resource.repo}`);
       return;
@@ -3657,7 +3629,11 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
   // Active agent delegation: natural-language delegation in DMs
   // ("look into X", "investigate Y", "draft a brief on Z").
   const delegation = detectDelegationIntent(text);
-  if (delegation.isDelegated && delegationAllowed({ fromId: ctx.from?.id, zaalId, chatType: ctx.chat?.type })) {
+  if (
+    delegation.isDelegated &&
+    delegationAllowed({ fromId: ctx.from?.id, zaalId, chatType: ctx.chat?.type }) &&
+    !(await hasPrivateRepoLink(text))
+  ) {
     await dispatchDelegatedTask(delegation.cleanTask, delegation.kind, {
       sendAck: (ack: string) => ctx.reply(ack).catch(logSwallowed('reply')),
       workDeps: {
@@ -4198,7 +4174,10 @@ async function dispatchConcierge(
     // running after that keeps going in the background and its result is used
     // on the next message in this chat (Bonfire delves measured ~14 s).
     let recallContext: string | undefined;
-    if (recallAllowedForTurn(scope, text, wantsLinkResearch(text))) {
+    // ORD-2537: a link to a private repo never starts research by itself.
+    const privateLink = await hasPrivateRepoLink(text);
+    const linkResearch = wantsLinkResearch(text) && !privateLink;
+    if (recallAllowedForTurn(scope, text, linkResearch)) {
       try {
         const r = await turnRecall(
           recallCarry,
@@ -4227,7 +4206,7 @@ async function dispatchConcierge(
       model: conversational ? ZOE_QUICK_MODEL : undefined,
       recallContext,
       brandContext,
-      linkResearchIntent: wantsLinkResearch(text),
+      linkResearchIntent: linkResearch,
       // Conversational turns skip task/quest/thread context blocks (irrelevant overhead).
       conversational,
       // capability-gaps.ts: this call site strips the GAP line just below.
@@ -4481,16 +4460,14 @@ async function dispatchConcierge(
         .catch((e) => console.error('[zoe/terminal-grill] tail card failed:', (e as Error)?.message));
     }
 
-    // Inline research -> durable doc on main (closes the gap where research
-    // answered inline, not via the worker dispatch, never landed a doc). A
-    // private DM that is a research request (a URL + "research") commits the
-    // answer as a numbered doc + PR, same as the dispatch path. Fire-and-forget.
-    if (scope === 'private' && /https?:\/\/\S+/i.test(text) && /res[ae]arch/i.test(text)) {
+    // Inline research -> saved note (closes the gap where research answered
+    // inline, not via the worker dispatch, never landed a note). A private DM
+    // with a link and the word "research" outside the link saves the answer to
+    // the private library. Fire-and-forget.
+    if (scope === 'private' && !privateLink && asksToResearchLink(text)) {
       commitResearchDoc({ question: text, findings: result.reply })
-        .then((d) => {
-          if (d.ok) ctx.reply(`Saved to main: doc ${d.num} -> ${d.prUrl}`).catch(logSwallowed('reply'));
-        })
-        .catch((e) => console.error('[zoe/index] inline research-doc failed:', (e as Error)?.message));
+        .then((d) => ctx.reply(describeSavedNote(d)).catch(logSwallowed('reply')))
+        .catch((e) => console.error('[zoe/index] inline research note failed:', (e as Error)?.message));
     }
 
     if (process.env.DEBUG_ZOE) {
@@ -4568,8 +4545,12 @@ async function handlePlanCommand(
     const dispatchable = plan.ambiguities.length === 0 && plan.subtasks.length > 0;
     // Auto-dispatch a single research-worker task (no y/n) - a plain "research
     // this URL" shouldn't need a confirm; it's read-only + lands a doc PR.
+    // ORD-2537: with a private repo link the plan waits for his y like any other.
     const singleResearch =
-      dispatchable && plan.subtasks.length === 1 && plan.subtasks[0].worker === 'research-worker';
+      dispatchable &&
+      plan.subtasks.length === 1 &&
+      plan.subtasks[0].worker === 'research-worker' &&
+      !(await hasPrivateRepoLink(goal));
     let priorNote = '';
     // Arming a plan would replace a reflection that is waiting in the DM, and a
     // group message must never use that up.
@@ -4595,7 +4576,7 @@ async function handlePlanCommand(
       await setPending(pendingPlan);
       if (singleResearch) {
         await ctx
-          .reply('On it - researching this and saving the result to main (no confirm needed for a single research task).')
+          .reply('On it - researching this and saving the result privately (no confirm needed for a single research task).')
           .catch(() => {});
         await resolvePendingApproval(ctx, pendingPlan, { decision: 'approve-all', ids: [] });
         return;
@@ -4805,9 +4786,8 @@ async function runApprovedPlan(
           // + PR to main (trusted Node commit; the worker stays sandboxed).
           if (st.worker === 'research-worker' && res.status === 'completed' && res.output) {
             const doc = await commitResearchDoc({ question: goal, findings: res.output });
-            await ctx
-              .reply(doc.ok ? `Saved to main: doc ${doc.num} -> ${doc.prUrl}` : `(could not auto-save the research doc: ${doc.error})`)
-              .catch(() => {});
+            // Zaal's private chat, even when the plan was asked for in a group.
+            await bot.api.sendMessage(zaalId, describeSavedNote(doc)).catch(logSwallowed('sendMessage'));
           }
         },
       },

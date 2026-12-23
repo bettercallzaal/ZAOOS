@@ -11,6 +11,7 @@ import {
   isZoebotChat,
   openQuestionFor,
   saveZoebotAnswer,
+  telegramMessageId,
   zoebotIsPrivate,
   zoebotSendGate,
 } from '../zoebot-group';
@@ -118,27 +119,46 @@ describe('zoebotSendGate', () => {
     await g.call('deleteMessage', { chat_id: GROUP, message_id: 3 });
     expect(g.sent[3].payload).toEqual({ chat_id: GROUP, message_id: 3 });
   });
-  it('never forgets a moved message, however many came after it', async () => {
+  const idOf = (r: unknown) => (r as { result: { message_id: number } }).result.message_id;
+  it('never takes a group message for a moved one, or the other way round, when both have the same id', async () => {
     let n = 3;
     const g = gate(() => n);
-    for (let i = 0; i < 1000; i++) await g.call('sendMessage', { chat_id: GROUP, text: `private ${i}` });
-    await g.call('editMessageText', { chat_id: GROUP, message_id: 501, text: 'new words' });
+    const inDm = idOf(await g.call('sendMessage', { chat_id: GROUP, text: 'to the DM' }));
     n = 2;
-    await g.call('deleteMessage', { chat_id: GROUP, message_id: 501 });
-    expect(g.sent.slice(1000)).toEqual([
-      { method: 'editMessageText', payload: { chat_id: DM, message_id: 501, text: 'new words' } },
+    g.nextId(501);
+    const inGroup = idOf(await g.call('sendMessage', { chat_id: GROUP, text: 'in the group' }));
+    expect([telegramMessageId(inDm), inGroup]).toEqual([501, 501]);
+    await g.call('editMessageText', { chat_id: GROUP, message_id: inDm, text: 'old job done' });
+    await g.call('deleteMessage', { chat_id: GROUP, message_id: inGroup });
+    await g.call('deleteMessage', { chat_id: DM, message_id: inDm });
+    expect(g.sent.slice(2)).toEqual([
+      { method: 'editMessageText', payload: { chat_id: DM, message_id: 501, text: 'old job done' } },
+      { method: 'deleteMessage', payload: { chat_id: GROUP, message_id: 501 } },
       { method: 'deleteMessage', payload: { chat_id: DM, message_id: 501 } },
     ]);
   });
-  it('takes an id for the group message when the group used it last', async () => {
+  it('follows a group message whose edit moved to the DM, through the id either call gave', async () => {
     let n = 3;
     const g = gate(() => n);
-    await g.call('sendMessage', { chat_id: GROUP, text: 'to the DM' });
+    const fresh = idOf(await g.call('editMessageText', { chat_id: GROUP, message_id: 9, text: 'step 1' }));
+    for (let i = 0; i < 1000; i++) await g.call('editMessageText', { chat_id: GROUP, message_id: 1000 + i, text: 'other' });
     n = 2;
-    g.nextId(501);
-    await g.call('sendMessage', { chat_id: GROUP, text: 'in the group' });
-    await g.call('deleteMessage', { chat_id: GROUP, message_id: 501 });
-    expect(g.sent[2].payload).toEqual({ chat_id: GROUP, message_id: 501 });
+    await g.call('editMessageText', { chat_id: GROUP, message_id: 9, text: 'step 2' });
+    await g.call('editMessageText', { chat_id: GROUP, message_id: fresh, text: 'step 3' });
+    expect(g.sent.slice(-2).map((s) => s.payload)).toEqual([
+      { chat_id: DM, message_id: 501, text: 'step 2' },
+      { chat_id: DM, message_id: 501, text: 'step 3' },
+    ]);
+  });
+  it('marks every message of an album that went to the DM', async () => {
+    vi.stubEnv('ZOEBOT_GROUP_ID', String(GROUP));
+    const prev = async () => ({ ok: true, result: [{ message_id: 5 }, { message_id: 6 }] });
+    const t = zoebotSendGate({ dmChatId: () => DM, memberCount: async () => 3 });
+    const r = (await t(prev as never, 'sendMediaGroup' as never, { chat_id: GROUP, media: [] } as never)) as unknown as {
+      result: { message_id: number }[];
+    };
+    expect(r.result.every((m) => m.message_id > 2 ** 31)).toBe(true);
+    expect(r.result.map((m) => telegramMessageId(m.message_id))).toEqual([5, 6]);
   });
   it('leaves an edit of a muted send, id 0, to the loop guard', async () => {
     const g = gate(() => 3);
@@ -232,6 +252,9 @@ describe('wiring in index.ts', () => {
   });
   it('puts the send gate outside the cap, so a moved message is not counted', () => {
     expect(src.indexOf('zoebotSendGate({')).toBeGreaterThan(src.indexOf('bot.api.config.use(groupSendCap.transformer)'));
+  });
+  it('matches a typed answer by the id Telegram knows, also when the ask went to the DM', () => {
+    expect(src).toContain('setPendingType(telegramMessageId(ask.message_id)');
   });
   it('saves a tap before it says so', () => {
     for (const q of ['q', 'r']) {

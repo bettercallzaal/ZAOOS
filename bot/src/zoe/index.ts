@@ -32,6 +32,7 @@ import {
   saveZoebotAnswer,
   openQuestionFor,
   zoebotIsPrivate,
+  telegramMessageId,
   zoebotSendGate,
 } from './zoebot-group';
 import { config as loadEnv } from 'dotenv';
@@ -1080,7 +1081,7 @@ bot.callbackQuery(/^tw:([0-9a-z]+):([A-Za-z0-9_-]+):([A-D]|done|skip|type)$/, as
       const ask = await ctx.reply(`Type your answer to ${id} as a reply to this message. It goes to the seat word for word.`, {
         reply_markup: { force_reply: true, selective: true },
       });
-      await setPendingType(ask.message_id, id, page.stamp);
+      await setPendingType(telegramMessageId(ask.message_id), id, page.stamp);
       await ctx.answerCallbackQuery().catch(logSwallowed('answerCallbackQuery'));
       return;
     }

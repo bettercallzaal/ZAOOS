@@ -80,6 +80,27 @@ function asNewMessage(method: string, p: Record<string, unknown>): Record<string
 }
 
 /**
+ * Telegram counts message ids per chat, so an id from his DM can also be the id of a group
+ * message. A message that went to the DM is given back under an id no chat can have, which
+ * also says where it is: nothing to remember, and no group message can be taken for it.
+ */
+const IN_DM = 2 ** 40;
+
+/** The id Telegram knows a message by, for matching his reply to it. */
+export const telegramMessageId = (id: number): number => (id > IN_DM ? id - IN_DM : id);
+
+const messagesOf = (res: unknown): { message_id?: unknown }[] => {
+  const r = (res as { result?: unknown }).result;
+  return (Array.isArray(r) ? r : [r]).filter((m) => m && typeof m === 'object');
+};
+
+/** The same result, with every message in it marked as being in his DM. */
+function markInDm<T>(res: T): T {
+  for (const m of messagesOf(res)) if (Number(m.message_id) > 0) m.message_id = Number(m.message_id) + IN_DM;
+  return res;
+}
+
+/**
  * Checks who is in ZOEBOT at the moment of every send, not when the turn began. A
  * turn can wait in the queue or run for minutes, and commands and finished work
  * post here too. When someone else may be there, new words go to his DM instead.
@@ -91,18 +112,17 @@ export function zoebotSendGate(opts: {
   memberCount: (chatId: number) => Promise<number>;
 }): Transformer {
   /**
-   * Message id the caller holds -> the id of that message in his DM. Never trimmed: a
-   * forgotten entry would send a later edit or delete to the group. It is two numbers
-   * a message, and it starts empty at every restart.
+   * Id of a group message -> the id its words now have in his DM, after an edit that could
+   * not be shown. Never trimmed: a forgotten entry would send a later edit to the group.
    */
   const moved = new Map<number, number>();
-  const idsOf = (res: unknown): number[] => {
-    const r = (res as { result?: unknown }).result;
-    return (Array.isArray(r) ? r : [r]).map((m) => Number((m as { message_id?: unknown })?.message_id)).filter((n) => n > 0);
-  };
   return async (prev, method, payload, signal) => {
     const p = payload as Record<string, unknown>;
     const chatId = Number(p.chat_id);
+    const held = Number(p.message_id);
+    if (held > IN_DM) {
+      return prev(method, { ...p, chat_id: opts.dmChatId(), message_id: telegramMessageId(held) } as never, signal);
+    }
     if (!isZoebotChat(chatId)) return prev(method, payload, signal);
     const isPrivate = () => zoebotIsPrivate(() => opts.memberCount(chatId));
 
@@ -110,13 +130,8 @@ export function zoebotSendGate(opts: {
       const text = typeof p.text === 'string' ? p.text : '';
       const stays = FIXED_LINES.has(text) || TYPE_MY_OWN_PROMPT.test(text) || (await isPrivate());
       const { message_thread_id: _t, reply_parameters: _r, reply_to_message_id: _m, ...rest } = p;
-      const res = await prev(method, (stays ? payload : { ...rest, chat_id: opts.dmChatId() }) as never, signal);
-      // Ids are counted per chat, so the newest message to use one is the one meant.
-      for (const id of idsOf(res)) {
-        if (stays) moved.delete(id);
-        else moved.set(id, id);
-      }
-      return res;
+      if (stays) return prev(method, payload, signal);
+      return markInDm(await prev(method, { ...rest, chat_id: opts.dmChatId() } as never, signal));
     }
 
     if (!rewrites(method) && !FOLLOWS.has(method)) return prev(method, payload, signal);
@@ -128,7 +143,6 @@ export function zoebotSendGate(opts: {
       return prev(method, { ...rest, text: `${state[0]}.` } as never, signal);
     }
 
-    const held = Number(p.message_id);
     // Id 0 is a send the loop guard muted (group-reply-guard.ts); it handles the edit too.
     if (!(held > 0)) return prev(method, payload, signal);
     const inDm = moved.get(held);
@@ -141,7 +155,8 @@ export function zoebotSendGate(opts: {
     // Not something that can be sent on its own: fail, so the caller knows it was not shown.
     if (!fresh) return { ok: false, error_code: 403, description: 'ZOEBOT is not private, edit not shown' } as never;
     const res = await prev('sendMessage' as never, { ...fresh, chat_id: opts.dmChatId() } as never, signal);
-    for (const id of idsOf(res)) moved.set(held, id);
-    return res;
+    const id = Number(messagesOf(res)[0]?.message_id);
+    if (id > 0) moved.set(held, id);
+    return markInDm(res);
   };
 }

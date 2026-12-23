@@ -1,0 +1,4 @@
+# Written yeses to publish, read by scripts/privacy-guard.py from the base branch only.
+# One per line, tabs between: exact path, kind, https link to the yes, date (YYYY-MM-DD).
+# "The call is recorded" is not a yes to publishing. For a show that was live to the
+# public, link to the show.

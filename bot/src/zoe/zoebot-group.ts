@@ -121,7 +121,7 @@ export function zoebotSendGate(opts: {
     const chatId = Number(p.chat_id);
     const held = Number(p.message_id);
     if (held > IN_DM) {
-      return prev(method, { ...p, chat_id: opts.dmChatId(), message_id: telegramMessageId(held) } as never, signal);
+      return markInDm(await prev(method, { ...p, chat_id: opts.dmChatId(), message_id: telegramMessageId(held) } as never, signal));
     }
     if (!isZoebotChat(chatId)) return prev(method, payload, signal);
     const isPrivate = () => zoebotIsPrivate(() => opts.memberCount(chatId));
@@ -147,7 +147,7 @@ export function zoebotSendGate(opts: {
     if (!(held > 0)) return prev(method, payload, signal);
     const inDm = moved.get(held);
     if (inDm !== undefined) {
-      return prev(method, { ...p, chat_id: opts.dmChatId(), message_id: inDm } as never, signal);
+      return markInDm(await prev(method, { ...p, chat_id: opts.dmChatId(), message_id: inDm } as never, signal));
     }
     if (!rewrites(method) || (await isPrivate())) return prev(method, payload, signal);
 

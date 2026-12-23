@@ -16,6 +16,7 @@ import {
   getMessageContext,
   recordMessageContext,
 } from '../message-context';
+import { zoebotSendGate } from '../zoebot-group';
 
 afterEach(() => vi.clearAllMocks());
 
@@ -32,6 +33,22 @@ function stubFileExists(data: Record<string, unknown>) {
 const CHAT = -100;
 
 describe('the same message number in two chats', () => {
+  it('finds a question that ZOEBOT moved to the DM by the id his reply carries', async () => {
+    let file = '{}';
+    mockStat.mockResolvedValue({});
+    mockReadFile.mockImplementation(async () => file);
+    mockWriteFile.mockImplementation(async (_path: string, data: string) => {
+      file = data;
+    });
+    const gate = zoebotSendGate({ dmChatId: () => 42, memberCount: async () => 3 });
+    vi.stubEnv('ZOEBOT_GROUP_ID', '-100456');
+    const send = async () => ({ ok: true, result: { message_id: 501 } });
+    const asked = (await gate(send as never, 'sendMessage' as never, { chat_id: -100456, text: 'How is the site?' } as never)) as unknown as { result: { message_id: number } };
+    vi.unstubAllEnvs();
+    expect(asked.result.message_id).not.toBe(501);
+    await recordMessageContext(asked.result.message_id, { chatId: 42, qid: 'thezao-day' });
+    expect((await getMessageContext(501, 42))?.qid).toBe('thezao-day');
+  });
   it('keeps one record per chat', async () => {
     let file = '{}';
     mockStat.mockResolvedValue({});

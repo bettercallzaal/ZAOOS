@@ -185,6 +185,17 @@ describe('zoebotSendGate', () => {
     await g.call('sendPhoto', { chat_id: GROUP, photo: 'f' });
     expect(g.sent[0].payload.chat_id).toBe(DM);
   });
+  it('gives an edit in the DM back with the same marked id', async () => {
+    const g = gate(() => 3);
+    const id = (r: unknown) => (r as { result: { message_id: number } }).result.message_id;
+    const sent = id(await g.call('sendMessage', { chat_id: GROUP, text: 'x' }));
+    g.nextId(501);
+    expect(id(await g.call('editMessageText', { chat_id: GROUP, message_id: sent, text: 'y' }))).toBe(sent);
+    g.nextId(700);
+    const moved = id(await g.call('editMessageText', { chat_id: GROUP, message_id: 9, text: 'y' }));
+    g.nextId(700);
+    expect(id(await g.call('editMessageText', { chat_id: GROUP, message_id: 9, text: 'z' }))).toBe(moved);
+  });
 });
 
 describe('send cap', () => {

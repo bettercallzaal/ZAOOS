@@ -111,7 +111,7 @@ def test_reports_the_file_it_found_it_in():
 # --- MUST NOT FIRE: every observed false positive ----------------------------
 
 def test_allowlisted_zao_addresses_pass():
-    for addr in ["zaal@thezao.com", "zaalp99@gmail.com", "zoe-zao@agentmail.to",
+    for addr in ["info@thezao.com", "zaal@bettercallzaal.com", "zoe-zao@agentmail.to",
                  "hello@thezao.com", "support@thezao.com"]:
         assert not kinds(f"contact {addr} for access"), addr
 

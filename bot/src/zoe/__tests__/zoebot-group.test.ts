@@ -66,7 +66,7 @@ describe('zoebotSendGate', () => {
     };
     const t = zoebotSendGate({ dmChatId: () => DM, memberCount: async () => members() });
     const call = (method: string, payload: Record<string, unknown>) => t(prev as never, method as never, payload as never);
-    return { sent, call };
+    return { sent, call, nextId: (id: number) => { next = id - 1; } };
   }
   it('sends in the group while only the two of them are there', async () => {
     const g = gate(() => 2);
@@ -117,6 +117,34 @@ describe('zoebotSendGate', () => {
     expect(g.sent.map((s) => s.payload.chat_id)).toEqual([DM, DM, DM]);
     await g.call('deleteMessage', { chat_id: GROUP, message_id: 3 });
     expect(g.sent[3].payload).toEqual({ chat_id: GROUP, message_id: 3 });
+  });
+  it('never forgets a moved message, however many came after it', async () => {
+    let n = 3;
+    const g = gate(() => n);
+    for (let i = 0; i < 1000; i++) await g.call('sendMessage', { chat_id: GROUP, text: `private ${i}` });
+    await g.call('editMessageText', { chat_id: GROUP, message_id: 501, text: 'new words' });
+    n = 2;
+    await g.call('deleteMessage', { chat_id: GROUP, message_id: 501 });
+    expect(g.sent.slice(1000)).toEqual([
+      { method: 'editMessageText', payload: { chat_id: DM, message_id: 501, text: 'new words' } },
+      { method: 'deleteMessage', payload: { chat_id: DM, message_id: 501 } },
+    ]);
+  });
+  it('takes an id for the group message when the group used it last', async () => {
+    let n = 3;
+    const g = gate(() => n);
+    await g.call('sendMessage', { chat_id: GROUP, text: 'to the DM' });
+    n = 2;
+    g.nextId(501);
+    await g.call('sendMessage', { chat_id: GROUP, text: 'in the group' });
+    await g.call('deleteMessage', { chat_id: GROUP, message_id: 501 });
+    expect(g.sent[2].payload).toEqual({ chat_id: GROUP, message_id: 501 });
+  });
+  it('leaves an edit of a muted send, id 0, to the loop guard', async () => {
+    const g = gate(() => 3);
+    const edit = { chat_id: GROUP, message_id: 0, text: 'late words' };
+    await g.call('editMessageText', edit);
+    expect(g.sent).toEqual([{ method: 'editMessageText', payload: edit }]);
   });
   it('covers Telegram methods it has never heard of, and says when an edit was not shown', async () => {
     const g = gate(() => 3);

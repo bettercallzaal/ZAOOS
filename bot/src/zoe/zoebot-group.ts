@@ -69,7 +69,6 @@ const creates = (method: string) => /^(send|copy|forward)/.test(method) && metho
 /** Anything that changes the words of an old message. Changing only its buttons is not that. */
 const rewrites = (method: string) => /^editMessage/.test(method) && method !== 'editMessageReplyMarkup';
 const FOLLOWS = new Set(['editMessageReplyMarkup', 'deleteMessage', 'pinChatMessage', 'unpinChatMessage']);
-const MAX_MOVED = 200;
 
 /** An edited text or caption as a new message, or undefined when it is neither. */
 function asNewMessage(method: string, p: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -91,13 +90,12 @@ export function zoebotSendGate(opts: {
   dmChatId: () => number;
   memberCount: (chatId: number) => Promise<number>;
 }): Transformer {
-  /** Message id the caller holds -> the id of that message in his DM. */
+  /**
+   * Message id the caller holds -> the id of that message in his DM. Never trimmed: a
+   * forgotten entry would send a later edit or delete to the group. It is two numbers
+   * a message, and it starts empty at every restart.
+   */
   const moved = new Map<number, number>();
-  const remember = (held: number, inDm: number) => {
-    moved.delete(held);
-    moved.set(held, inDm);
-    if (moved.size > MAX_MOVED) moved.delete(moved.keys().next().value as number);
-  };
   const idsOf = (res: unknown): number[] => {
     const r = (res as { result?: unknown }).result;
     return (Array.isArray(r) ? r : [r]).map((m) => Number((m as { message_id?: unknown })?.message_id)).filter((n) => n > 0);
@@ -116,7 +114,7 @@ export function zoebotSendGate(opts: {
       // Ids are counted per chat, so the newest message to use one is the one meant.
       for (const id of idsOf(res)) {
         if (stays) moved.delete(id);
-        else remember(id, id);
+        else moved.set(id, id);
       }
       return res;
     }
@@ -143,7 +141,7 @@ export function zoebotSendGate(opts: {
     // Not something that can be sent on its own: fail, so the caller knows it was not shown.
     if (!fresh) return { ok: false, error_code: 403, description: 'ZOEBOT is not private, edit not shown' } as never;
     const res = await prev('sendMessage' as never, { ...fresh, chat_id: opts.dmChatId() } as never, signal);
-    for (const id of idsOf(res)) remember(held, id);
+    for (const id of idsOf(res)) moved.set(held, id);
     return res;
   };
 }

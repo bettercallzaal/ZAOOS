@@ -33,7 +33,7 @@ Detail is in `docs/SCOPE.md`. The post-show blanks are `handoff/packet.template.
 
 - WaveWarZ overlay: `bettercallzaal/wavewarz-overlay` redirects to `wavewarz-stream`. The widget is `/?left=&right=` and it polls `wwtracker.vercel.app`. `stream/index.html` is the public watch page on `stream.wavewarz.info`. Which of those hosts is pasted into Studio is UNCHECKED.
 - Post-show clips and transcripts: `bettercallzaal/ZAOVideoEditor`, from the YouTube VOD. This repo only files the zao-media row.
-- zao-media accepts `title` and `date`. Its workflow writes `hasTranscript: false` every time, and `content/*.json` is what generates `media-log.md`. A retry force-pushes a branch named from the title, so a repeated title can overwrite an open pull request.
+- zao-media accepts `title` and `date`. Its workflow writes `hasTranscript: false` every time, and `content/*.json` is what generates `media-log.md`. A retry force-pushes a branch named from the date and the title, so only a second show with the same date and title can overwrite an open pull request.
 - ZABAL Games overlay: still only at `src/app/overlay/zabal-games/` in ZAOOS. It has no other repo yet.
 - UNCHECKED until someone can open them: `zao-streamer-kit` (readable on 2026-10-20, not with the token used for doc 2748), `zaalclip`, `ZAODEVZ/ZAOresearch`. `ZAODEVZ/zabalgames`, `ZAOstock`, and `ZAOcowork` resolve and are public; their contents were not read, so those contents are UNCHECKED. The Studio widget host in use is UNCHECKED.
 
@@ -42,7 +42,7 @@ Detail is in `docs/SCOPE.md`. The post-show blanks are `handoff/packet.template.
 - **Restream MCP server** (`https://mcp.restream.io/mcp`, OAuth): connect it in Claude, Cursor or ChatGPT from their connector directories. Used **read-only**.
 - **Restream REST API** (developers.restream.io): for code that runs without a person, mainly the post-show pipeline. Read-only calls.
 
-Neither can invite guests, put a guest on a scene, or start the stream. Those stay in Restream Studio:
+Neither can put a guest on a scene or start the stream. The REST API can return a Studio event's guest invite link, and the read scope `stream.read` is enough to fetch it. Do not call that route: anyone with the link can join the Studio room as a guest. Invites, scenes and going live stay in Restream Studio:
 
 1. Open the event in Studio. Build the scenes and placeholders from `shows/<show>.yaml` (by hand, or by an agent with Zaal's explicit go on a test event).
 2. Guests wait in the green room for a mic and camera check.

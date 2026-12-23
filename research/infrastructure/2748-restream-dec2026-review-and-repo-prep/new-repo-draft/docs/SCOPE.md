@@ -24,7 +24,7 @@ Verified on ZAOOS branch `ws/restream-review-1215` at `bed2af322` (wording fix a
 
 ## Handoff
 
-The post-show step uses `handoff/packet.template.md`. zao-media's dispatch (`bettercallzaal/zao-media` `.github/workflows/media-api.yml`, read 2026-12-15) requires `title` and `date`. It writes `hasTranscript: false` on every item. `content/*.json` is what the build turns into `media-log.md`. A retry force-pushes `media/<slug>` where the slug comes from the title, so two shows with the same title can overwrite one open pull request.
+The post-show step uses `handoff/packet.template.md`. zao-media's dispatch (`bettercallzaal/zao-media` `.github/workflows/media-api.yml`, read 2026-12-15) requires `title` and `date`. It writes `hasTranscript: false` on every item. `content/*.json` is what the build turns into `media-log.md`. It force-pushes `media/<slug>`, and unless the payload sets `slug`, the slug is the date followed by the title. A retry updates the same branch. Two shows overwrite each other only if they have the same date and the same title.
 
 ## UNCHECKED
 

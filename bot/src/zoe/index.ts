@@ -25,10 +25,14 @@ import {
 } from './owner-only';
 import {
   ZOEBOT_NOT_PRIVATE,
+  ZOEBOT_MAX_PER_MINUTE,
   ZOEBOT_NOT_SAVED,
+  ZOEBOT_SAVED,
   isZoebotChat,
   saveZoebotAnswer,
+  openQuestionFor,
   zoebotIsPrivate,
+  zoebotSendGate,
 } from './zoebot-group';
 import { config as loadEnv } from 'dotenv';
 import { sendChunkedToTelegram } from './tg-chunk';
@@ -494,6 +498,8 @@ installUpdateGuards(bot, { exemptIds: () => [zaalId] });
 // it mutes the chat for 10 minutes and posts one line to ZAAL BOTZ (the ops chat is
 // exempt from the cap). Private chats are untouched. In-memory: a restart clears it.
 const groupSendCap = createGroupSendCap({
+  // ZOEBOT is a chat with Zaal: a voice note alone takes two messages.
+  maxFor: (chat) => (isZoebotChat(Number(chat)) ? ZOEBOT_MAX_PER_MINUTE : undefined),
   opsChatId: () => groupIds().zaalBotzGroup,
   onTrip: (chatId) => {
     const line = `ZOE loop guard: chat ${chatId} hit 3 messages in 60s, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
@@ -507,6 +513,10 @@ const groupSendCap = createGroupSendCap({
   },
 });
 bot.api.config.use(groupSendCap.transformer);
+// Runs before the cap: a private line for ZOEBOT goes to Zaal's DM when anyone else is in there.
+bot.api.config.use(
+  zoebotSendGate({ dmChatId: () => zaalId, memberCount: (id) => bot.api.getChatMemberCount(id) }),
+);
 
 const usernameHolder: { value: string | null } = { value: null };
 const botIdHolder: { value: number | null } = { value: null };
@@ -1427,9 +1437,11 @@ bot.on('callback_query:data', async (ctx, next) => {
       await recordMessageContext(pinnedMid, { chatId: ctx.callbackQuery.message?.chat.id ?? gid, qid: q.qid }).catch((err) => {
         console.error('[zoe/index] failed to record question message context:', err);
       });
-      await ctx.api.unpinChatMessage(ctx.callbackQuery.message?.chat.id ?? gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
     }
     if (q.isType) {
+      if (pinnedMid) {
+        await ctx.api.unpinChatMessage(ctx.callbackQuery.message?.chat.id ?? gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
+      }
       const cbChat = ctx.callbackQuery.message?.chat?.id;
       if (cbChat) pendingTypeAnswers.open(cbChat, topicOf(ctx.callbackQuery.message), q.qid);
       await ctx.answerCallbackQuery({ text: 'Reply with your answer.' });
@@ -1454,6 +1466,16 @@ bot.on('callback_query:data', async (ctx, next) => {
         });
       }
     } else {
+      // answers.jsonl first (durable, findable by qid), then the recent/ bridge line.
+      // 2026-10-08: 33 answers in ten minutes left eight readable in the ring buffer.
+      // Saved before anything says "got it"; on a failure the buttons and the pin stay.
+      const saved = await saveZoebotAnswer(() =>
+        recordAnswer(q.qid, q.value, 'zaalbotz-btn', tapped, { messageId: pinnedMid }),
+      );
+      if (!saved) {
+        await ctx.answerCallbackQuery({ text: 'I could not save that. Please tap again.', show_alert: true });
+        return;
+      }
       await ctx.answerCallbackQuery({ text: 'Got it.' });
       await ctx
         .editMessageText(`Answered (${q.qid}): ${q.value}`, { reply_markup: { inline_keyboard: [] } })
@@ -1461,11 +1483,6 @@ bot.on('callback_query:data', async (ctx, next) => {
       if (pinnedMid) {
         await ctx.api.unpinChatMessage(ctx.callbackQuery.message?.chat.id ?? gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
       }
-      // answers.jsonl first (durable, findable by qid), then the recent/ bridge line.
-      // 2026-10-08: 33 answers in ten minutes left eight readable in the ring buffer.
-      await recordAnswer(q.qid, q.value, 'zaalbotz-btn', tapped, { messageId: pinnedMid }).catch((e) =>
-        console.error('[zoe/index] q-answer log failed:', (e as Error)?.message),
-      );
     }
     return;
   }
@@ -1478,19 +1495,23 @@ bot.on('callback_query:data', async (ctx, next) => {
   if (r) {
     const gid = groupIds().zaalBotzGroup;
     const tapped = tapScope(ctx.callbackQuery.message?.chat);
+    const mid = ctx.callbackQuery.message?.message_id;
+    const saved = await saveZoebotAnswer(() =>
+      recordAnswer(r.qid, r.reaction, 'zaalbotz-btn', tapped, { messageId: mid }),
+    );
+    if (!saved) {
+      await ctx.answerCallbackQuery({ text: 'I could not save that. Please tap again.', show_alert: true });
+      return;
+    }
     await ctx.answerCallbackQuery({ text: 'Got it.' });
     await ctx
       .editMessageText(`Answered (${r.qid}): ${r.reaction}`, {
         reply_markup: { inline_keyboard: [] },
       })
       .catch(logSwallowed('editMessageText'));
-    const mid = ctx.callbackQuery.message?.message_id;
     if (mid) {
-      await ctx.api.unpinChatMessage(gid, mid).catch(logSwallowed('unpinChatMessage'));
+      await ctx.api.unpinChatMessage(ctx.callbackQuery.message?.chat.id ?? gid, mid).catch(logSwallowed('unpinChatMessage'));
     }
-    await recordAnswer(r.qid, r.reaction, 'zaalbotz-btn', tapped, { messageId: mid }).catch((e) =>
-      console.error('[zoe/index] r-answer log failed:', (e as Error)?.message),
-    );
     return;
   }
 
@@ -2606,7 +2627,7 @@ bot.on('message:text', async (ctx) => {
       const result = await handleReplyRoute(ctx, { isFromZaal: true });
       if (result.handled) {
         if (result.contextType === 'question') {
-          await ctx.reply(`Got your answer for ${result.id}. Processing...`);
+          await ctx.reply(result.saved === false ? ZOEBOT_NOT_SAVED : `Got your answer for ${result.id}. Processing...`);
         } else if (result.contextType === 'task') {
           await ctx.reply(`Got your reply to task ${result.id}. Processing...`);
         }
@@ -2721,16 +2742,20 @@ bot.on('message:text', async (ctx) => {
     if (ctx.message.reply_to_message?.message_id) {
       const routed = await handleReplyRoute(ctx, { isFromZaal: true }).catch(() => ({ handled: false as const }));
       if (routed.handled && routed.contextType === 'question') {
-        if (routed.id) pendingTypeAnswers.close(chatId, routed.id);
-        await ctx.reply('Got your answer.').catch(logSwallowed('reply'));
+        const saved = routed.saved !== false;
+        if (saved && routed.id) pendingTypeAnswers.close(chatId, routed.id);
+        await ctx.reply(saved ? ZOEBOT_SAVED : ZOEBOT_NOT_SAVED).catch(logSwallowed('reply'));
         return;
       }
     }
-    const awaiting = pendingTypeAnswers.get(chatId, topicOf(ctx.message));
+    const awaiting = openQuestionFor(
+      pendingTypeAnswers.get(chatId, topicOf(ctx.message)),
+      ctx.message.reply_to_message,
+    );
     if (awaiting) {
       const saved = await saveZoebotAnswer(() => recordAnswer(awaiting, text, 'zoebot-type', String(chatId)));
       if (saved) pendingTypeAnswers.close(chatId, awaiting);
-      await ctx.reply(saved ? 'Got your answer.' : ZOEBOT_NOT_SAVED).catch(logSwallowed('reply'));
+      await ctx.reply(saved ? ZOEBOT_SAVED : ZOEBOT_NOT_SAVED).catch(logSwallowed('reply'));
       return;
     }
     if (!(await zoebotIsPrivate(() => ctx.getChatMemberCount()))) {
@@ -2780,9 +2805,10 @@ bot.on('message:text', async (ctx) => {
         () => ({ handled: false as const }),
       );
       if (routed.handled && routed.contextType === 'question') {
-        if (routed.id) pendingTypeAnswers.close(chatId, routed.id);
+        const saved = routed.saved !== false;
+        if (saved && routed.id) pendingTypeAnswers.close(chatId, routed.id);
         await ctx
-          .reply(`Got your answer for "${routed.id}".`, threadId ? { message_thread_id: threadId } : {})
+          .reply(saved ? `Got your answer for "${routed.id}".` : ZOEBOT_NOT_SAVED, threadId ? { message_thread_id: threadId } : {})
           .catch(() => {});
         return;
       }
@@ -3119,7 +3145,7 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
     const repliedZ = ctx.message.reply_to_message?.message_id;
     const awaitingZ =
       (repliedZ ? (await getMessageContext(repliedZ, chatId))?.qid : undefined) ??
-      pendingTypeAnswers.get(chatId, topicOf(ctx.message));
+      openQuestionFor(pendingTypeAnswers.get(chatId, topicOf(ctx.message)), ctx.message.reply_to_message);
     if (awaitingZ) {
       const saved = await saveZoebotAnswer(() => recordAnswer(awaitingZ, transcript, 'zoebot-voice', String(chatId)));
       if (saved) pendingTypeAnswers.close(chatId, awaitingZ);

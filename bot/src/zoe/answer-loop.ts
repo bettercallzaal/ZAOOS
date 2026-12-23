@@ -177,11 +177,12 @@ export function openLoops(
   return out.sort((x, y) => x.ts.localeCompare(y.ts));
 }
 
-export function formatOpenLoops(open: AnswerRecord[], now: Date): string {
+export function formatOpenLoops(open: AnswerRecord[], now: Date, chat: string): string {
   const shown = open.slice(0, MAX_LISTED).map((a) => {
     const h = Math.round((now.getTime() - new Date(a.ts).getTime()) / 3600_000);
-    // This list is posted in the group, so a DM answer is named, not quoted.
-    return `- ${a.qid}: ${isGroup(a.scope) ? a.value : '(answered in private)'} (${h}h ago)`;
+    // An answer is quoted only in the chat it was given in, and named elsewhere.
+    const elsewhere = isGroup(a.scope) ? '(answered in another chat)' : '(answered in private)';
+    return `- ${a.qid}: ${a.scope === chat ? a.value : elsewhere} (${h}h ago)`;
   });
   const more = open.length > MAX_LISTED ? [`...and ${open.length - MAX_LISTED} more`] : [];
   return [
@@ -238,7 +239,7 @@ export async function runAnswerLoopTick(deps: AnswerLoopDeps): Promise<AnswerLoo
   if (state.lastStaleDay !== today && deps.now.getUTCHours() >= (deps.staleHourUtc ?? 13)) {
     const open = openLoops(answers, outcomes, deps.now);
     if (open.length) {
-      const ok = await deps.send(deps.defaultChat, formatOpenLoops(open, deps.now)).catch(() => false);
+      const ok = await deps.send(deps.defaultChat, formatOpenLoops(open, deps.now, deps.defaultChat)).catch(() => false);
       if (ok) staleListed = open.length;
     }
     // Set even when empty or failed: one attempt a day, never a retry storm.

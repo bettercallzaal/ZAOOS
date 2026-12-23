@@ -10,7 +10,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { generalVerdict, pendingForChat, type GroupMessage } from '../general-quiet';
+import { tapScope } from '../answers';
+import { generalVerdict, isForIman, pendingForChat, type GroupMessage } from '../general-quiet';
+import { TYPE_ANSWER_TTL_MS, TypeAnswers, topicOf } from '../type-answers';
 
 const read = (f: string) => readFileSync(fileURLToPath(new URL(`../${f}`, import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
 const INDEX = read('index.ts');
@@ -49,7 +51,7 @@ describe('a message to IMan in General', () => {
     const h = block("bot.on('message:text'");
     const stop = h.indexOf("if (general === 'for-iman') return;");
     expect(stop).toBeGreaterThan(-1);
-    for (const later of ['handleReplyRoute(ctx, { isFromZaal: isFromZaal(ctx) })', 'pendingTypeAnswers.get(chatId)', 'sender: \'zaalbotz\'']) {
+    for (const later of ['handleReplyRoute(ctx, { isFromZaal: isFromZaal(ctx) })', 'pendingTypeAnswers.get(chatId, ', 'sender: \'zaalbotz\'']) {
       expect(h.indexOf(later), later).toBeGreaterThan(stop);
     }
   });
@@ -77,20 +79,20 @@ describe('General: ZOE speaks only when spoken to', () => {
     expect(verdict(m)).toBe('for-zoe');
   });
 
-  it("a reply to ZOE's question counts even when it opens with IMan's name", () => {
+  it("a reply to ZOE's question counts even when it names or tags IMan", () => {
     expect(verdict({ text: 'IMan will take it', reply_to_message: { from: ZOE } })).toBe('for-zoe');
-    // A tag is still for IMan.
-    expect(verdict({ ...mention('@iman yours', '@iman'), reply_to_message: { from: ZOE } })).toBe('for-iman');
+    expect(verdict({ ...mention('@iman can take it', '@iman'), reply_to_message: { from: ZOE } })).toBe('for-zoe');
   });
 
   it('an open "Type my own" takes no line in General, typed or spoken', () => {
-    expect(block("bot.on('message:text'")).toContain(
-      "const awaitingQid = general === 'not-general' ? pendingTypeAnswers.get(chatId) : undefined;",
+    const typed = block("bot.on('message:text'");
+    expect(typed).toContain(
+      "general === 'not-general' && !isForIman(ctx.message, bot_)\n        ? pendingTypeAnswers.get(chatId, topicOf(ctx.message))",
     );
     const voice = block("bot.on(['message:voice', 'message:audio']");
-    expect(voice).toContain("general === 'not-general'\n        ? pendingTypeAnswers.get(chatId)");
+    expect(voice).toContain("general === 'not-general'\n        ? isForIman(spoken, bot_)\n          ? undefined");
     expect(voice).toContain('(await getMessageContext(repliedId, chatId))?.qid');
-    expect(voice.match(/pendingTypeAnswers\.get\(chatId\)/g)).toHaveLength(2);
+    for (const h of [typed, voice]) expect(h.match(/pendingTypeAnswers\.get\(/g)).toHaveLength(1);
   });
 
   it('leaves other topics as they were', () => {
@@ -148,5 +150,64 @@ describe('reflections and approvals stay private', () => {
     expect(plan).toContain("!inDm && prior?.kind === 'await-reflection'");
     // A submission review is not opened in a group.
     expect(block("bot.command('bonfire'")).toContain("ctx.chat.type !== 'private'");
+  });
+});
+
+describe('a "Type my own" wait', () => {
+  const CHAT = -100;
+
+  it('takes the next line in the topic it was tapped in, and no other', () => {
+    const w = new TypeAnswers();
+    w.open(CHAT, 12, 'q1', 0);
+    expect(w.get(CHAT, 34, 1)).toBeUndefined();
+    expect(w.get(CHAT, undefined, 1)).toBeUndefined();
+    expect(w.get(-200, 12, 1)).toBeUndefined();
+    expect(w.get(CHAT, 12, 1)).toBe('q1');
+  });
+
+  it('expires', () => {
+    const w = new TypeAnswers();
+    w.open(CHAT, 12, 'q1', 0);
+    expect(w.get(CHAT, 12, TYPE_ANSWER_TTL_MS - 1)).toBe('q1');
+    expect(w.get(CHAT, 12, TYPE_ANSWER_TTL_MS)).toBeUndefined();
+  });
+
+  it('ends once the question is answered', () => {
+    const w = new TypeAnswers();
+    w.open(CHAT, 12, 'q1', 0);
+    w.close(CHAT, 'q1');
+    expect(w.get(CHAT, 12, 1)).toBeUndefined();
+  });
+
+  it('reads no topic on General or a DM, where a reply can still carry a thread id', () => {
+    expect(topicOf({ message_thread_id: 9 })).toBeUndefined();
+    expect(topicOf({ message_thread_id: 9, is_topic_message: true })).toBe(9);
+  });
+
+  it('skips a line for IMan in another topic', () => {
+    expect(isForIman({ ...mention('@iman yours', '@iman'), is_topic_message: true }, BOT)).toBe(true);
+    expect(isForIman({ text: 'IMan can you look', is_topic_message: true }, BOT)).toBe(true);
+    expect(isForIman({ text: 'ship friday', is_topic_message: true }, BOT)).toBe(false);
+    // A topic IMan opened: its first message is not a reply to IMan.
+    const opened = { from: IMAN, forum_topic_created: {} };
+    expect(isForIman({ text: 'ship friday', is_topic_message: true, reply_to_message: opened }, BOT)).toBe(false);
+  });
+
+  it('opens on the tap, for that topic', () => {
+    expect(INDEX).toContain('pendingTypeAnswers.open(cbChat, topicOf(ctx.callbackQuery.message), q.qid)');
+  });
+});
+
+describe('a button answer is recorded against the chat it was tapped in', () => {
+  it('keeps a DM tap private and names a group by its id', () => {
+    expect(tapScope({ id: 42, type: 'private' })).toBe('private');
+    expect(tapScope(undefined)).toBe('private');
+    expect(tapScope({ id: -200, type: 'supergroup' })).toBe('-200');
+  });
+
+  it('for option and reaction buttons both', () => {
+    expect(INDEX).toContain("recordAnswer(q.qid, q.value, 'zaalbotz-btn', tapped,");
+    expect(INDEX).toContain("recordAnswer(r.qid, r.reaction, 'zaalbotz-btn', tapped,");
+    expect(INDEX.match(/const tapped = tapScope\(ctx\.callbackQuery\.message\?\.chat\);/g)).toHaveLength(2);
   });
 });

@@ -19,7 +19,8 @@ export interface GroupMessage {
   /** Typed text, or the transcript of a voice note. */
   text: string;
   entities?: ReadonlyArray<{ type: string; offset: number; length: number; user?: Person }>;
-  reply_to_message?: { from?: Person };
+  /** forum_topic_created marks the first message of a forum topic. */
+  reply_to_message?: { from?: Person; forum_topic_created?: object };
   /** True inside a forum topic. General messages do not carry it. */
   is_topic_message?: boolean;
 }
@@ -62,17 +63,25 @@ function isForZoe(m: GroupMessage, bot: BotIdentity): boolean {
   );
 }
 
+/**
+ * The message is meant for IMan: it replies to IMan, tags IMan or opens with
+ * IMan's name. A reply to ZOE is checked first and is never for IMan: "@iman
+ * can take it" sent as a reply answers her question.
+ */
+export function isForIman(m: GroupMessage, bot: BotIdentity): boolean {
+  // In a forum topic a message that replies to nothing still carries the topic's
+  // first message as its reply, so whoever opened the topic is not replied to.
+  const own = m.reply_to_message?.forum_topic_created ? { ...m, reply_to_message: undefined } : m;
+  if (isReplyToZoe(own, bot)) return false;
+  return repliesToOrTagsIman(own) || /^\s*@?iman(?![a-z])/i.test(own.text);
+}
+
 export type GeneralVerdict = 'not-general' | 'for-iman' | 'for-zoe' | 'for-the-room';
 
-/**
- * A message that tags or replies to IMan gets no answer. A reply to ZOE counts
- * even when it opens with IMan's name ("IMan will take it" answers her question).
- */
+/** A message for IMan gets no answer. */
 export function generalVerdict(m: GroupMessage, bot: BotIdentity): GeneralVerdict {
   if (m.is_topic_message) return 'not-general';
-  if (repliesToOrTagsIman(m)) return 'for-iman';
-  if (isReplyToZoe(m, bot)) return 'for-zoe';
-  if (/^\s*@?iman(?![a-z])/i.test(m.text)) return 'for-iman';
+  if (isForIman(m, bot)) return 'for-iman';
   return isForZoe(m, bot) ? 'for-zoe' : 'for-the-room';
 }
 

@@ -214,7 +214,8 @@ import {
   sleepKeyboard,
 } from './sleep-checkin';
 import { FA_CALLBACK, FA_FINISHED_TEXT, faKeyboard, faStepText, faWalkthroughEnabled, nextStep, parseFaCallback } from './fa-walkthrough';
-import { generalVerdict, pendingForChat } from './general-quiet';
+import { generalVerdict, isForIman, pendingForChat } from './general-quiet';
+import { TypeAnswers, topicOf } from './type-answers';
 import { tryInstantRelayReply } from './relay-bridge';
 import { commitResearchDoc } from './research-doc';
 import { extractFirstUrl, findDocsMatching, isFollowUpNotResearch, wasResearched } from './research-dedupe';
@@ -288,7 +289,7 @@ import { installCrashGuard } from './crash-guard';
 import { logTopicThreadId } from './curator';
 import { putDraft, getDraft, removeDraft, draftKeyboard, parseDraftCallback } from './drafts';
 import { parseQuestionCallback, parseReactionCallback } from './questions';
-import { recordAnswer } from './answers';
+import { recordAnswer, tapScope } from './answers';
 import { applyThreadOps, summarizeThreadOps } from './thread-ops';
 import { loadThreads, deleteThread, renderOpenThreadsBlock } from './threads';
 import { ackPush } from './proactive';
@@ -1343,11 +1344,12 @@ bot.command('zoldraft', async (ctx) => {
 // marks the draft posted (real per-kind routing is a follow-up), Skip drops it,
 // Edit prompts for a revision. Always answerCallbackQuery so the button spinner
 // clears.
-// When Zaal taps a question's "Type my own" button, we remember the qid keyed by
-// chat id; his NEXT free-text message in that chat is then logged as the answer
+// When Zaal taps a question's "Type my own" button, we remember the qid for that
+// chat and topic; his NEXT free-text message there is then logged as the answer
 // ("[answer:<qid>]"), so a typed answer reaches the orchestrator the same way a
 // tapped one does (Fable audit fix - without this, typed answers were untagged).
-const pendingTypeAnswers = new Map<number, string>();
+// The wait expires (type-answers.ts).
+const pendingTypeAnswers = new TypeAnswers();
 
 // Capture quality gate (card b8cba711): a DM capture with no why/who context is
 // held here instead of boarding silently; ZOE asks ONE button question. Keyed by
@@ -1442,6 +1444,8 @@ bot.on('callback_query:data', async (ctx, next) => {
   const q = parseQuestionCallback(ctx.callbackQuery.data);
   if (q) {
     const gid = groupIds().zaalBotzGroup;
+    // The chat the tap came from, not always the group: an answer is quoted only there.
+    const tapped = tapScope(ctx.callbackQuery.message?.chat);
     // Unpin the question once Zaal engages with it (zao-ask pins each question so
     // open ones stay easy to find; answering clears it from the pin list).
     const pinnedMid = ctx.callbackQuery.message?.message_id;
@@ -1455,7 +1459,7 @@ bot.on('callback_query:data', async (ctx, next) => {
     }
     if (q.isType) {
       const cbChat = ctx.callbackQuery.message?.chat?.id;
-      if (cbChat) pendingTypeAnswers.set(cbChat, q.qid);
+      if (cbChat) pendingTypeAnswers.open(cbChat, topicOf(ctx.callbackQuery.message), q.qid);
       await ctx.answerCallbackQuery({ text: 'Reply with your answer.' });
       // Clear the buttons (like Post/Skip) so the question can't be re-tapped,
       // and show it's awaiting a typed reply.
@@ -1487,7 +1491,7 @@ bot.on('callback_query:data', async (ctx, next) => {
       }
       // answers.jsonl first (durable, findable by qid), then the recent/ bridge line.
       // 2026-10-08: 33 answers in ten minutes left eight readable in the ring buffer.
-      await recordAnswer(q.qid, q.value, 'zaalbotz-btn', String(gid), { messageId: pinnedMid }).catch((e) =>
+      await recordAnswer(q.qid, q.value, 'zaalbotz-btn', tapped, { messageId: pinnedMid }).catch((e) =>
         console.error('[zoe/index] q-answer log failed:', (e as Error)?.message),
       );
     }
@@ -1501,6 +1505,7 @@ bot.on('callback_query:data', async (ctx, next) => {
   const r = parseReactionCallback(ctx.callbackQuery.data);
   if (r) {
     const gid = groupIds().zaalBotzGroup;
+    const tapped = tapScope(ctx.callbackQuery.message?.chat);
     await ctx.answerCallbackQuery({ text: 'Got it.' });
     await ctx
       .editMessageText(`Answered (${r.qid}): ${r.reaction}`, {
@@ -1511,7 +1516,7 @@ bot.on('callback_query:data', async (ctx, next) => {
     if (mid) {
       await ctx.api.unpinChatMessage(gid, mid).catch(logSwallowed('unpinChatMessage'));
     }
-    await recordAnswer(r.qid, r.reaction, 'zaalbotz-btn', String(gid), { messageId: mid }).catch((e) =>
+    await recordAnswer(r.qid, r.reaction, 'zaalbotz-btn', tapped, { messageId: mid }).catch((e) =>
       console.error('[zoe/index] r-answer log failed:', (e as Error)?.message),
     );
     return;
@@ -2759,7 +2764,8 @@ bot.on('message:text', async (ctx) => {
 
     // General is a chat for people (general-quiet.ts). A message to IMan is not
     // ZOE's, so it stops here: no answer, no lane, no bridge log.
-    const general = generalVerdict(ctx.message, { botId: botIdHolder.value, botUsername: usernameHolder.value });
+    const bot_ = { botId: botIdHolder.value, botUsername: usernameHolder.value };
+    const general = generalVerdict(ctx.message, bot_);
     if (general === 'for-iman') return;
 
     // NATIVE REPLY ROUTING: if Zaal replied DIRECTLY to a message with recorded
@@ -2772,7 +2778,7 @@ bot.on('message:text', async (ctx) => {
         () => ({ handled: false as const }),
       );
       if (routed.handled && routed.contextType === 'question') {
-        if (pendingTypeAnswers.get(chatId) === routed.id) pendingTypeAnswers.delete(chatId);
+        if (routed.id) pendingTypeAnswers.close(chatId, routed.id);
         await ctx
           .reply(`Got your answer for "${routed.id}".`, threadId ? { message_thread_id: threadId } : {})
           .catch(() => {});
@@ -2786,11 +2792,14 @@ bot.on('message:text', async (ctx) => {
     // If Zaal just tapped a question's "Type my own" button, this message is his
     // typed answer - log it as "[answer:<qid>]" (matching the tapped-button path)
     // and stop, so the orchestrator reads it as the answer, not a topic action.
-    // Not in General: the tap stays open with no time limit, so the next line
-    // there may be meant for a person. A reply to the prompt was routed above.
-    const awaitingQid = general === 'not-general' ? pendingTypeAnswers.get(chatId) : undefined;
+    // Not in General, where the next line may be meant for a person, and never a
+    // line for IMan. A reply to the prompt was routed above.
+    const awaitingQid =
+      general === 'not-general' && !isForIman(ctx.message, bot_)
+        ? pendingTypeAnswers.get(chatId, topicOf(ctx.message))
+        : undefined;
     if (awaitingQid) {
-      pendingTypeAnswers.delete(chatId);
+      pendingTypeAnswers.close(chatId, awaitingQid);
       // Relay answer -> route instantly + skip the [answer] log (tick would double-route).
       if (await tryInstantRelayReply(awaitingQid, text, new Date().toISOString())) {
         await ctx
@@ -3101,23 +3110,24 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
     const threadId = ctx.message.message_thread_id;
     const replyOpt = threadId ? { message_thread_id: threadId } : {};
     // Same General rule as typed text, with the transcript as the text.
-    const general = generalVerdict(
-      { text: transcript, reply_to_message: ctx.message.reply_to_message, is_topic_message: ctx.message.is_topic_message },
-      { botId: botIdHolder.value, botUsername: usernameHolder.value },
-    );
+    const spoken = { text: transcript, reply_to_message: ctx.message.reply_to_message, is_topic_message: ctx.message.is_topic_message };
+    const bot_ = { botId: botIdHolder.value, botUsername: usernameHolder.value };
+    const general = generalVerdict(spoken, bot_);
     if (general === 'for-iman') return;
     // In General a voice note answers only the question it replies to. Elsewhere
-    // an open "Type my own" tap still takes it.
+    // an open "Type my own" tap in the same topic takes it, unless it is for IMan.
     const repliedId = ctx.message.reply_to_message?.message_id;
     const awaitingQid =
       general === 'not-general'
-        ? pendingTypeAnswers.get(chatId)
+        ? isForIman(spoken, bot_)
+          ? undefined
+          : pendingTypeAnswers.get(chatId, topicOf(ctx.message))
         : repliedId
           ? (await getMessageContext(repliedId, chatId))?.qid
           : undefined;
     if (general === 'for-the-room' && !awaitingQid) return;
     if (awaitingQid) {
-      if (pendingTypeAnswers.get(chatId) === awaitingQid) pendingTypeAnswers.delete(chatId);
+      pendingTypeAnswers.close(chatId, awaitingQid);
       await recordAnswer(awaitingQid, transcript, 'zaalbotz-voice', String(zaalBotzGroupIdV)).catch((e) =>
         console.error('[zoe/index] voice-answer log failed:', (e as Error)?.message),
       );

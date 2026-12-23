@@ -90,7 +90,7 @@ describe('openLoops', () => {
   });
   it('formats with ages and caps the list at 10', () => {
     const many = Array.from({ length: 12 }, (_, i) => ans(`q${i}`, '2026-10-10T10:00:00Z'));
-    const text = formatOpenLoops(many, now);
+    const text = formatOpenLoops(many, now, many[0].scope);
     expect(text).toContain('12 answers with nothing reported back yet');
     expect(text).toContain('- q0: a (10h ago)');
     expect(text).toContain('...and 2 more');
@@ -107,9 +107,19 @@ describe('runAnswerLoopTick', () => {
     await runAnswerLoopTick({ send: s.send, defaultChat: '-999', now: morning });
     expect(s.sent[0]).toMatchObject({ chat: '-999', replyTo: undefined });
     expect(s.sent[0].text).not.toContain('secret words');
-    const stale = formatOpenLoops([{ ...ans('q2', '2026-10-10T10:00:00Z', 'secret words'), scope: '42' }], new Date('2026-10-10T20:00:00Z'));
+    const stale = formatOpenLoops([{ ...ans('q2', '2026-10-10T10:00:00Z', 'secret words'), scope: '42' }], new Date('2026-10-10T20:00:00Z'), '-999');
     expect(stale).toContain('- q2: (answered in private) (10h ago)');
     expect(stale).not.toContain('secret words');
+  });
+
+  it('quotes an answer in the daily list only in the chat it was given in', () => {
+    const text = formatOpenLoops(
+      [{ ...ans('q3', '2026-10-10T10:00:00Z', 'other words'), scope: '-200' }],
+      new Date('2026-10-10T20:00:00Z'),
+      '-999',
+    );
+    expect(text).toContain('- q3: (answered in another chat) (10h ago)');
+    expect(text).not.toContain('other words');
   });
 
   it('replies under the question with what changed, once', async () => {

@@ -216,7 +216,6 @@ import {
 import { FA_CALLBACK, FA_FINISHED_TEXT, faKeyboard, faStepText, faWalkthroughEnabled, nextStep, parseFaCallback } from './fa-walkthrough';
 import { generalVerdict, isForIman, pendingForChat } from './general-quiet';
 import { TypeAnswers, topicOf } from './type-answers';
-import { handleTypeTap } from './type-tap';
 import { tryInstantRelayReply } from './relay-bridge';
 import { commitResearchDoc } from './research-doc';
 import { asksToResearchLink, describeSavedNote, hasPrivateRepoLink, wantsLinkResearch } from './research-intent';
@@ -302,6 +301,8 @@ import { botLoopGuard } from '../bot-loop-guard';
 import { installUpdateGuards } from '../bot-update-guards';
 import { createGroupSendCap, groupReplyVerdict, progressMessagesAllowed } from './group-reply-guard';
 import { installSendBudget, runWithSendClass } from './send-budget';
+import { handleOpenQuestionReply, handleOpenQuestionTap } from './open-question-tap';
+import { runOpenQuestionsPass } from './open-questions-run';
 import { readLaneSnapshot, renderLanes } from './lanes-board';
 import { getCompanionPulse, renderCompanionOverview } from './companion';
 import { detectDelegationIntent, dispatchDelegatedTask, delegationAllowed } from './agent-delegation';
@@ -1409,6 +1410,7 @@ bot.on('callback_query:data', async (ctx, next) => {
   // Claude Code session reads it via the bridge and posts the next question.
   const q = parseQuestionCallback(ctx.callbackQuery.data);
   if (q) {
+    if (await handleOpenQuestionTap(ctx, q, () => void runOpenQuestionsPass(bot))) return;
     const gid = groupIds().zaalBotzGroup;
     // The chat the tap came from, not always the group: an answer is quoted only there.
     const tapped = tapScope(ctx.callbackQuery.message?.chat);
@@ -1421,9 +1423,32 @@ bot.on('callback_query:data', async (ctx, next) => {
       await recordMessageContext(pinnedMid, { chatId: ctx.callbackQuery.message?.chat.id ?? gid, qid: q.qid }).catch((err) => {
         console.error('[zoe/index] failed to record question message context:', err);
       });
+      await ctx.api.unpinChatMessage(gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
     }
     if (q.isType) {
-      await handleTypeTap(ctx, q.qid, pendingTypeAnswers, gid);
+      const cbChat = ctx.callbackQuery.message?.chat?.id;
+      if (cbChat) pendingTypeAnswers.open(cbChat, topicOf(ctx.callbackQuery.message), q.qid);
+      await ctx.answerCallbackQuery({ text: 'Reply with your answer.' });
+      // Clear the buttons (like Post/Skip) so the question can't be re-tapped,
+      // and show it's awaiting a typed reply.
+      await ctx
+        .editMessageText(`Answering (${q.qid}) - reply with your text.`, {
+          reply_markup: { inline_keyboard: [] },
+        })
+        .catch(logSwallowed('editMessageText'));
+      const replyMsg = await ctx
+        .reply(`Reply to this thread with your answer for "${q.qid}".`, {
+          ...(ctx.callbackQuery.message?.message_thread_id
+            ? { message_thread_id: ctx.callbackQuery.message.message_thread_id }
+            : {}),
+        })
+        .catch(() => undefined);
+      // Also record the reply message ID so if Zaal replies to this message, we know the context
+      if (replyMsg?.message_id) {
+        await recordMessageContext(replyMsg.message_id, { chatId: replyMsg.chat.id, qid: q.qid }).catch((err) => {
+          console.error('[zoe/index] failed to record reply message context:', err);
+        });
+      }
     } else {
       await ctx.answerCallbackQuery({ text: 'Got it.' });
       await ctx
@@ -2717,6 +2742,7 @@ bot.on('message:text', async (ctx) => {
     // no button tap needed. Mirrors the private-DM handleReplyRoute path so a
     // plain reply to a relay message routes back to its lane.
     if (ctx.message.reply_to_message?.message_id) {
+      if (isFromZaal(ctx) && (await handleOpenQuestionReply(ctx, text, 'typed', () => void runOpenQuestionsPass(bot)))) return;
       const routed = await handleReplyRoute(ctx, { isFromZaal: isFromZaal(ctx) }).catch(
         () => ({ handled: false as const }),
       );
@@ -3064,6 +3090,7 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
     const bot_ = { botId: botIdHolder.value, botUsername: usernameHolder.value };
     const general = generalVerdict(spoken, bot_);
     if (general === 'for-iman') return;
+    if (isFromZaal(ctx) && (await handleOpenQuestionReply(ctx, transcript, 'voice', () => void runOpenQuestionsPass(bot)))) return;
     // In General a voice note answers only the question it replies to. Elsewhere
     // an open "Type my own" tap in the same topic takes it, unless it is for IMan.
     const repliedId = ctx.message.reply_to_message?.message_id;

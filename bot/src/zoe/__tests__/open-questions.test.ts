@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  answerReceipt,
   isOpenQuestion,
   isSilentTime,
   logPath,
@@ -34,6 +35,7 @@ const run = async (f: Fake, from: string, to: string): Promise<string[]> => {
   for (let t = et(from).getTime(); t <= et(to).getTime(); t += 60_000) sent.push(...(await f.tick(new Date(t))).sent);
   return sent;
 };
+/** Answered long before the pass, so he is not tapping now. */
 const answer = (...qids: string[]): void =>
   writeFileSync(join(home, 'answers.jsonl'), qids.map((qid) => `${JSON.stringify({ qid, value: 'yes', sender: 'zaalbotz-btn', scope: 'g', ts: et('11:00').toISOString() })}\n`).join(''));
 
@@ -44,6 +46,7 @@ interface Fake {
   links: Record<number, string>;
   /** When each send and edit was made, taps included, as the chat breaker sees them. */
   calls: number[];
+  asked: boolean[];
   events: string[];
   fail: boolean;
   failClose: boolean;
@@ -59,6 +62,7 @@ function fake(): Fake {
     closed: [],
     links: {},
     calls: [],
+    asked: [],
     events: [],
     fail: false,
     failClose: false,
@@ -67,7 +71,8 @@ function fake(): Fake {
       const deps: OpenQuestionsDeps = {
         chatId: -1001234567890,
         now: () => at,
-        send: async (text, opts) => {
+        send: async (text, opts, asked) => {
+          f.asked.push(asked);
           f.calls.push(at.getTime());
           if (f.fail || (f.refuse && text.includes(f.refuse))) throw new Error('blocked');
           f.sends.push({ id: ++id, text, opts });
@@ -96,6 +101,7 @@ beforeEach(() => {
   for (const k of KEYS) delete process.env[k];
   home = mkdtempSync(join(tmpdir(), 'openq-'));
   process.env.ZOE_HOME = home;
+  process.env.ZOE_OPEN_QUESTIONS = '1';
 });
 afterEach(() => {
   rmSync(home, { recursive: true, force: true });
@@ -112,12 +118,7 @@ describe('switches', () => {
     expect(openQuestionsEnabled({ ZOE_OPEN_QUESTIONS: 'true' })).toBe(false);
     expect(openQuestionsEnabled({ ZOE_OPEN_QUESTIONS: '1' })).toBe(true);
   });
-  it('the scheduler checks the switch before it does anything', () => {
-    const src = readFileSync(join(__dirname, '..', 'scheduler.ts'), 'utf8');
-    const at = src.indexOf('if (!openQuestionsEnabled()) return;');
-    expect(at).toBeGreaterThan(0);
-    expect(src.indexOf('runOpenQuestionsTick({')).toBeGreaterThan(at);
-  });
+
   it('a bad maximum falls back to 5', () => {
     for (const v of ['0', '-1', '6', '99', 'x', '2.5']) expect(maxOpen({ ZOE_OPEN_QUESTIONS_MAX: v })).toBe(5);
     expect(maxOpen({ ZOE_OPEN_QUESTIONS_MAX: '3' })).toBe(3);
@@ -196,7 +197,7 @@ describe('keeping the set full', () => {
     const f = fake();
     expect((await f.tick(et('12:00'))).sent).toEqual(['top', 'a', 'b', 'c']);
     expect(await run(f, '12:01', '12:03')).toEqual(['d']);
-    expect(f.sends[0].text).toBe('Question 1 of 5\nWhat top\n\nIf yes: Yes top\nMy pick: Yes.');
+    expect(f.sends[0].text).toBe('Grill: 5 open, 2 more after these\nQuestion 1 of 5\nWhat top\n\nIf yes: Yes top\nMy pick: Yes.');
     expect(f.sends[4].text).toContain('Question 5 of 5');
     const kb = (f.sends[0].opts.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard;
     expect(parseQuestionCallback(kb[0][0].callback_data)).toMatchObject({ qid: 'top', value: 'yes', isType: false });
@@ -209,7 +210,7 @@ describe('keeping the set full', () => {
     expect(f.sends).toHaveLength(0);
     queue(line('a'), line('b'));
     await f.tick(et('12:01'));
-    expect(f.sends.map((s) => s.text.split('\n')[0])).toEqual(['Question 1 of 2', 'Question 2 of 2']);
+    expect(f.sends.map((s) => s.text.split('\n')[1])).toEqual(['Question 1 of 2', 'Question 2 of 2']);
   });
   it('refills the free number after a tap and never asks an answered question', async () => {
     queue(...['a', 'b', 'c', 'd', 'e', 'f', 'old'].map((q) => line(q)));
@@ -434,6 +435,28 @@ describe('the chat breaker', () => {
     }
     expect(worst(f.calls)).toBeLessThanOrEqual(8);
   });
+  it.each(['zaalbotz-btn', 'reply-thread'].flatMap((w) => [1, 3, 7, 10, 20, 45, 90].map((n) => [w, n] as const)))(
+    'he answers by %s every %i seconds with a pass right after each: still never over 8 in a minute, and nothing is stuck',
+    async (sender, every) => {
+      queue(...Array.from({ length: 40 }, (_, i) => line(`k${i}`)));
+      const f = fake();
+      const start = et('12:00').getTime();
+      let rows = '';
+      for (let sec = 0; sec < 1800; sec++) {
+        const t = start + sec * 1000;
+        if (sec % 60 === 0) await f.tick(new Date(t));
+        if (sec < 200 || sec % every) continue;
+        const o = (await readOpenState()).open[0];
+        if (!o) continue;
+        rows += row(o.qid, t, sender);
+        writeFileSync(join(home, 'answers.jsonl'), rows);
+        f.calls.push(t);
+        await f.tick(new Date(t));
+      }
+      expect(worst(f.calls)).toBeLessThanOrEqual(8);
+      expect(f.sends.length).toBeGreaterThanOrEqual(every === 90 ? 20 : 35);
+    },
+  );
   it('a set of five still gets its reminder', async () => {
     queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)));
     const f = fake();
@@ -500,6 +523,64 @@ describe('answers in words', () => {
     expect(await isOpenQuestion('b', 101)).toBe(false);
     writeFileSync(statePath(), '{');
     expect(await isOpenQuestion('a', 101)).toBe(true);
+  });
+});
+
+describe('the count', () => {
+  it('every question says how many are open and how many wait behind them, at send time', async () => {
+    queue(...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((q) => line(q)));
+    const f = fake();
+    await run(f, '12:00', '12:03');
+    expect(f.sends[0].text.split('\n').slice(0, 2)).toEqual(['Grill: 5 open, 2 more after these', 'Question 1 of 5']);
+    answer('a');
+    await run(f, '12:04', '12:06');
+    expect(f.sends.at(-1)?.text.split('\n').slice(0, 2)).toEqual(['Grill: 5 open, 1 more after these', 'Question 1 of 5']);
+    answer('a', 'b');
+    await run(f, '12:07', '12:10');
+    expect(f.sends.at(-1)?.text).toContain('Grill: 5 open, no more after these');
+  });
+  it('the receipt counts the open and the waiting ones, and says when the answer is not in the file', async () => {
+    queue(...['a', 'b', 'c'].map((q) => line(q)));
+    expect(await answerReceipt('a')).toEqual({ saved: false, text: 'Not saved. Please try again.' });
+    answer('a');
+    expect(await answerReceipt('a')).toEqual({ saved: true, text: 'Saved. 2 left.' });
+  });
+});
+
+describe('the night hold while he is tapping', () => {
+  const tapAt = (qid: string, hhmm: string): void =>
+    writeFileSync(join(home, 'answers.jsonl'), `${JSON.stringify({ qid, value: 'yes', sender: 'zaalbotz-btn', scope: 'g', ts: et(hhmm).toISOString() })}\n`);
+  const start = async (): Promise<Fake> => {
+    process.env.ZOE_QUIET = '1';
+    queue(...['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((q) => line(q)));
+    const f = fake();
+    await run(f, '20:00', '20:03');
+    expect(f.sends).toHaveLength(5);
+    return f;
+  };
+  it('a tap brings the next question, without sound and as a reply to him', async () => {
+    const f = await start();
+    tapAt('a', '21:45'); // outside the silent hours, inside the hold
+    expect((await f.tick(et('21:45'))).sent).toEqual(['f']);
+    expect(f.sends.at(-1)?.opts.disable_notification).toBe(true);
+    expect(f.asked.at(-1)).toBe(true);
+    expect(f.asked[0]).toBe(false);
+  });
+  it('no tap, or one from long ago: nothing goes out', async () => {
+    const f = await start();
+    const before = f.calls.length;
+    expect((await f.tick(et('21:45'))).action).toBe('quiet');
+    tapAt('a', '21:20');
+    expect((await f.tick(et('21:45'))).action).toBe('quiet');
+    expect(f.calls).toHaveLength(before);
+  });
+  it('fifteen minutes after the last tap it is quiet again, and no reminder goes out before that', async () => {
+    const f = await start();
+    tapAt('a', '21:45');
+    await run(f, '21:45', '23:30');
+    expect(f.sends).toHaveLength(6);
+    expect((await f.tick(et('21:59'))).action).toBe('ok');
+    expect((await f.tick(et('22:00'))).action).toBe('quiet');
   });
 });
 

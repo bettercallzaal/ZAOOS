@@ -17,9 +17,9 @@
  *
  * SOUND. Between 18:45 and 21:30 and between 22:00 and 04:00 Eastern every send
  * has disable_notification (ZOE_OPEN_QUESTIONS_SILENT, "HH:MM-HH:MM,...").
- * The quiet window (quiet-window.ts) still wins: while ZOE_QUIET holds sends,
- * this sends nothing at all, silent or not. Holding a reminder would only
- * deliver a pile of stale ones at 04:45.
+ * While the quiet window (quiet-window.ts) holds sends, this sends nothing,
+ * with one exception: he answered a question in the last 15 minutes. Then the
+ * refill goes out, silent, as a reply to him. A reminder never does.
  *
  * NUMBERS. A question keeps the number it was sent with and a refill takes the
  * free number. Renumbering would mean editing open messages, and an edit that
@@ -33,7 +33,7 @@
  *
  * TYPED ANSWERS. Every question sent is recorded in message-context.ts, so a
  * reply to it is saved as its answer; a pass records it again if that was lost.
- * "Type my own" leaves the text and the buttons in place (type-tap.ts), and the
+ * "Type my own" leaves the text and the buttons (open-question-tap.ts), and the
  * next pass closes a question that was answered in words.
  *
  * THE CHAT BREAKER (bot-update-guards.ts) refuses a chat for 5 minutes above 8
@@ -42,7 +42,7 @@
  * just made, the answers just given and one per open question still fit. A full
  * set goes out as 4, then 1. Other ZOE messages in the same group are not counted.
  *
- * A tap only records an answer (index.ts, the q: callback). Nothing here acts
+ * A tap only records an answer (open-question-tap.ts). Nothing here acts
  * on one, and an id that other code acts on is refused (RESERVED_PREFIXES).
  *
  * Files, all under ZOE_HOME: open-questions-queue.jsonl (append only, written
@@ -61,6 +61,9 @@ import { easternMinute, inQuietWindow, quietEnabled } from './quiet-window';
 
 export const FIRST_REMINDER_MS = 15 * 60_000;
 export const NEXT_REMINDER_MS = 30 * 60_000;
+/** He is at it: he answered a question this recently. Not longer than
+ *  FIRST_REMINDER_MS, or a reminder could go out in the night hold. */
+export const TAPPING_MS = 15 * 60_000;
 /** After a send that did not arrive. A retry each minute would queue a copy each minute. */
 export const RETRY_MS = 15 * 60_000;
 /** A question that failed twice waits longer than the rest, so one that can
@@ -111,6 +114,8 @@ export interface OpenState {
   /** Last reminder since baseMs, or null. */
   remindedMs: number | null;
   retryAfterMs: number;
+  /** His last answer to a question of the set, in ms. */
+  tapMs: number;
   /** Every qid seen answered. Not empty while answers.jsonl reads empty = a fault. */
   answered: string[];
   /** qid -> when it may be tried again, for questions that did not arrive. */
@@ -126,6 +131,7 @@ export const emptyOpenState = (): OpenState => ({
   baseMs: 0,
   remindedMs: null,
   retryAfterMs: 0,
+  tapMs: 0,
   answered: [],
   failed: {},
   refused: [],
@@ -254,8 +260,9 @@ export function reminderDueMs(s: OpenState): number {
   return s.remindedMs === null ? s.baseMs + FIRST_REMINDER_MS : s.remindedMs + NEXT_REMINDER_MS;
 }
 
-export function questionText(q: QueuedQuestion, slot: number, of: number): string {
-  return [`Question ${slot} of ${of}`, q.what, '', `If yes: ${q.onYes}`, `My pick: ${q.pick}`].join('\n');
+/** `more`: how many wait behind the open ones. */
+export function questionText(q: QueuedQuestion, slot: number, of: number, more: number): string {
+  return [`Grill: ${of} open, ${more || 'no'} more after these`, `Question ${slot} of ${of}`, q.what, '', `If yes: ${q.onYes}`, `My pick: ${q.pick}`].join('\n');
 }
 
 export function reminderText(count: number, chatId: number, messageId: number): string {
@@ -288,14 +295,30 @@ export async function readOpenState(): Promise<OpenState> {
   return { ...emptyOpenState(), ...s };
 }
 
-/** Is this message one of the open questions? A state that cannot be read counts
+/** Is this question open (and is this its message, when one is given)? A state that cannot be read counts
  *  as yes: a question left standing is better than one with no text or buttons. */
-export async function isOpenQuestion(qid: string, messageId: number): Promise<boolean> {
+export async function isOpenQuestion(qid: string, messageId?: number): Promise<boolean> {
+  if (!openQuestionsEnabled()) return false;
   try {
-    return (await readOpenState()).open.some((o) => o.qid === qid && o.messageId === messageId);
+    return (await readOpenState()).open.some((o) => o.qid === qid && (messageId === undefined || o.messageId === messageId));
   } catch (e) {
     console.error('[zoe/open-questions] state unreadable:', (e as Error)?.message);
     return true;
+  }
+}
+
+/** What to tell him about his answer, read back from the files. "left" counts the open ones and the waiting ones. */
+export async function answerReceipt(qid: string): Promise<{ saved: boolean; text: string }> {
+  const notSaved = { saved: false, text: 'Not saved. Please try again.' };
+  try {
+    const { questions } = parseQueue((await readOrNull(queuePath())) ?? '');
+    const answers = await readAnswers();
+    if (!answers.some((a) => a.qid === qid)) return notSaved;
+    const answered = new Set([...(await readOpenState()).answered, ...answers.map((a) => a.qid)]);
+    return { saved: true, text: `Saved. ${questions.filter((q) => !answered.has(q.qid)).length} left.` };
+  } catch (e) {
+    console.error('[zoe/open-questions] receipt failed:', (e as Error)?.message);
+    return (await readAnswers({ qid })).length ? { saved: true, text: 'Saved.' } : notSaved;
   }
 }
 
@@ -308,8 +331,9 @@ async function writeOpenState(s: OpenState): Promise<void> {
 
 export interface OpenQuestionsDeps {
   chatId: number;
-  /** Resolves to the message id; throws when the message did not reach Telegram. */
-  send: (text: string, opts: Record<string, unknown>) => Promise<number>;
+  /** Resolves to the message id; throws when the message did not reach Telegram.
+   *  `asked`: he is answering right now, so this is a reply to him. */
+  send: (text: string, opts: Record<string, unknown>, asked: boolean) => Promise<number>;
   /** Take the buttons off a message and replace its text; throws when it could not. */
   close: (messageId: number, text: string) => Promise<void>;
   /** Remember that a reply to this message answers this question. Default: message-context.ts. */
@@ -334,23 +358,26 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
   const clock = deps.now ?? (() => new Date());
   const now = clock();
   const r: TickResult = { action: 'ok', answered: [], sent: [], displaced: [], reminded: false };
-  if (quietEnabled() && inQuietWindow(now)) return { ...r, action: 'quiet' };
-
   const s = await readOpenState();
   const answers = await readAnswers();
   if (!answers.length && s.answered.length) return { ...r, action: 'answers-unread' };
   const answered = new Set([...s.answered, ...answers.map((a) => a.qid)]);
   s.answered = [...answered];
+  const tapped = s.open.filter((o) => answered.has(o.qid));
+  const taps = answers.filter((a) => tapped.some((o) => o.qid === a.qid)).map((a) => Date.parse(a.ts));
+  s.tapMs = Math.max(s.tapMs, ...taps.filter(Number.isFinite));
+  const tapping = now.getTime() - s.tapMs < TAPPING_MS;
+  const held = quietEnabled() && inQuietWindow(now);
+  if (held && !tapping) return { ...r, action: 'quiet' };
 
   const { questions, refused } = parseQueue((await readOrNull(queuePath())) ?? '');
   const fresh = refused.filter((x) => !s.refused.includes(x));
   if (fresh.length) console.error(`[zoe/open-questions] not asked: ${fresh.join('; ')}`);
   s.refused = refused;
 
-  const tapped = s.open.filter((o) => answered.has(o.qid));
   if (tapped.length) {
     r.answered = tapped.map((o) => o.qid);
-    // A tap already took the buttons off (index.ts). A typed or spoken answer did not.
+    // A tap already took the buttons off (open-question-tap.ts). A typed or spoken answer did not.
     const byButton = new Set(answers.filter((a) => a.sender === 'zaalbotz-btn').map((a) => a.qid));
     s.closing.push(...tapped.filter((o) => !byButton.has(o.qid)).map((o) => ({ ...o, tries: 0 })));
     s.open = s.open.filter((o) => !answered.has(o.qid));
@@ -360,7 +387,7 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
   await writeOpenState(s);
 
   const byQid = new Map(questions.map((q) => [q.qid, q]));
-  const silent = isSilentTime(now) ? { disable_notification: true } : {};
+  const silent = held || isSilentTime(now) ? { disable_notification: true } : {};
   const log = (kind: string, qid: string, messageId: number): Promise<void> =>
     fs
       .appendFile(logPath(), `${JSON.stringify({ at: clock().toISOString(), kind, qid, messageId, silent: 'disable_notification' in silent })}\n`)
@@ -418,7 +445,8 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
 
     const max = maxOpen();
     const waiting = questions.filter((q) => !answered.has(q.qid) && now.getTime() >= (s.failed[q.qid] ?? 0) && !s.open.some((o) => o.qid === q.qid));
-    const total = Math.min(max, waiting.length + s.open.length);
+    const all = questions.filter((q) => !answered.has(q.qid)).length;
+    const total = Math.min(max, all);
     for (const q of waiting) {
       if (s.open.length >= max) {
         const ranked = s.open.map((o) => ({ o, rank: rank(byQid.get(o.qid) as QueuedQuestion) }));
@@ -433,10 +461,11 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
       while (s.open.some((o) => o.slot === slot)) slot++;
       s.failed[q.qid] = now.getTime() + (q.qid in s.failed ? FAILED_QUESTION_MS : RETRY_MS);
       count();
-      const messageId = await deps.send(questionText(q, slot, Math.max(total, slot)), {
-        ...silent,
-        reply_markup: { inline_keyboard: questionButtons(q) },
-      });
+      const messageId = await deps.send(
+        questionText(q, slot, Math.max(total, slot), all - total),
+        { ...silent, reply_markup: { inline_keyboard: questionButtons(q) } },
+        tapping,
+      );
       delete s.failed[q.qid];
       s.open.push({ qid: q.qid, slot, messageId });
       s.baseMs = now.getTime();
@@ -453,7 +482,7 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
         questions.indexOf(byQid.get(b.qid) as QueuedQuestion) < questions.indexOf(byQid.get(a.qid) as QueuedQuestion) ? b : a,
       );
       count();
-      const messageId = await deps.send(reminderText(s.open.length, deps.chatId, top.messageId), silent);
+      const messageId = await deps.send(reminderText(s.open.length, deps.chatId, top.messageId), silent, false);
       s.remindedMs = now.getTime();
       await writeOpenState(s);
       // With one question open a reply to the reminder can only mean that one.

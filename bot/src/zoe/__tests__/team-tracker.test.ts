@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readCockpitTasks } from '../../cockpit/adapters';
+import { fetchCockpitTasks, readCockpitTasks } from '../../cockpit/adapters';
 import { getTeamMemberMap, getOpenTeamTasks, runTeamDigest, formatTeamTasks, teamTrackerConfigured, summarizeTeamForBrief, zaalFocusForBrief, buildTeamTaskRow, capturePriority, formatTeamDigest, buildPrioritiesEpisode, buildTeamContextBlock, formatOwnerDigest, isBareCapture, splitCapturesByQuality, type TeamTask } from '../team-tracker';
 
 // ── capture quality gate (card b8cba711) ────────────────────────────────────
@@ -305,13 +305,33 @@ describe('team board availability', () => {
     } finally { vi.unstubAllGlobals(); }
   });
 
-  it.each([{ id: 7 }, { status: true }, { priority: 1 }, { notes: {} }])('rejects malformed cockpit rows %j', async bad => {
+  it('keeps the good cockpit rows when one row has a blank title', async () => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    vi.stubGlobal('fetch', async () => Response.json([
+      { id: 'good', status: 'todo', title: 'Synthetic' },
+      { id: 'blank', status: 'todo', title: '  ' },
+      null,
+    ]));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const onSkipped = vi.fn();
+      expect((await readCockpitTasks(onSkipped))?.map((t) => t.id)).toEqual(['good']);
+      expect(onSkipped).toHaveBeenCalledWith(2);
+      expect((await fetchCockpitTasks()).map((t) => t.id)).toEqual(['good']);
+      expect(warn).toHaveBeenCalledWith('[cockpit] skipped 2 malformed task row(s): blank, no id');
+    } finally { warn.mockRestore(); vi.unstubAllGlobals(); }
+  });
+
+  it.each([{ id: 7 }, { status: true }, { priority: 1 }, { notes: {} }])('skips malformed cockpit rows %j', async bad => {
     vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
     vi.stubEnv('COWORK_TRACKER_KEY', 'test');
     const row = { id: 'a', status: 'todo', title: 'Synthetic', ...bad };
     vi.stubGlobal('fetch', async () => Response.json([row]));
     try {
-      expect(await readCockpitTasks()).toBeNull();
+      const onSkipped = vi.fn();
+      expect(await readCockpitTasks(onSkipped)).toEqual([]);
+      expect(onSkipped).toHaveBeenCalledWith(1);
       if ('priority' in bad) expect(await getOpenTeamTasks()).toBeNull();
     } finally { vi.unstubAllGlobals(); }
   });

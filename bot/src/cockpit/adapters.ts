@@ -70,8 +70,20 @@ export async function fetchCockpitTasks(): Promise<CockpitTask[]> {
   return (await readCockpitTasks()) ?? [];
 }
 
-/** Digests must distinguish a failed read from a confirmed empty board. */
-export async function readCockpitTasks(): Promise<CockpitTask[] | null> {
+function isValidRow(row: RawRow): boolean {
+  return (
+    [row?.id, row?.title, row?.status].every((v) => typeof v === 'string' && v.trim()) &&
+    [row.priority, row.due, row.project, row.notes, row.legacy_id, row.legacy_source, row.updated_at, row.created_at]
+      .every((v) => v == null || typeof v === 'string') &&
+    (row.metadata == null || (typeof row.metadata === 'object' && !Array.isArray(row.metadata)))
+  );
+}
+
+/**
+ * Digests must distinguish a failed read from a confirmed empty board.
+ * A malformed row is skipped, logged and reported through onSkipped. The good rows are kept.
+ */
+export async function readCockpitTasks(onSkipped?: (count: number) => void): Promise<CockpitTask[] | null> {
   const base = process.env.COWORK_TRACKER_URL;
   const key = process.env.COWORK_TRACKER_KEY;
   if (!base || !key) return null;
@@ -92,12 +104,15 @@ export async function readCockpitTasks(): Promise<CockpitTask[] | null> {
     }).finally(() => clearTimeout(timer));
     if (!res.ok) return null;
     const rows = (await res.json()) as RawRow[];
-    if (!Array.isArray(rows) || rows.some(row =>
-      ![row?.id, row?.title, row?.status].every(v => typeof v === 'string' && v.trim()) ||
-      ![row.priority, row.due, row.project, row.notes, row.legacy_id, row.legacy_source, row.updated_at, row.created_at]
-        .every(v => v == null || typeof v === 'string') ||
-      (row.metadata != null && (typeof row.metadata !== 'object' || Array.isArray(row.metadata))))) return null;
-    return rows.map(toCockpitTask);
+    if (!Array.isArray(rows)) return null;
+    const good = rows.filter(isValidRow);
+    const skipped = rows.length - good.length;
+    if (skipped) {
+      const ids = rows.filter((row) => !isValidRow(row)).map((row) => String(row?.id ?? 'no id'));
+      console.warn(`[cockpit] skipped ${skipped} malformed task row(s): ${ids.join(', ')}`);
+      onSkipped?.(skipped);
+    }
+    return good.map(toCockpitTask);
   } catch {
     return null;
   }

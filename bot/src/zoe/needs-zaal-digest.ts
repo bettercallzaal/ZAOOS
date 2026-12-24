@@ -257,6 +257,8 @@ export function formatNeedsZaalDigest(opts: {
   decisions: NeedsZaalTask[];
   boardUnavailable?: boolean;
   boardLimited?: boolean;
+  /** Malformed board rows that were left out of this read. */
+  boardSkipped?: number;
   lanesUnavailable?: boolean;
   /** Zaal tapped Stop grill: questions are counted, not shown, and no cards follow. */
   grillPaused?: boolean;
@@ -282,7 +284,8 @@ export function formatNeedsZaalDigest(opts: {
         '',
       ]
     : [];
-  if (total === 0 && !opts.boardUnavailable && !opts.boardLimited && !opts.lanesUnavailable) {
+  const boardPartial = Boolean(opts.boardLimited || opts.boardSkipped);
+  if (total === 0 && !opts.boardUnavailable && !boardPartial && !opts.lanesUnavailable) {
     const clear = `📋 **Needs Zaal Digest — ${slotLabel}**\n\n✨ All clear! No items due <48h, no lane grill questions, and no open board decisions.`;
     return deferredBlock.length ? `${clear}\n\n${deferredBlock.join('\n').trimEnd()}` : clear;
   }
@@ -291,8 +294,9 @@ export function formatNeedsZaalDigest(opts: {
     `📋 **Needs Zaal Digest — ${slotLabel}**`,
     ...(opts.boardUnavailable ? ['Team board unavailable. Due tasks and decisions are unknown.'] : []),
     ...(opts.boardLimited ? [`Showing only the first ${COCKPIT_TASK_LIMIT} board rows. Further decisions may exist.`] : []),
+    ...(opts.boardSkipped ? [`Skipped ${opts.boardSkipped} malformed board row${opts.boardSkipped === 1 ? '' : 's'}. Further due tasks or decisions may exist.`] : []),
     ...(opts.lanesUnavailable ? ['Lane questions unavailable or incomplete.'] : []),
-    ...(opts.boardUnavailable || opts.boardLimited || opts.lanesUnavailable ? [] : [`*${total} item${total === 1 ? '' : 's'} needing your eyes or tap:*`]),
+    ...(opts.boardUnavailable || boardPartial || opts.lanesUnavailable ? [] : [`*${total} item${total === 1 ? '' : 's'} needing your eyes or tap:*`]),
     '',
   ];
 
@@ -301,7 +305,7 @@ export function formatNeedsZaalDigest(opts: {
     for (const t of due) {
       const dueStr = t.due ? new Date(t.due).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Soon';
       if (opts.grillPaused && decisionIds.has(t.id)) {
-        lines.push(`Decision deadline (Due: ${dueStr})`);
+        lines.push(`• [card ${t.id.slice(0, 8)}] **${t.title}** (Due: ${dueStr})`);
         continue;
       }
       lines.push(`• **${t.title}** (Due: ${dueStr}${decisionIds.has(t.id) ? ', decision needed' : ''})`);
@@ -314,7 +318,7 @@ export function formatNeedsZaalDigest(opts: {
 
   if (opts.grillPaused) {
     const held = opts.laneAsks.length + opts.decisions.length;
-    if (opts.lanesUnavailable || opts.boardLimited) lines.push('Grill paused. Question count unavailable.');
+    if (opts.lanesUnavailable || boardPartial) lines.push('Grill paused. Question count unavailable.');
     else if (opts.boardUnavailable) lines.push(`Grill paused. Lane questions held: ${opts.laneAsks.length}. Tap Resume grill to see them again.`);
     else lines.push(`Grill paused: ${held} question${held === 1 ? '' : 's'} held (${opts.laneAsks.length} from lanes, ${opts.decisions.length} board decisions). Tap Resume grill to see them again.`);
     if (deferredBlock.length) lines.push('', ...deferredBlock);
@@ -387,7 +391,10 @@ export async function runNeedsZaalDigest(opts: {
     lanesUnavailable = true;
   });
 
-  const cockpitTasks = await readCockpitTasks();
+  let boardSkipped = 0;
+  const cockpitTasks = await readCockpitTasks((count) => {
+    boardSkipped = count;
+  });
 
   const adaptedTasks: NeedsZaalTask[] = (cockpitTasks ?? []).map((t) => ({
     id: t.id,
@@ -402,11 +409,13 @@ export async function runNeedsZaalDigest(opts: {
   const { dueSoon, decisions } = filterNeedsZaalTasks(adaptedTasks, now);
 
   const autoDeferred = await readAutoDeferred(now.getTime() - 24 * 3600 * 1000);
-  const boardLimited = cockpitTasks !== null && cockpitTasks.length >= COCKPIT_TASK_LIMIT;
+  const boardLimited = cockpitTasks !== null && cockpitTasks.length + boardSkipped >= COCKPIT_TASK_LIMIT;
+  const boardComplete = cockpitTasks !== null && !boardLimited && !boardSkipped;
   const digestText = formatNeedsZaalDigest({
     timeSlot: opts.timeSlot,
     boardUnavailable: cockpitTasks === null,
     boardLimited,
+    boardSkipped,
     lanesUnavailable,
     dueSoon,
     laneAsks,
@@ -453,9 +462,9 @@ export async function runNeedsZaalDigest(opts: {
 
   return {
     delivered: !blocked,
-    dueCount: cockpitTasks && !boardLimited ? dueSoon.length : null,
+    dueCount: boardComplete ? dueSoon.length : null,
     laneCount: lanesUnavailable ? null : laneAsks.length,
-    decisionCount: cockpitTasks && !boardLimited ? decisions.length : null,
+    decisionCount: boardComplete ? decisions.length : null,
     vault,
     grillPaused,
   };

@@ -96,9 +96,46 @@ describe('needs-zaal digest and the Stop grill pause', () => {
     const { r, sent } = await run();
     expect(r).toMatchObject({ dueCount: null, decisionCount: null });
     expect(sent).toHaveLength(1);
-    expect(sent[0].text).toContain('Decision deadline');
+    expect(sent[0].text).toMatch(/\[card 0\] \*\*\[decision\] Pick the venue\*\* \(Due: /);
     expect(sent[0].text).toContain('Question count unavailable');
-    expect(sent[0].text).not.toMatch(/Pick the venue|Tap inline|200 board decisions/);
+    expect(sent[0].text).not.toMatch(/Tap inline|200 board decisions/);
+  });
+
+  it('paused: a due decision keeps its title and card id but no recommendation or buttons', async () => {
+    process.env.ZOE_GRILL_STOP = '1';
+    await setGrillPaused(true);
+    const [task] = (await readCockpitTasks())!;
+    vi.mocked(readCockpitTasks).mockResolvedValueOnce([{ ...task, due: '2026-10-08T13:00:00Z', notes: 'Recommended: the old hall' }]);
+    const { sent } = await run();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toContain('[card card-123] **[decision] Pick the venue** (Due: ');
+    expect(sent[0].text).not.toMatch(/Recommended|the old hall|ship the widget/);
+  });
+
+  it.each([false, true])('names a skipped board row and claims no total (grill paused: %s)', async paused => {
+    if (paused) {
+      process.env.ZOE_GRILL_STOP = '1';
+      await setGrillPaused(true);
+    }
+    await fs.writeFile(join(dir, 'handoffs', 'status', 'lane-a.md'), '');
+    vi.mocked(readCockpitTasks).mockImplementationOnce(async onSkipped => {
+      onSkipped?.(1);
+      return [];
+    });
+    const { r, sent } = await run();
+    expect(r).toMatchObject({ dueCount: null, decisionCount: null });
+    expect(sent[0].text).toContain('Skipped 1 malformed board row.');
+    expect(sent[0].text).not.toMatch(/All clear|0 items|0 questions/);
+  });
+
+  it('counts skipped rows toward the board limit', async () => {
+    const [task] = (await readCockpitTasks())!;
+    vi.mocked(readCockpitTasks).mockImplementationOnce(async onSkipped => {
+      onSkipped?.(1);
+      return Array.from({ length: 199 }, (_, i) => ({ ...task, id: String(i), title: 'Routine' }));
+    });
+    const { sent } = await run();
+    expect(sent[0].text).toContain('first 200 board rows');
   });
 
   it('paused: one overview, no grill questions in it, no verdict cards, a Resume button', async () => {

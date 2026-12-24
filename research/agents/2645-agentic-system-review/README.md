@@ -38,7 +38,7 @@ tier: STANDARD
 
 | Tool | Installed | Account | How read |
 |---|---|---|---|
-| Orca | `/Applications/Orca.app`, CLI on PATH | Manages 3 Claude accounts: Zaal's personal Google account, a WaveWarZ Gmail account (currently **active** for new launches), and `info@thezao.com`. Manages 1 Codex account: Zaal's ZAO Workspace account. | `orca account list` |
+| Orca | `/Applications/Orca.app`, CLI on PATH | Manages 3 Claude accounts: Zaal's personal Google account, a WaveWarZ Gmail account (currently **active** for new launches), and a third account. Manages 1 Codex account: Zaal's ZAO Workspace account. | `orca account list` |
 | Claude Code | `~/.local/bin/claude` | Whichever Orca account the lane was launched under. A running lane does not show which one. | as above |
 | claude.ai connectors (Gmail, Calendar, Drive, ...) | Tied to the claude.ai account, not to the Mac | They "will NOT carry over" when the account changes, and must be reconnected per account | vault `notes/claude-mcp-connector-inventory-2026-09-13.md` |
 | Codex CLI | `~/.local/bin/codex`, `codex-cli 0.153.4` | "Logged in using ChatGPT" (the Orca-managed ZAO Workspace account) | `codex login status` |

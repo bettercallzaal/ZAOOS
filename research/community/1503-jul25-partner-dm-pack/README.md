@@ -19,7 +19,7 @@ On Jul 25, Zaal sends 7 targeted partner DMs as part of the Jul 21-25 action wee
 ### DM 1 — Heart of Ellsworth (HoE) — ZAOstock Venue + Grant Partner
 
 **Platform:** Email (find contact at heartofellsworth.org)  
-**From:** info@thezao.com  
+**From:** Zaal's own address  
 **Subject:** ZAOstock Partnership — Oct 3 Ellsworth + MAC Grant
 
 ```
@@ -84,7 +84,7 @@ We're targeting Aug 15 for Phase 1. Doc is in our public CC-BY research corpus.
 ### DM 4 — Monteux School / Maine Music Community
 
 **Platform:** Email (from monteux.org contact page)  
-**From:** info@thezao.com  
+**From:** Zaal's own address  
 **Subject:** ZAOstock Oct 3 Collaboration — Ellsworth ME
 
 ```

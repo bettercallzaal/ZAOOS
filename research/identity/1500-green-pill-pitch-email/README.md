@@ -2,7 +2,7 @@
 
 **Type:** OUTREACH-DRAFT  
 **Topic:** Identity  
-**Status:** SEND JUL 23 — Zaal sends from info@thezao.com. Subject line and body are paste-ready. Stats refreshed Jul 23, 2026 — use numbers below, not prior versions.
+**Status:** SEND JUL 23 — Zaal sends from his own address. Subject line and body are paste-ready. Stats refreshed Jul 23, 2026 — use numbers below, not prior versions.
 
 ---
 

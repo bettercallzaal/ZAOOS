@@ -308,7 +308,8 @@ export function formatNeedsZaalDigest(opts: {
         lines.push(`• [card ${t.id.slice(0, 8)}] **${t.title}** (Due: ${dueStr})`);
         continue;
       }
-      lines.push(`• **${t.title}** (Due: ${dueStr}${decisionIds.has(t.id) ? ', decision needed' : ''})`);
+      const card = decisionIds.has(t.id) ? `[card ${t.id.slice(0, 8)}] ` : '';
+      lines.push(`• ${card}**${t.title}** (Due: ${dueStr}${card ? ', decision needed' : ''})`);
       if (t.recommended) {
         lines.push(`  👉 Recommended: ${t.recommended}`);
       }

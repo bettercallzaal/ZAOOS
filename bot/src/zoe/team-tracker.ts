@@ -415,8 +415,7 @@ export async function getTeamMemberMap(): Promise<Map<string, string> | null> {
     if (!Array.isArray(rows)) return null;
     for (const r of rows) {
       if (typeof r?.id !== 'string' || !r.id.trim() ||
-          ![r.name, r.legacy_owner].every(v => v == null || typeof v === 'string') ||
-          !(r.name?.trim() || r.legacy_owner?.trim())) return null;
+          ![r.name, r.legacy_owner].every(v => v == null || typeof v === 'string')) return null;
       map.set(r.id, r.legacy_owner || r.name || 'member');
     }
     return map;

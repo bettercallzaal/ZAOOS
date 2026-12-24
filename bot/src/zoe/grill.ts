@@ -19,7 +19,7 @@
 import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { fetchCockpitTasks, fetchReviewPRs, fetchPrState, needsYou, blocked, priorityRank, type PrLiveState } from '../cockpit/adapters';
+import { readCockpitTasks, fetchReviewPRs, fetchPrState, needsYou, blocked, priorityRank, type PrLiveState } from '../cockpit/adapters';
 import type { CockpitTask, ReviewPR } from '../cockpit/types';
 import { getCalendarEvents } from './calendar';
 import { wasSendBlocked } from './send-budget';
@@ -556,7 +556,7 @@ export interface SurfaceGrillDeps {
   pin?: (messageId: number) => Promise<unknown>;
   unpin?: (messageId: number) => Promise<unknown>;
   /** Injectable fetchers for tests. */
-  fetchTasks?: () => Promise<CockpitTask[]>;
+  fetchTasks?: (onSkipped: (count: number) => void) => Promise<CockpitTask[]>;
   fetchPRs?: () => Promise<ReviewPR[]>;
   /** Live PR state, read at send time. Default: gh pr view. */
   fetchPrState?: (repo: string, number: number) => Promise<PrLiveState>;
@@ -607,8 +607,14 @@ export async function dropFinishedPrs(
   return out;
 }
 
+/** What /grill says when no card was sent. A skipped board row may be the one waiting. */
+export function grillIdleText(skipped?: number): string {
+  if (!skipped) return 'Nothing needs you right now - the queue is clear.';
+  return `The board was not fully read: ${skipped} malformed row${skipped === 1 ? ' was' : 's were'} skipped, so something may still need you.`;
+}
+
 /** One proactive tick: DM Zaal the next item that needs him. Returns what it did. */
-export async function surfaceGrill(deps: SurfaceGrillDeps): Promise<{ sent: boolean; item?: GrillItem; paused?: boolean }> {
+export async function surfaceGrill(deps: SurfaceGrillDeps): Promise<{ sent: boolean; item?: GrillItem; paused?: boolean; skipped?: number }> {
   // Zaal's Stop grill button: checked before anything is fetched or sent.
   if (await isGrillPaused()) return { sent: false, paused: true };
   const now = deps.now ?? Date.now();
@@ -616,7 +622,13 @@ export async function surfaceGrill(deps: SurfaceGrillDeps): Promise<{ sent: bool
   // this loop would offer the same card every tick all night. /grill
   // (bypassCap) is him asking, and still answers.
   if (!deps.bypassCap && quietEnabled() && inQuietWindow(new Date(now))) return { sent: false };
-  const tasks = await (deps.fetchTasks ?? fetchCockpitTasks)();
+  let skipped = 0;
+  const onSkipped = (count: number): void => {
+    skipped = count;
+  };
+  const tasks = deps.fetchTasks
+    ? await deps.fetchTasks(onSkipped)
+    : ((await readCockpitTasks(onSkipped)) ?? []);
   let sourcesOk = true;
   const searched = await (deps.fetchPRs ?? fetchReviewPRs)().catch(() => {
     sourcesOk = false;
@@ -645,7 +657,7 @@ export async function surfaceGrill(deps: SurfaceGrillDeps): Promise<{ sent: bool
     // done": the cockpit adapter returns [] on error, and the board has never
     // been empty.
     const r = expireStale(state, new Set(queue.map((q) => q.key)), now, {
-      queueComplete: sourcesOk && tasks.length > 0,
+      queueComplete: sourcesOk && !skipped && tasks.length > 0,
       maxAgeMs: grillExpireDays() * DAY_MS,
     });
     if (r.gone || r.aged) {
@@ -663,7 +675,7 @@ export async function surfaceGrill(deps: SurfaceGrillDeps): Promise<{ sent: bool
   if (!deps.bypassCap && day.count >= DAILY_PUSH_CAP) return { sent: false };
 
   const item = pickNext(queue, state, now, { includeAged: deps.bypassCap === true });
-  if (!item) return { sent: false };
+  if (!item) return skipped ? { sent: false, skipped } : { sent: false };
 
   const remaining = queue.filter((q) => {
     const s = state.items[q.key];

@@ -238,6 +238,20 @@ describe('runInboxNudgeTick - sources, state file, sends', () => {
     expect(sends).toHaveLength(2);
     expect(sends[1].text).toContain('Waiting on you today: 8');
   });
+  it('a skipped board row with nothing else waiting never sends Inbox clear', async () => {
+    await runInboxNudgeTick({ send, env, now: at('05:30'), sources: sources() });
+    const board = async (onSkipped?: (count: number) => void) => {
+      onSkipped?.(1);
+      return 0;
+    };
+    const skipped = { ...sources({ lanes: async () => 0, page: async () => 0, prs: async () => [] } as never), board };
+    expect(await runInboxNudgeTick({ send, env, now: at('09:00'), sources: skipped })).toBe('unread');
+    expect(sends).toHaveLength(1);
+    const t = await readTotals({ ...skipped, lanes: async () => 2 });
+    expect(t).toMatchObject({ skipped: 1, total: 2 });
+    expect(formatTotals(t, 1, new Date()).text).toContain('Board not fully read: 1 malformed row skipped.');
+  });
+
   it('readTotals sums the four sources and keeps the PR list for the buttons', async () => {
     const t = await readTotals(sources());
     expect(t).toMatchObject({ lanes: 3, page: 2, board: 1, prs: 1, total: 8, failed: [] });

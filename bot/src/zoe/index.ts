@@ -33,6 +33,7 @@ import { Bot, Context, InlineKeyboard } from 'grammy';
 import { BUTTON_BAR, GROUP_COMMANDS, privateCommandMenu, isBarLabel, buildCockpitKeyboard } from './button-bar';
 import {
   surfaceGrill,
+  grillIdleText,
   applyGrillAction,
   applyGrillAnswer,
   resolveGrillByReply,
@@ -1171,7 +1172,7 @@ bot.command(['grill', 'needsme'], async (ctx) => {
     });
     return;
   }
-  if (!r.sent) await ctx.reply('Nothing needs you right now - the queue is clear.');
+  if (!r.sent) await ctx.reply(grillIdleText(r.skipped));
 });
 
 // /terminals - how every Orca terminal is doing, from the seat's vault page
@@ -1382,7 +1383,7 @@ bot.on('callback_query:data', async (ctx, next) => {
     if (action === 'needsme') {
       await ctx.answerCallbackQuery();
       const r = await surfaceGrill({ ...grillDeps(zaalId), bypassCap: true });
-      if (!r.sent) await ctx.reply('Nothing needs you right now - the queue is clear.');
+      if (!r.sent) await ctx.reply(grillIdleText(r.skipped));
       return;
     }
     if (action === 'agenda') {
@@ -2436,7 +2437,7 @@ bot.on('message:text', async (ctx) => {
     try {
       if (text === 'Needs Me') {
         const r = await surfaceGrill({ ...grillDeps(zaalId), bypassCap: true });
-        if (!r.sent) await ctx.reply('Nothing needs you right now - the queue is clear.');
+        if (!r.sent) await ctx.reply(grillIdleText(r.skipped));
       } else if (text === 'Agenda') {
         await sendAgenda(ctx);
       } else if (text === 'Budget') {

@@ -112,6 +112,14 @@ describe('needs-zaal digest and the Stop grill pause', () => {
     expect(sent[0].text).not.toMatch(/Recommended|the old hall|ship the widget/);
   });
 
+  it('a due decision listed once keeps its card id', async () => {
+    const [task] = (await readCockpitTasks())!;
+    vi.mocked(readCockpitTasks).mockResolvedValueOnce([{ ...task, due: '2026-10-08T13:00:00Z' }]);
+    const { sent } = await run();
+    expect(sent[0].text).toContain('[card card-123] **[decision] Pick the venue** (Due: ');
+    expect(sent[0].text.match(/Pick the venue/g)).toHaveLength(1);
+  });
+
   it.each([false, true])('names a skipped board row and claims no total (grill paused: %s)', async paused => {
     if (paused) {
       process.env.ZOE_GRILL_STOP = '1';

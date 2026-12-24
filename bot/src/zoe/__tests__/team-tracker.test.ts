@@ -297,6 +297,8 @@ describe('team board availability', () => {
       expect(await getTeamMemberMap()).toEqual(new Map());
       request.mockRejectedValueOnce(new Error('timeout'));
       expect(await getTeamMemberMap()).toBeNull();
+      request.mockResolvedValueOnce(Response.json([{ id: 'u1', name: null, legacy_owner: null }, { id: 'u2', name: 'Alex' }]));
+      expect(await getTeamMemberMap()).toEqual(new Map([['u1', 'member'], ['u2', 'Alex']]));
       request.mockResolvedValueOnce(Response.json([{ id: 1, name: 'Alex' }]));
       expect(await getTeamMemberMap()).toBeNull();
       request.mockResolvedValueOnce(Response.json([{ title: 'Synthetic', status: 'doing' }]))

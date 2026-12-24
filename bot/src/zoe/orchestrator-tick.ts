@@ -517,11 +517,13 @@ export async function runNudgePing(deps: {
         // Re-ping into the question's topic (doc 2314 phase 1b): topic from the
         // qid prefix where one is encoded, Claude Code for neutral questions.
         // zaalId is the DM fallback slot only - groupId is always set here.
-        await routeQuestionToTopic(
+        const sent = await routeQuestionToTopic(
           { sendMessage: deps.bot.api.sendMessage, zaalId: deps.groupId, groupId: deps.groupId },
           resolveQuestionTopic(topicFromQid(t.qid) ?? undefined),
           { qid: t.qid, text: `Still need your answer: ${t.label}`, options: t.options },
         );
+        const mid = (sent as { message_id?: number } | null)?.message_id;
+        if (mid) await recordMessageContext(mid, { chatId: deps.groupId, qid: t.qid });
       } catch (err) {
         console.error('[zoe/nudge-ladder] re-ping failed:', (err as Error)?.message);
       }
@@ -682,8 +684,14 @@ export async function runOrchestratorTick(deps: OrchestratorTickDeps): Promise<v
               heldAt = i;
               break;
             }
-            // arm General: Zaal's next plain typed message answers this question
             armPendingAnswer(deps.groupId, action.nextQuestion.qid);
+            // A direct reply to this message answers the question.
+            const mid = (sent as { message_id?: number } | null)?.message_id;
+            if (mid) {
+              await recordMessageContext(mid, { chatId: deps.groupId, qid: action.nextQuestion.qid }).catch((e) =>
+                console.error('[zoe/orchestrator] question context not recorded:', (e as Error)?.message),
+              );
+            }
             // Nudge ladder: begin the escalating->decaying ping for this open question.
             if (nudgeLadderEnabled()) {
               await startNudge(
@@ -772,8 +780,8 @@ export async function runOrchestratorTick(deps: OrchestratorTickDeps): Promise<v
           sendMessage: (id, text, opts) => deps.bot.api.sendMessage(id, text, opts as never),
           now: () => deps.now.toISOString(),
           // register message_id -> rl-<lane> so a plain Telegram reply routes back
-          recordContext: (mid, qid) => recordMessageContext(mid, { qid }),
-          // arm General so Zaal's next plain typed message answers this relay
+          recordContext: (mid, qid) => recordMessageContext(mid, { chatId: deps.groupId, qid }),
+          // records the last-pushed relay (pending-answers.ts)
           armPending: (chatId, qid) => armPendingAnswer(chatId, qid),
         });
         if (pushed > 0) console.log(`[zoe/relay-bridge] pushed ${pushed} inbound relay(s) to topic`);

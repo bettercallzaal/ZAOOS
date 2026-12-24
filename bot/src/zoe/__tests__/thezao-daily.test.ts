@@ -106,7 +106,7 @@ describe('sendThezaoDaily', () => {
     files: { [CHANGES_PATH]: c, [INVITE_PATH]: i },
     fetched,
   });
-  const sender = (first: unknown = { message_id: 77 }) => {
+  const sender = (first: unknown = { message_id: 77, chat: { id: 5 } }) => {
     const sent: string[] = [];
     const send = async (text: string) => {
       sent.push(text);
@@ -131,7 +131,7 @@ describe('sendThezaoDaily', () => {
     expect(s.sent).toHaveLength(2);
     expect(s.sent[0]).toContain(`test.thezao.com - ${TODAY}`);
     expect(s.sent[1]).toBe('Hey Sam, open test.thezao.com and tell me if the first screen makes sense.');
-    expect(ctx).toHaveBeenCalledWith(77, { qid: `thezao-${TODAY}` });
+    expect(ctx).toHaveBeenCalledWith(77, { chatId: 5, qid: `thezao-${TODAY}` });
   });
 
   it('no invite today: one message, and it says so', async () => {

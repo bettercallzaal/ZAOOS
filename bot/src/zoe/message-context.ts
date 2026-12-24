@@ -6,7 +6,9 @@
  * the correct context (qid for questions, taskId for tasks).
  *
  * Storage: ~/.zao/zoe/.zoe-msg-context.json
- * Format: { [messageId]: { qid?: string; taskId?: string; questionText?: string; ts: string } }
+ * Format: { ["<chatId>:<messageId>"]: { chatId, qid?, taskId?, questionText?, ts } }
+ * Message ids are per chat, so a DM and a group can share one (ORD-2528). Entries
+ * stored by message id alone are not read: their chat is unknown.
  */
 
 import { promises as fs } from 'node:fs';
@@ -17,6 +19,7 @@ const ZOE_HOME = process.env.ZOE_HOME ?? join(homedir(), '.zao', 'zoe');
 const CONTEXT_PATH = join(ZOE_HOME, '.zoe-msg-context.json');
 
 export interface MessageContext {
+  chatId: number;
   qid?: string;
   taskId?: string;
   questionText?: string;
@@ -71,7 +74,7 @@ export async function recordMessageContext(
   context: Omit<MessageContext, 'ts'>,
 ): Promise<void> {
   const map = await readContextMap();
-  map[String(messageId)] = {
+  map[`${context.chatId}:${messageId}`] = {
     ...context,
     ts: new Date().toISOString(),
   };
@@ -81,17 +84,17 @@ export async function recordMessageContext(
 /**
  * Get the context for a message ID, or undefined if not found.
  */
-export async function getMessageContext(messageId: number): Promise<MessageContext | undefined> {
+export async function getMessageContext(messageId: number, chatId: number): Promise<MessageContext | undefined> {
   const map = await readContextMap();
-  return map[String(messageId)];
+  return map[`${chatId}:${messageId}`];
 }
 
 /**
  * Remove a context entry (called after it's been used).
  */
-export async function clearMessageContext(messageId: number): Promise<void> {
+export async function clearMessageContext(messageId: number, chatId: number): Promise<void> {
   const map = await readContextMap();
-  delete map[String(messageId)];
+  delete map[`${chatId}:${messageId}`];
   await writeContextMap(map);
 }
 

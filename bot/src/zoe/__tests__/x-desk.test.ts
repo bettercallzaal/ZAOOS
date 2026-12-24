@@ -310,7 +310,7 @@ describe('the DM gate (claimXLink) and its wiring in index.ts', () => {
 
   it('the branch sits after the pending block and before the generic handlers', () => {
     const claim = src.indexOf('const xLink = claimXLink(text, {');
-    const pendingBlock = src.indexOf("const pending = getPending('private');");
+    const pendingBlock = src.indexOf("const pending = pendingForChat(ctx.chat?.type, getPending('private'));");
     const nudgeToggle = src.indexOf('const nudgeToggle = /^(stop|pause|disable)');
     const concierge = src.indexOf("await dispatchConcierge(ctx, text, 'private'");
     expect(pendingBlock).toBeGreaterThan(-1);

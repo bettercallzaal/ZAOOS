@@ -18,6 +18,9 @@ const PUBLIC_ADDRESSES = [
 // Public no-reply role address, used in commit trailers. git-pii-scan only.
 const NO_REPLY = 'noreply@anthropic.com';
 
+// The fixed SSH address in GitHub clone links, not a mailbox. git-pii-scan only.
+const GIT_SSH = 'git@github.com';
+
 function allowlist(path: string, block: RegExp): string[] {
   const source = readFileSync(resolve(__dirname, '..', path), 'utf8');
   const body = source.match(block)?.[1];
@@ -28,7 +31,7 @@ function allowlist(path: string, block: RegExp): string[] {
 
 describe('scanner email allowlists', () => {
   it.each([
-    ['git-pii-scan.py', /^EMAIL_ALLOW = \{([\s\S]*?)^\}/m, [...PUBLIC_ADDRESSES, NO_REPLY]],
+    ['git-pii-scan.py', /^EMAIL_ALLOW = \{([\s\S]*?)^\}/m, [...PUBLIC_ADDRESSES, NO_REPLY, GIT_SSH]],
     ['bonfire-ingest/pii_scan.py', /^EMAIL_ALLOWLIST = \{([\s\S]*?)^\}/m, PUBLIC_ADDRESSES],
     ['zoe/nightly-redact.mjs', /^const EMAIL_ALLOW = new Set\(\[(.*?)\]\);/m, PUBLIC_ADDRESSES],
   ])('%s allows exactly the public addresses', (path, block, expected) => {

@@ -52,6 +52,8 @@ EMAIL_ALLOW = {
     # that ZOE writes into its own commits (bot/src/zoe/research-doc.ts). Any
     # edit to that line was refused as third-party PII (2026-10-23).
     "noreply@anthropic.com",
+    # The fixed SSH address of every GitHub clone link, not a mailbox (ORD-2540).
+    "git@github.com",
 }
 # From pii-hygiene.md's "Venue address allowlist" section (added 2026-09-06).
 # A commercial venue's OWN PUBLISHED address is not third-party personal data.

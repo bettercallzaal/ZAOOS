@@ -11,7 +11,8 @@ const home = vi.hoisted(() => {
 
 import { readAnswers } from '../answers';
 import { handleOpenQuestionReply, handleOpenQuestionTap } from '../open-question-tap';
-import { queuePath, readOpenState, statePath } from '../open-questions';
+import { answerReceipt, queuePath, readOpenState, statePath } from '../open-questions';
+import { forgetAll } from '../open-questions-calls';
 import { runOpenQuestionsPass } from '../open-questions-run';
 import { installSendBudget } from '../send-budget';
 
@@ -55,6 +56,7 @@ beforeEach(() => {
   process.env.ZOE_OPEN_QUESTIONS = '1';
   process.env.ZAAL_BOTZ_GROUP_ID = String(CHAT);
   delete process.env.ZOE_QUIET;
+  forgetAll();
   const row = (qid: string) => JSON.stringify({ qid, what: `What ${qid}?`, onYes: 'x', pick: 'Yes.', priority: 'other', groupSafe: true });
   writeFileSync(queuePath(), `${['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(row).join('\n')}\n`);
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -70,11 +72,8 @@ afterEach(() => {
 });
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
-/** A full set of five, sent by two passes. */
 const openFive = async () => {
   const b = makeBot();
-  await runOpenQuestionsPass(b.bot);
-  at('12:02');
   await runOpenQuestionsPass(b.bot);
   expect(b.sent).toHaveLength(5);
   return b;
@@ -99,6 +98,76 @@ describe('a tap on a question of the open set', () => {
     expect(ctx.reply).not.toHaveBeenCalled();
     expect(b.sent.at(-1)?.text).toContain('Grill: 5 open, 1 more after these');
     expect((await readOpenState()).open.map((o) => o.qid)).toEqual(['b', 'c', 'd', 'e', 'f']);
+  });
+
+  it('ten fast taps: all ten answers are saved and called saved, and the chat limit is never passed', async () => {
+    const row = (i: number) => JSON.stringify({ qid: `k${i}`, what: `What ${i}?`, onYes: 'x', pick: 'Yes.', priority: 'other', groupSafe: true });
+    writeFileSync(queuePath(), `${Array.from({ length: 14 }, (_, i) => row(i)).join('\n')}\n`);
+    const b = await openFive();
+    const start = Date.parse('2026-12-23T12:10:00-05:00');
+    const edits = vi.fn(async () => true);
+    const popups: string[] = [];
+    const done = new Set<string>();
+    let calls: number[] = [];
+    b.api.editMessageText.mockImplementation(edits);
+    for (let sec = 0; done.size < 10 && sec < 600; sec++) {
+      vi.setSystemTime(start + sec * 1000);
+      const before = b.sent.length + edits.mock.calls.length;
+      if (sec % 60 === 0) await runOpenQuestionsPass(b.bot);
+      const o = (await readOpenState()).open.find((x) => !done.has(x.qid));
+      if (o) {
+        const ctx = makeCtx(o.messageId);
+        ctx.editMessageText.mockImplementation(edits);
+        ctx.answerCallbackQuery.mockImplementation((async (p: { text: string }) => popups.push(p.text)) as never);
+        const passes: Promise<void>[] = [];
+        expect(await handleOpenQuestionTap(ctx as never, tap(o.qid), () => void passes.push(runOpenQuestionsPass(b.bot)))).toBe(true);
+        await Promise.all(passes);
+        done.add(o.qid);
+      }
+      calls = calls.concat(Array(b.sent.length + edits.mock.calls.length - before).fill(sec));
+      expect(calls.filter((x) => x > sec - 60).length).toBeLessThanOrEqual(8);
+    }
+    expect((await readAnswers()).map((a) => a.qid).sort()).toEqual([...done].sort());
+    expect(done.size).toBe(10);
+    expect(popups).toEqual(Array.from({ length: 10 }, (_, i) => `Saved. ${13 - i} left.`));
+  });
+
+  it('with no call left the tap is saved and only the popup says so; a pass takes the buttons off later', async () => {
+    const b = await openFive();
+    for (let i = 0; i < 3; i++) await handleOpenQuestionTap(makeCtx(501 + i) as never, tap('abc'[i]), () => undefined);
+    const ctx = makeCtx(504);
+    await handleOpenQuestionTap(ctx as never, tap('d'), () => undefined);
+    expect(ctx.editMessageText).not.toHaveBeenCalled();
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({ text: 'Saved. 3 left.' });
+    await runOpenQuestionsPass(b.bot);
+    // Still up, so a second tap on it is his too, and must not reach the edit in index.ts.
+    const again = makeCtx(504);
+    expect(await handleOpenQuestionTap(again as never, tap('d'), () => undefined)).toBe(true);
+    expect(again.editMessageText).not.toHaveBeenCalled();
+    at('12:02');
+    await runOpenQuestionsPass(b.bot);
+    expect(b.api.editMessageText.mock.calls).toEqual([[CHAT, 504, 'Answered (d). Saved.', { reply_markup: { inline_keyboard: [] } }]]);
+  });
+
+  it.each(['restart', 'failed edit'])('%s right after the save: a pass takes the buttons and the pin off', async (what) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const b = await openFive();
+    const ctx = makeCtx(501);
+    if (what === 'failed edit') ctx.editMessageText.mockRejectedValue(new Error('network'));
+    await handleOpenQuestionTap(ctx as never, tap('a'), () => undefined);
+    if (what === 'restart') forgetAll();
+    at('12:02');
+    await runOpenQuestionsPass(b.bot);
+    expect(b.api.editMessageText).toHaveBeenCalledWith(CHAT, 501, 'Answered (a). Saved.', { reply_markup: { inline_keyboard: [] } });
+    expect(b.api.unpinChatMessage).toHaveBeenCalledWith(CHAT, 501);
+    expect((await readOpenState()).closing).toEqual([]);
+  });
+
+  it('a second answer that did not save is not called saved because of the first', async () => {
+    await openFive();
+    await handleOpenQuestionReply(makeCtx(501) as never, 'yes', 'typed', vi.fn());
+    expect((await answerReceipt('a', 'yes')).saved).toBe(true);
+    expect(await answerReceipt('a', 'no, wait')).toEqual({ saved: false, text: 'Not saved. Please try again.' });
   });
 
   it('a failed save keeps the buttons and the pin, and says so', async () => {
@@ -154,7 +223,7 @@ describe('a reply to a question of the open set', () => {
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringMatching(/Saved\. 6 left\.$/), {});
     expect(refill).toHaveBeenCalledTimes(1);
     await runOpenQuestionsPass(b.bot);
-    expect(b.api.editMessageText).toHaveBeenCalledWith(CHAT, 501, 'Answered (a).', { reply_markup: { inline_keyboard: [] } });
+    expect(b.api.editMessageText).toHaveBeenCalledWith(CHAT, 501, 'Answered (a). Saved.', { reply_markup: { inline_keyboard: [] } });
     expect(b.sent).toHaveLength(6);
   });
 

@@ -8,13 +8,16 @@
  * would be a dead end. The hint is a popup, which costs no message.
  *
  * An answer is saved first. Only then does the message say so and lose its
- * buttons. When it was not saved he is told, and the buttons stay.
+ * buttons. When it was not saved he is told, and the buttons stay. When the chat
+ * has no call left (open-questions-calls.ts) only the popup says so, and a pass
+ * takes the buttons off a little later.
  */
 import type { Context } from 'grammy';
 import { recordAnswer, tapScope } from './answers';
 import { logSwallowed } from './log-swallowed';
 import { getMessageContext } from './message-context';
 import { answerReceipt, isOpenQuestion } from './open-questions';
+import { markCleared, takeCalls } from './open-questions-calls';
 
 /** True when this handled the tap. `refill` runs one pass, not awaited. */
 export async function handleOpenQuestionTap(
@@ -32,15 +35,17 @@ export async function handleOpenQuestionTap(
     console.error('[zoe/open-question-tap] answer not saved:', (e as Error)?.message),
   );
   // Read back from the file, so "Saved" is never only a hope.
-  const receipt = await answerReceipt(q.qid);
+  const receipt = await answerReceipt(q.qid, q.value);
   if (!receipt.saved) {
     await ctx.answerCallbackQuery({ text: receipt.text, show_alert: true });
     return true;
   }
   await ctx.answerCallbackQuery({ text: receipt.text }).catch(logSwallowed('answerCallbackQuery'));
-  await ctx
-    .editMessageText(`Answered (${q.qid}): ${q.value}\n${receipt.text}`, { reply_markup: { inline_keyboard: [] } })
-    .catch(logSwallowed('editMessageText'));
+  if (takeCalls(1, 0, Date.now())) {
+    await ctx
+      .editMessageText(`Answered (${q.qid}): ${q.value}\n${receipt.text}`, { reply_markup: { inline_keyboard: [] } })
+      .then(() => markCleared(msg.message_id), logSwallowed('editMessageText'));
+  }
   await ctx.api.unpinChatMessage(msg.chat.id, msg.message_id).catch(logSwallowed('unpinChatMessage'));
   refill();
   return true;
@@ -62,10 +67,13 @@ export async function handleOpenQuestionReply(
   await recordAnswer(qid, text, how === 'voice' ? 'zaalbotz-voice' : 'reply-thread', String(chatId)).catch((e) =>
     console.error('[zoe/open-question-tap] answer not saved:', (e as Error)?.message),
   );
-  const receipt = await answerReceipt(qid);
+  const receipt = await answerReceipt(qid, text);
   const heard = how === 'voice' ? `Heard: "${text.slice(0, 200)}"\n` : '';
   const thread = ctx.message?.message_thread_id;
-  await ctx.reply(`${heard}${receipt.text}`, thread ? { message_thread_id: thread } : {}).catch(logSwallowed('reply'));
+  // With no call left the question itself says so, once a pass has closed it.
+  if (takeCalls(1, 0, Date.now())) {
+    await ctx.reply(`${heard}${receipt.text}`, thread ? { message_thread_id: thread } : {}).catch(logSwallowed('reply'));
+  }
   if (receipt.saved) refill();
   return true;
 }

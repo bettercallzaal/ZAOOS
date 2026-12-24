@@ -5,7 +5,14 @@
  * a stub `gh`.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -149,6 +156,44 @@ function run(script: string, stub: Stub, env: Record<string, string> = {}): Ran 
 }
 
 const disarmed = (r: Ran) => r.calls.some((c) => c.includes('--disable-auto'));
+// Text check on workflow files only. It does NOT cover a workflow that calls a
+// script by name, a push straight to main, a `run: >` folded command, or a
+// command built from variables. Branch protection is what stops those.
+const FLAGS = String.raw`(?: +--?[\w-]+(?:[ =](?:"[^"]*"|'[^']*'|[^\s"'-]\S*))?)*`;
+const GH_MERGE = new RegExp(String.raw`\bgh${FLAGS} +pr${FLAGS} +merge\b`);
+
+/** Every `gh pr merge` command in a shell text that does not turn auto-merge off. */
+function unsafeMerges(text: string): string[] {
+  return text
+    .replace(/\\\r?\n/g, ' ')
+    .split(/\r?\n|;|&&|\|\||\||&/)
+    .map((c) => c.replace(/\s+/g, ' ').trim())
+    .filter((c) => GH_MERGE.test(c) && !/(^| )--disable-auto\b/.test(c));
+}
+
+describe('the merge guard itself', () => {
+  it.each([
+    ['plain', 'gh pr merge 1 --squash'],
+    ['split over two lines', 'gh pr \\\n  merge 1 --squash'],
+    ['extra spaces', 'gh   pr  merge 1'],
+    ['options after gh', 'gh -R o/r pr merge 1 --squash'],
+    ['options after pr', 'gh pr --repo=o/r merge 1'],
+    ['beside a safe one', 'gh pr merge 1 --disable-auto; gh pr merge 2 --squash'],
+    ['after &&', 'gh pr merge 1 --disable-auto && gh pr merge 2'],
+    ['after ||', 'gh pr merge 1 --disable-auto || gh pr merge 2'],
+  ])('catches a merge: %s', (_name, text) => {
+    expect(unsafeMerges(text)).toHaveLength(1);
+  });
+
+  it.each([
+    'gh pr merge 1 --repo o/r --disable-auto',
+    'gh pr merge 1 \\\n  --disable-auto',
+    'gh pr view 1 --json mergeable',
+  ])('leaves alone: %s', (text) => {
+    expect(unsafeMerges(text)).toEqual([]);
+  });
+});
+
 describe('no workflow merges', () => {
   const dir = join(ROOT, '.github/workflows');
   const all = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
@@ -161,9 +206,7 @@ describe('no workflow merges', () => {
   it('every gh pr merge in a workflow only turns auto-merge off', () => {
     expect(all.length).toBeGreaterThan(0);
     for (const f of all) {
-      for (const line of code(f).split('\n').filter((l) => l.includes('gh pr merge'))) {
-        expect(line, f).toContain('--disable-auto');
-      }
+      expect(unsafeMerges(code(f)), f).toEqual([]);
     }
   });
 
@@ -183,14 +226,18 @@ describe('merge-pause-sweep disarms PRs armed before the pause (ZAOOS #4059)', (
   it('runs on a schedule and by hand, and reads the switch through env', () => {
     expect(SWEEP).toMatch(/^\s+schedule:/m);
     expect(SWEEP).toMatch(/^\s+workflow_dispatch:/m);
-    expect(stepLines(SWEEP, 'Disarm every armed PR while merges are paused').map((l) => l.trim())).toContain(
-      'MERGES_PAUSED: ${{ vars.ZAO_MERGES_PAUSED }}',
-    );
+    expect(
+      stepLines(SWEEP, 'Disarm every armed PR while merges are paused').map((l) => l.trim()),
+    ).toContain('MERGES_PAUSED: ${{ vars.ZAO_MERGES_PAUSED }}');
     expect(SWEEP_RUN).not.toContain('${{');
   });
 
   it('paused: every armed PR is disarmed and re-read, and the run is green', () => {
-    const r = run(SWEEP_RUN, { armed: ['12', '34'], offBefore: 'false', offAfter: 'true' }, { MERGES_PAUSED: 'true' });
+    const r = run(
+      SWEEP_RUN,
+      { armed: ['12', '34'], offBefore: 'false', offAfter: 'true' },
+      { MERGES_PAUSED: 'true' },
+    );
     expect(r.status).toBe(0);
     expect(disables(r)).toEqual([
       'pr merge 12 --repo owner/repo --disable-auto',
@@ -221,14 +268,20 @@ describe('merge-pause-sweep disarms PRs armed before the pause (ZAOOS #4059)', (
   });
 
   it('fails closed, naming the PR, when auto-merge stays on after the disarm', () => {
-    const r = run(SWEEP_RUN, { armed: ['12'], offBefore: 'false', offAfter: 'false' }, { MERGES_PAUSED: 'true' });
+    const r = run(
+      SWEEP_RUN,
+      { armed: ['12'], offBefore: 'false', offAfter: 'false' },
+      { MERGES_PAUSED: 'true' },
+    );
     expect(r.status).not.toBe(0);
     expect(r.log).toContain('could not be confirmed off on: #12');
   });
 
   it('never merges, only disarms', () => {
     const r = run(SWEEP_RUN, { armed: ['12'] }, { MERGES_PAUSED: 'true' });
-    expect(r.calls.filter((c) => c.startsWith('pr merge') && !c.includes('--disable-auto'))).toEqual([]);
+    expect(
+      r.calls.filter((c) => c.startsWith('pr merge') && !c.includes('--disable-auto')),
+    ).toEqual([]);
     expect(SWEEP_RUN.match(/gh pr merge/g)).toHaveLength(1);
   });
 

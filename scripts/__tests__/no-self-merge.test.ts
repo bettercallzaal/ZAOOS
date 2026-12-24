@@ -156,20 +156,40 @@ function run(script: string, stub: Stub, env: Record<string, string> = {}): Ran 
 }
 
 const disarmed = (r: Ran) => r.calls.some((c) => c.includes('--disable-auto'));
-// Text check on workflow files only. It does NOT cover a workflow that calls a
-// script by name, a push straight to main, a `run: >` folded command, or a
-// command built from variables. Branch protection is what stops those.
-const FLAGS = String.raw`(?: +--?[\w-]+(?:[ =](?:"[^"]*"|'[^']*'|[^\s"'-]\S*))?)*`;
+// Text check on workflow files only. It does NOT cover: a script called by name,
+// a push straight to main, a `run: >` folded command, a command built from
+// variables, a ready-made merge action (`uses: ...automerge...`), or the
+// `repos/o/r/merges` API. Branch protection stops only the direct push. The
+// others are not stopped by anything here.
+const FLAGS = String.raw`(?: +--?[\w-]+(?:[ =](?:[^\s-]\S*))?)*`;
 const GH_MERGE = new RegExp(String.raw`\bgh${FLAGS} +pr${FLAGS} +merge\b`);
+const MERGE_API =
+  /enablePullRequestAutoMerge|mergePullRequest|pulls\/[^\s`]*\/merge\b|pulls\.merge/;
 
-/** Every `gh pr merge` command in a shell text that does not turn auto-merge off. */
-function unsafeMerges(text: string): string[] {
-  return text
-    .replace(/\\\r?\n/g, ' ')
-    .split(/\r?\n|;|&&|\|\||\||&/)
-    .map((c) => c.replace(/\s+/g, ' ').trim())
-    .filter((c) => GH_MERGE.test(c) && !/(^| )--disable-auto\b/.test(c));
+/** A shell text as one command per entry, comments and quotes removed. */
+function commands(text: string): string[] {
+  return (
+    text
+      // One word, so the spaces inside it do not break a command apart.
+      .replace(/\$\{\{.*?\}\}/g, 'EXPR')
+      .replace(/\\\r?\n/g, ' ')
+      .split(/\r?\n|;|&&|\|\||\||&/)
+      .map((c) =>
+        c
+          .replace(/(^|\s)#.*$/, '')
+          .replace(/["']/g, '')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      )
+  );
 }
+
+/** Every `gh pr merge` command that does not turn auto-merge off. */
+const unsafeMerges = (text: string) =>
+  commands(text).filter((c) => GH_MERGE.test(c) && !/(^| )--disable-auto( |$)/.test(c));
+
+/** Every command that reaches the merge API. */
+const mergeApiCalls = (text: string) => commands(text).filter((c) => MERGE_API.test(c));
 
 describe('the merge guard itself', () => {
   it.each([
@@ -181,12 +201,27 @@ describe('the merge guard itself', () => {
     ['beside a safe one', 'gh pr merge 1 --disable-auto; gh pr merge 2 --squash'],
     ['after &&', 'gh pr merge 1 --disable-auto && gh pr merge 2'],
     ['after ||', 'gh pr merge 1 --disable-auto || gh pr merge 2'],
+    ['a comment names the safe flag', 'gh pr merge 1 --squash # not --disable-auto'],
+    ['an unquoted expression after -R', 'gh -R ${{ github.repository }} pr merge 1'],
+    ['quoted words', '"gh" pr "merge" 1'],
+    ['the flag turned back off', 'gh pr merge 1 --disable-auto=false'],
   ])('catches a merge: %s', (_name, text) => {
     expect(unsafeMerges(text)).toHaveLength(1);
   });
 
   it.each([
+    [
+      'expressions',
+      'gh api -X PUT repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/merge',
+    ],
+    ['a quoted variable', 'gh api -X PUT repos/o/r/pulls/"$PR"/merge'],
+  ])('catches the merge API: %s', (_name, text) => {
+    expect(mergeApiCalls(text)).toHaveLength(1);
+  });
+
+  it.each([
     'gh pr merge 1 --repo o/r --disable-auto',
+    'gh pr merge "$pr" --repo "$REPO" --disable-auto || true',
     'gh pr merge 1 \\\n  --disable-auto',
     'gh pr view 1 --json mergeable',
   ])('leaves alone: %s', (text) => {
@@ -212,9 +247,7 @@ describe('no workflow merges', () => {
 
   it('no workflow reaches the merge API another way', () => {
     for (const f of all) {
-      expect(code(f), f).not.toMatch(
-        /enablePullRequestAutoMerge|mergePullRequest|pulls\/[^\s"'`]*\/merge\b|pulls\.merge/,
-      );
+      expect(mergeApiCalls(code(f)), f).toEqual([]);
     }
   });
 });

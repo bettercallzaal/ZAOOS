@@ -369,6 +369,43 @@ describe('POST /api/crm/capture', () => {
     expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a lowercase bearer with a wrong token', 'bearer wrong'],
+    ['a lowercase bearer with the right token', `bearer ${TEST_CAPTURE_TOKEN}`],
+    ['a Basic header', 'Basic dXNlcjpwYXNz'],
+    ['a bare Bearer', 'Bearer'],
+    ['an empty header', ''],
+  ])('rejects a right ?token= sent with %s', async (_name, header) => {
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest(`/api/crm/capture?token=${TEST_CAPTURE_TOKEN}`, payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    req.headers.set('authorization', header);
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
+  it.each(['bearer', 'BEARER', 'BeArEr'])('accepts the right token sent as %s', async (scheme) => {
+    mockGetSupabaseAdmin.mockReturnValue(
+      createSupabaseMock([
+        [
+          { data: [], error: null },
+          { data: null, error: null },
+        ],
+      ]),
+    );
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    req.headers.set('authorization', `${scheme} ${TEST_CAPTURE_TOKEN}`);
+    const res = await POST(req);
+    expect(res.status).toBe(201);
+  });
+
   it('compares the token in constant time (timingSafeEqual), never with ===', async () => {
     mockTimingSafeEqual.mockClear();
     const chain = chainMock({ data: null, error: null });

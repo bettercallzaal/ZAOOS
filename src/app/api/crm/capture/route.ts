@@ -17,7 +17,8 @@ import { logger } from '@/lib/logger';
  *
  * Webflow usage: set the form action to POST /api/crm/capture?token=<CRM_CAPTURE_TOKEN>
  * (or send Authorization: Bearer <CRM_CAPTURE_TOKEN> from a server-side relay).
- * Send one or the other, once: a request with more than one token is refused.
+ * Send one or the other, once: a request with more than one token is refused, and
+ * so is a ?token= sent together with any Authorization header.
  * A POST from a disallowed origin gets 403 and a rate-limited one gets 429; both
  * are checked first. Any other POST without the token gets 401, including every
  * one while CRM_CAPTURE_TOKEN is unset in the deploy env. A relay must send an
@@ -82,7 +83,10 @@ function checkToken(req: NextRequest): boolean {
   if (!ENV.CRM_CAPTURE_TOKEN?.trim()) return false;
   const queryTokens = req.nextUrl.searchParams.getAll('token');
   const authHeader = req.headers.get('authorization');
-  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  // A ?token= next to any Authorization header is refused, whatever the header says.
+  if (authHeader !== null && queryTokens.length > 0) return false;
+  // The scheme name is case-insensitive (RFC 9110).
+  const bearerToken = authHeader && /^bearer /i.test(authHeader) ? authHeader.slice(7) : null;
   // Exactly one token per request. With two or more, refuse even if one is right.
   const tokens = bearerToken === null ? queryTokens : [...queryTokens, bearerToken];
   if (tokens.length !== 1) return false;

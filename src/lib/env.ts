@@ -13,10 +13,11 @@ function optionalEnv(name: string): string | undefined {
 /**
  * Optional secret that, IF set, must meet a minimum length. Throws at module
  * load on a misconfigured (too-short / placeholder) value rather than letting a
- * guessable credential silently reach production. Unset stays undefined.
+ * guessable credential silently reach production. Surrounding whitespace is
+ * trimmed first. Unset or blank stays undefined.
  */
 function optionalSecretEnv(name: string, minLength: number): string | undefined {
-  const value = process.env[name] || undefined;
+  const value = process.env[name]?.trim() || undefined;
   if (value && value.length < minLength) {
     throw new Error(
       `${name} is set but too short (min ${minLength} chars). Generate with: openssl rand -hex 32`,

@@ -14,6 +14,7 @@
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
+import { telegramMessageId } from './zoebot-group';
 
 const ZOE_HOME = process.env.ZOE_HOME ?? join(homedir(), '.zao', 'zoe');
 const CONTEXT_PATH = join(ZOE_HOME, '.zoe-msg-context.json');
@@ -74,7 +75,8 @@ export async function recordMessageContext(
   context: Omit<MessageContext, 'ts'>,
 ): Promise<void> {
   const map = await readContextMap();
-  map[`${context.chatId}:${messageId}`] = {
+  // A message moved out of ZOEBOT carries a marked id; his reply carries the real one.
+  map[`${context.chatId}:${telegramMessageId(messageId)}`] = {
     ...context,
     ts: new Date().toISOString(),
   };

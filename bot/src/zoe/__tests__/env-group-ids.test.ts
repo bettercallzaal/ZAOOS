@@ -7,13 +7,14 @@ afterEach(() => vi.unstubAllEnvs());
 describe('groupIds', () => {
   it('reads the canonical names', () => {
     vi.stubEnv('ZAAL_BOTZ_GROUP_ID', '-100123');
+    vi.stubEnv('ZOEBOT_GROUP_ID', '-100456');
     vi.stubEnv('ZAAL_BOTZ_RESEARCH_THREAD', '7');
     vi.stubEnv('ZOL_THREAD', '9');
     vi.stubEnv('ZAO_GROUP_ID', '-100555');
     vi.stubEnv('ZAOSTOCK_TEAM_GROUP_ID', '-100777');
     vi.stubEnv('ZAO_DEVZ_CHAT_ID', '-100888');
     expect(groupIds()).toEqual({
-      zaalBotzGroup: -100123, researchThread: 7, zolThread: 9,
+      zaalBotzGroup: -100123, zoebotGroup: -100456, researchThread: 7, zolThread: 9,
       zaoGroup: -100555, zaostockTeamGroup: -100777, devzChat: -100888,
     });
   });

@@ -80,6 +80,7 @@ export const ZAAL_BOTZ_ZAOSTOCK_THREAD = numOf(
  */
 export function groupIds(): {
   zaalBotzGroup: number;
+  zoebotGroup: number;
   researchThread: number;
   zolThread: number;
   zaoGroup: number;
@@ -88,6 +89,7 @@ export function groupIds(): {
 } {
   return {
     zaalBotzGroup: numOf("ZAAL_BOTZ_GROUP_ID", "ZAALBOTS_GROUP_CHAT_ID") ?? 0,
+    zoebotGroup: numOf("ZOEBOT_GROUP_ID") ?? 0,
     researchThread: numOf("ZAAL_BOTZ_RESEARCH_THREAD", "ZAALBOTS_STATUS_THREAD_ID") ?? 0,
     zolThread: numOf("ZOL_THREAD") ?? 0,
     zaoGroup: numOf("ZAO_GROUP_ID") ?? 0,
@@ -106,6 +108,7 @@ interface EnvSpec {
 const SPECS: EnvSpec[] = [
   { label: "ZAAL_DM_ID", value: ZAAL_DM_ID, required: true, aliases: "ZAAL_TELEGRAM_ID | ZAAL_DM_ID | ZAAL_CHAT_ID" },
   { label: "ZAAL_BOTZ_GROUP_ID", value: ZAAL_BOTZ_GROUP_ID, required: false, aliases: "ZAAL_BOTZ_GROUP_ID | ZAALBOTS_GROUP_CHAT_ID" },
+  { label: "ZOEBOT_GROUP_ID", value: numOf("ZOEBOT_GROUP_ID"), required: false, aliases: "ZOEBOT_GROUP_ID" },
   { label: "ZAAL_BOTZ_RESEARCH_THREAD", value: ZAAL_BOTZ_RESEARCH_THREAD, required: false, aliases: "ZAAL_BOTZ_RESEARCH_THREAD | ZAALBOTS_STATUS_THREAD_ID" },
   { label: "ZAAL_BOTZ_HANDOFFS_THREAD", value: ZAAL_BOTZ_HANDOFFS_THREAD, required: false, aliases: "ZAAL_BOTZ_HANDOFFS_THREAD | ZAALBOTS_HANDOFFS_THREAD_ID" },
   { label: "ZAAL_BOTZ_QUESTIONS_THREAD", value: ZAAL_BOTZ_QUESTIONS_THREAD, required: false, aliases: "ZAAL_BOTZ_QUESTIONS_THREAD | ZAAL_BOTZ_CLAUDE_CODE_THREAD" },

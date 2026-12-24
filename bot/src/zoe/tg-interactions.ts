@@ -290,7 +290,7 @@ export async function handleReplyRoute(
     // primary source, so callers without a live map may omit it.
     messageIdToContext?: Map<number, { qid?: string; taskId?: string }>;
   },
-): Promise<{ handled: boolean; contextType?: string; id?: string; error?: string }> {
+): Promise<{ handled: boolean; contextType?: string; id?: string; error?: string; saved?: boolean }> {
   if (!deps.isFromZaal) {
     return { handled: false };
   }
@@ -320,8 +320,10 @@ export async function handleReplyRoute(
       // the 2026-10-08 fix; a reply-to-question answer rolled off like the rest.
       try {
         await recordAnswer(context.qid, text, 'reply-thread', String(ctx.chat?.id));
-      } catch {
-        // best effort
+      } catch (e) {
+        // Neither store took it. The caller must say so, not "got your answer".
+        console.error('[zoe/reply-route] answer not saved:', (e as Error)?.message);
+        return { handled: true, contextType: 'question', id: context.qid, saved: false };
       }
       return { handled: true, contextType: 'question', id: context.qid };
     }

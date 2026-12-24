@@ -81,6 +81,8 @@ export function groupReplyVerdict(reply: string | null | undefined): GroupReplyV
 export type LimiterVerdict = 'allow' | 'muted' | 'tripped';
 
 export interface GroupReplyLimiterOptions {
+  /** A different cap for one chat, or undefined for the normal one. */
+  maxFor?: (chatId: string) => number | undefined;
   max?: number;
   windowMs?: number;
   muteMs?: number;
@@ -116,7 +118,7 @@ export function createGroupReplyLimiter(opts: GroupReplyLimiterOptions = {}): Gr
         s.stamps = [];
       }
       s.stamps = s.stamps.filter((x) => t - x < windowMs);
-      if (s.stamps.length >= max) {
+      if (s.stamps.length >= (opts.maxFor?.(key) ?? max)) {
         s.mutedUntil = t + muteMs;
         return 'tripped';
       }

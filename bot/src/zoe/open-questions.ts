@@ -31,6 +31,17 @@
  * holds a word from ZOE_OPEN_QUESTIONS_BLOCK (comma list). It is a word check:
  * "five hundred" passes. The writer still has to read the text.
  *
+ * TYPED ANSWERS. Every question sent is recorded in message-context.ts, so a
+ * reply to it is saved as its answer; a pass records it again if that was lost.
+ * "Type my own" leaves the text and the buttons in place (type-tap.ts), and the
+ * next pass closes a question that was answered in words.
+ *
+ * THE CHAT BREAKER (bot-update-guards.ts) refuses a chat for 5 minutes above 8
+ * sends and edits in 60 seconds. Every answer costs one more (the edit after a
+ * tap, or the thank-you after a reply), so a send goes out only when the calls
+ * just made, the answers just given and one per open question still fit. A full
+ * set goes out as 4, then 1. Other ZOE messages in the same group are not counted.
+ *
  * A tap only records an answer (index.ts, the q: callback). Nothing here acts
  * on one, and an id that other code acts on is refused (RESERVED_PREFIXES).
  *
@@ -41,8 +52,10 @@
 import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { breakerOptionsFromEnv, DEFAULT_BREAKER_MAX, DEFAULT_BREAKER_WINDOW_MS } from '../bot-update-guards';
 import { topicFromQid } from './always-open-topics';
 import { readAnswers } from './answers';
+import { getMessageContext, recordMessageContext } from './message-context';
 import { encodeQuestion, TYPE_SENTINEL } from './questions';
 import { easternMinute, inQuietWindow, quietEnabled } from './quiet-window';
 
@@ -53,9 +66,10 @@ export const RETRY_MS = 15 * 60_000;
 /** A question that failed twice waits longer than the rest, so one that can
  *  never be sent does not hold up the others. */
 export const FAILED_QUESTION_MS = 60 * 60_000;
-/** Sends and edits in one pass. The chat breaker (bot-update-guards.ts) opens
- *  above 8 a minute; the rest go out on the next pass. */
-export const MAX_CALLS = 6;
+/** Added to the breaker's window, because a call lands a little after it is counted. */
+export const BREAKER_MARGIN_MS = 30_000;
+/** Tries to take the buttons off a question answered in words. */
+const CLOSE_TRIES = 3;
 export const MAX_TEXT = 1000;
 export const MAX_OPTION = 40;
 /** An answer to an id with one of these makes other code act: task- closes a
@@ -88,6 +102,10 @@ export interface OpenQuestion {
 
 export interface OpenState {
   open: OpenQuestion[];
+  /** Answered in words: the buttons still have to come off. */
+  closing: (OpenQuestion & { tries: number })[];
+  /** When each recent send and edit was made, in ms. */
+  calls: number[];
   /** Last question sent or tap seen, in ms. The first reminder counts from here. */
   baseMs: number;
   /** Last reminder since baseMs, or null. */
@@ -103,6 +121,8 @@ export interface OpenState {
 
 export const emptyOpenState = (): OpenState => ({
   open: [],
+  closing: [],
+  calls: [],
   baseMs: 0,
   remindedMs: null,
   retryAfterMs: 0,
@@ -117,7 +137,7 @@ export function openQuestionsEnabled(env: NodeJS.ProcessEnv = process.env): bool
 
 export function maxOpen(env: NodeJS.ProcessEnv = process.env): number {
   const n = Number(env.ZOE_OPEN_QUESTIONS_MAX);
-  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : 5;
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 5;
 }
 
 type Range = [number, number];
@@ -240,7 +260,8 @@ export function questionText(q: QueuedQuestion, slot: number, of: number): strin
 
 export function reminderText(count: number, chatId: number, messageId: number): string {
   const link = `https://t.me/c/${String(chatId).replace(/^-100/, '')}/${messageId}`;
-  return `Reminder: ${count} question${count === 1 ? ' is' : 's are'} open. Start with this one: ${link}`;
+  if (count === 1) return `Reminder: 1 question is open: ${link}`;
+  return `Reminder: ${count} questions are open. Start with this one: ${link}\nTo type an answer, reply to the question itself, not to this message.`;
 }
 
 const home = (): string => process.env.ZOE_HOME ?? join(homedir(), '.zao', 'zoe');
@@ -267,6 +288,17 @@ export async function readOpenState(): Promise<OpenState> {
   return { ...emptyOpenState(), ...s };
 }
 
+/** Is this message one of the open questions? A state that cannot be read counts
+ *  as yes: a question left standing is better than one with no text or buttons. */
+export async function isOpenQuestion(qid: string, messageId: number): Promise<boolean> {
+  try {
+    return (await readOpenState()).open.some((o) => o.qid === qid && o.messageId === messageId);
+  } catch (e) {
+    console.error('[zoe/open-questions] state unreadable:', (e as Error)?.message);
+    return true;
+  }
+}
+
 async function writeOpenState(s: OpenState): Promise<void> {
   await fs.mkdir(dirname(statePath()), { recursive: true });
   const tmp = `${statePath()}.tmp`;
@@ -280,6 +312,8 @@ export interface OpenQuestionsDeps {
   send: (text: string, opts: Record<string, unknown>) => Promise<number>;
   /** Take the buttons off a message and replace its text; throws when it could not. */
   close: (messageId: number, text: string) => Promise<void>;
+  /** Remember that a reply to this message answers this question. Default: message-context.ts. */
+  link?: (messageId: number, qid: string) => Promise<void>;
   /** Best effort. */
   pin: (messageId: number) => Promise<void>;
   unpin: (messageId: number) => Promise<void>;
@@ -316,6 +350,9 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
   const tapped = s.open.filter((o) => answered.has(o.qid));
   if (tapped.length) {
     r.answered = tapped.map((o) => o.qid);
+    // A tap already took the buttons off (index.ts). A typed or spoken answer did not.
+    const byButton = new Set(answers.filter((a) => a.sender === 'zaalbotz-btn').map((a) => a.qid));
+    s.closing.push(...tapped.filter((o) => !byButton.has(o.qid)).map((o) => ({ ...o, tries: 0 })));
     s.open = s.open.filter((o) => !answered.has(o.qid));
     s.baseMs = now.getTime();
     s.remindedMs = null;
@@ -329,9 +366,27 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
       .appendFile(logPath(), `${JSON.stringify({ at: clock().toISOString(), kind, qid, messageId, silent: 'disable_notification' in silent })}\n`)
       .catch((e) => console.error('[zoe/open-questions] log write failed:', (e as Error)?.message));
 
-  let calls = 0;
+  const store =
+    deps.link ??
+    (async (messageId: number, qid: string): Promise<void> => {
+      if ((await getMessageContext(messageId, deps.chatId))?.qid !== qid) await recordMessageContext(messageId, { chatId: deps.chatId, qid });
+    });
+  const link = (messageId: number, qid: string): Promise<void> =>
+    store(messageId, qid).catch((e) => console.error(`[zoe/open-questions] reply link for ${qid} failed:`, (e as Error)?.message));
+  for (const o of s.open) await link(o.messageId, o.qid);
+
+  const breaker = breakerOptionsFromEnv(process.env);
+  const since = (breaker.windowMs ?? DEFAULT_BREAKER_WINDOW_MS) + BREAKER_MARGIN_MS;
+  const recent = (ms: number): boolean => clock().getTime() - ms < since;
+  s.calls = s.calls.filter(recent);
+  const justAnswered = answers.filter((a) => recent(Date.parse(a.ts))).length;
+  /** Do `calls` more fit, with one left for each question open afterwards? */
+  const fits = (calls: number, openAfter: number): boolean =>
+    s.calls.length + justAnswered + calls + openAfter <= (breaker.max ?? DEFAULT_BREAKER_MAX);
+  const count = (): number => s.calls.push(clock().getTime());
+
   const takeBack = async (o: OpenQuestion, text: string): Promise<void> => {
-    calls++;
+    count();
     await deps.close(o.messageId, text);
     s.open = s.open.filter((x) => x !== o);
     await writeOpenState(s);
@@ -340,10 +395,24 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
   };
 
   if (now.getTime() < s.retryAfterMs) return r;
+  for (const o of [...s.closing]) {
+    if (!fits(1, s.open.length)) return r;
+    count();
+    try {
+      await deps.close(o.messageId, `Answered (${o.qid}).`);
+      s.closing = s.closing.filter((x) => x !== o);
+      await deps.unpin(o.messageId);
+    } catch (e) {
+      // It is answered, so a message that cannot be edited must not hold up the others.
+      console.error(`[zoe/open-questions] could not close ${o.qid}:`, (e as Error)?.message);
+      if (++o.tries >= CLOSE_TRIES) s.closing = s.closing.filter((x) => x !== o);
+    }
+    await writeOpenState(s);
+  }
   try {
     // Withdrawn, or no longer allowed in the group: it must not stay up.
     for (const o of s.open.filter((x) => !byQid.has(x.qid))) {
-      if (calls >= MAX_CALLS) return r;
+      if (!fits(1, s.open.length - 1)) return r;
       await takeBack(o, 'This question is no longer needed.');
     }
 
@@ -351,18 +420,19 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
     const waiting = questions.filter((q) => !answered.has(q.qid) && now.getTime() >= (s.failed[q.qid] ?? 0) && !s.open.some((o) => o.qid === q.qid));
     const total = Math.min(max, waiting.length + s.open.length);
     for (const q of waiting) {
-      if (calls + (s.open.length >= max ? 2 : 1) > MAX_CALLS) return r;
       if (s.open.length >= max) {
         const ranked = s.open.map((o) => ({ o, rank: rank(byQid.get(o.qid) as QueuedQuestion) }));
         const least = ranked.reduce((a, b) => (b.rank >= a.rank ? b : a));
         if (rank(q) >= least.rank) break; // sorted: nothing after this is more important
+        if (!fits(2, s.open.length)) return r;
         await takeBack(least.o, 'A more important question came up. This one will be asked again later.');
         r.displaced.push(least.o.qid);
       }
+      if (!fits(1, s.open.length + 1)) return r;
       let slot = 1;
       while (s.open.some((o) => o.slot === slot)) slot++;
       s.failed[q.qid] = now.getTime() + (q.qid in s.failed ? FAILED_QUESTION_MS : RETRY_MS);
-      calls++;
+      count();
       const messageId = await deps.send(questionText(q, slot, Math.max(total, slot)), {
         ...silent,
         reply_markup: { inline_keyboard: questionButtons(q) },
@@ -372,18 +442,22 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
       s.baseMs = now.getTime();
       s.remindedMs = null;
       await writeOpenState(s);
+      await link(messageId, q.qid);
       r.sent.push(q.qid);
       await deps.pin(messageId);
       await log('question', q.qid, messageId);
     }
 
-    if (s.open.length && calls < MAX_CALLS && now.getTime() >= reminderDueMs(s)) {
+    if (s.open.length && fits(1, s.open.length) && now.getTime() >= reminderDueMs(s)) {
       const top = s.open.reduce((a, b) =>
         questions.indexOf(byQid.get(b.qid) as QueuedQuestion) < questions.indexOf(byQid.get(a.qid) as QueuedQuestion) ? b : a,
       );
+      count();
       const messageId = await deps.send(reminderText(s.open.length, deps.chatId, top.messageId), silent);
       s.remindedMs = now.getTime();
       await writeOpenState(s);
+      // With one question open a reply to the reminder can only mean that one.
+      if (s.open.length === 1) await link(messageId, top.qid);
       r.reminded = true;
       await log('reminder', top.qid, messageId);
     }

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  isOpenQuestion,
   isSilentTime,
   logPath,
   maxOpen,
@@ -27,14 +28,25 @@ const et = (hhmm: string, day = 23): Date => new Date(`2026-12-${day}T${hhmm}:00
 const line = (qid: string, priority = 'other', extra: object = {}): string =>
   JSON.stringify({ qid, what: `What ${qid}`, onYes: `Yes ${qid}`, pick: 'Yes.', priority, groupSafe: true, ...extra });
 const queue = (...lines: string[]): void => writeFileSync(queuePath(), `${lines.join('\n')}\n`);
+/** Run a tick every minute, both ends included. */
+const run = async (f: Fake, from: string, to: string): Promise<string[]> => {
+  const sent: string[] = [];
+  for (let t = et(from).getTime(); t <= et(to).getTime(); t += 60_000) sent.push(...(await f.tick(new Date(t))).sent);
+  return sent;
+};
 const answer = (...qids: string[]): void =>
-  writeFileSync(join(home, 'answers.jsonl'), qids.map((qid) => `${JSON.stringify({ qid, value: 'yes', sender: 'x', scope: 'g', ts: et('12:00').toISOString() })}\n`).join(''));
+  writeFileSync(join(home, 'answers.jsonl'), qids.map((qid) => `${JSON.stringify({ qid, value: 'yes', sender: 'zaalbotz-btn', scope: 'g', ts: et('11:00').toISOString() })}\n`).join(''));
 
 interface Fake {
   sends: { id: number; text: string; opts: Record<string, unknown> }[];
   closed: number[];
+  /** messageId -> qid, as recorded for replies. */
+  links: Record<number, string>;
+  /** When each send and edit was made, taps included, as the chat breaker sees them. */
+  calls: number[];
   events: string[];
   fail: boolean;
+  failClose: boolean;
   /** Fail only a message with this text in it. */
   refuse: string;
   tick: (at: Date) => ReturnType<typeof runOpenQuestionsTick>;
@@ -45,22 +57,31 @@ function fake(): Fake {
   const f: Fake = {
     sends: [],
     closed: [],
+    links: {},
+    calls: [],
     events: [],
     fail: false,
+    failClose: false,
     refuse: '',
     tick: (at) => {
       const deps: OpenQuestionsDeps = {
         chatId: -1001234567890,
         now: () => at,
         send: async (text, opts) => {
+          f.calls.push(at.getTime());
           if (f.fail || (f.refuse && text.includes(f.refuse))) throw new Error('blocked');
           f.sends.push({ id: ++id, text, opts });
           f.events.push(`send ${id}`);
           return id;
         },
         close: async (mid) => {
+          f.calls.push(at.getTime());
+          if (f.failClose) throw new Error('cannot edit');
           f.closed.push(mid);
           f.events.push(`close ${mid}`);
+        },
+        link: async (mid, qid) => {
+          f.links[mid] = qid;
         },
         pin: async () => undefined,
         unpin: async () => undefined,
@@ -98,7 +119,7 @@ describe('switches', () => {
     expect(src.indexOf('runOpenQuestionsTick({')).toBeGreaterThan(at);
   });
   it('a bad maximum falls back to 5', () => {
-    for (const v of ['0', '-1', '99', 'x', '2.5']) expect(maxOpen({ ZOE_OPEN_QUESTIONS_MAX: v })).toBe(5);
+    for (const v of ['0', '-1', '6', '99', 'x', '2.5']) expect(maxOpen({ ZOE_OPEN_QUESTIONS_MAX: v })).toBe(5);
     expect(maxOpen({ ZOE_OPEN_QUESTIONS_MAX: '3' })).toBe(3);
   });
 });
@@ -173,14 +194,14 @@ describe('keeping the set full', () => {
   it('sends 5 of 7, most important first, numbered, with buttons the tap handler reads', async () => {
     queue(...['a', 'b', 'c', 'd', 'e', 'f'].map((q) => line(q)), line('top', 'safety'));
     const f = fake();
-    const r = await f.tick(et('12:00'));
-    expect(r.sent).toEqual(['top', 'a', 'b', 'c', 'd']);
+    expect((await f.tick(et('12:00'))).sent).toEqual(['top', 'a', 'b', 'c']);
+    expect(await run(f, '12:01', '12:03')).toEqual(['d']);
     expect(f.sends[0].text).toBe('Question 1 of 5\nWhat top\n\nIf yes: Yes top\nMy pick: Yes.');
     expect(f.sends[4].text).toContain('Question 5 of 5');
     const kb = (f.sends[0].opts.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard;
     expect(parseQuestionCallback(kb[0][0].callback_data)).toMatchObject({ qid: 'top', value: 'yes', isType: false });
     expect(parseQuestionCallback(kb[1][0].callback_data)?.isType).toBe(true);
-    expect((await f.tick(et('12:01'))).sent).toEqual([]);
+    expect(await run(f, '12:04', '12:08')).toEqual([]);
   });
   it('sends fewer when there are fewer, and nothing for an empty queue', async () => {
     const f = fake();
@@ -194,7 +215,7 @@ describe('keeping the set full', () => {
     queue(...['a', 'b', 'c', 'd', 'e', 'f', 'old'].map((q) => line(q)));
     answer('old');
     const f = fake();
-    await f.tick(et('12:00'));
+    await run(f, '12:00', '12:03');
     answer('old', 'b');
     const r = await f.tick(et('12:05'));
     expect(r).toMatchObject({ answered: ['b'], sent: ['f'] });
@@ -210,11 +231,11 @@ describe('keeping the set full', () => {
     await f.tick(et('12:00'));
     f.events.length = 0;
     queue(line('a', 'blocking'), line('b'), line('same'), line('urgent', 'safety'));
-    const r = await f.tick(et('12:01'));
+    const r = await f.tick(et('12:02'));
     expect(r).toMatchObject({ displaced: ['b'], sent: ['urgent'] });
     expect(f.events).toEqual(['close 102', 'send 103']);
     answer('urgent');
-    expect((await f.tick(et('12:02'))).sent).toEqual(['b']); // it came back from the queue
+    expect((await f.tick(et('12:04'))).sent).toEqual(['b']); // it came back from the queue
   });
   it('an equal priority never replaces an open question', async () => {
     process.env.ZOE_OPEN_QUESTIONS_MAX = '1';
@@ -248,7 +269,7 @@ describe('the reminder', () => {
       if ((await f.tick(t)).reminded) at.push(String(m));
     }
     expect(at).toEqual(['15', '45', '75']);
-    expect(reminders(f)[0]).toBe('Reminder: 2 questions are open. Start with this one: https://t.me/c/1234567890/101');
+    expect(reminders(f)[0]).toBe('Reminder: 2 questions are open. Start with this one: https://t.me/c/1234567890/101\nTo type an answer, reply to the question itself, not to this message.');
   });
   it('a tap starts the 15 minutes again, and no open question means no reminder', async () => {
     queue(line('a'), line('b'));
@@ -342,18 +363,6 @@ describe('faults', () => {
     expect((await f.tick(et('13:14'))).sent).toEqual([]);
     expect((await f.tick(et('13:15'))).sent).toEqual(['bad']);
   });
-  it('stays under the chat breaker: at most 6 sends and edits a pass, the rest on the next', async () => {
-    queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)));
-    const f = fake();
-    await f.tick(et('12:00'));
-    f.events.length = 0;
-    queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)), ...['v', 'w', 'x', 'y', 'z'].map((q) => line(q, 'safety')));
-    await f.tick(et('12:01'));
-    expect(f.events).toHaveLength(6);
-    await f.tick(et('12:02'));
-    expect(f.events).toHaveLength(10);
-    expect((await readOpenState()).open.map((o) => o.qid).sort()).toEqual(['v', 'w', 'x', 'y', 'z']);
-  });
   it('logs a refused line once, and every send', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     queue(line('a'), line('bad', 'nope'));
@@ -362,6 +371,135 @@ describe('faults', () => {
     await f.tick(et('12:01'));
     expect(err).toHaveBeenCalledTimes(1);
     expect(readFileSync(logPath(), 'utf8').trim().split('\n').map((l) => JSON.parse(l).qid)).toEqual(['a']);
+  });
+});
+
+describe('the chat breaker', () => {
+  /** The most sends and edits in any 60 seconds. */
+  const worst = (calls: number[]): number => Math.max(...calls.map((t) => calls.filter((x) => x > t - 60_000 && x <= t).length));
+  const row = (qid: string, at: number, sender = 'zaalbotz-btn'): string => `${JSON.stringify({ qid, value: 'yes', sender, scope: 'g', ts: new Date(at).toISOString() })}\n`;
+
+  it.each([['zaalbotz-btn', 0], ['zaalbotz-btn', 5], ['zaalbotz-btn', 50], ['reply-thread', 5], ['reply-thread', 50]])(
+    'answers by %s %i seconds after each pass, for every open question, never pass 8 in a minute',
+    async (sender, delay) => {
+      queue(...Array.from({ length: 30 }, (_, i) => line(`k${i}`)));
+      const f = fake();
+      let rows = '';
+      for (let m = 0; m < 40; m++) {
+        const t = et('12:00').getTime() + m * 60_000;
+        await f.tick(new Date(t));
+        for (const o of (await readOpenState()).open) {
+          rows += row(o.qid, t + delay * 1000, sender);
+          f.calls.push(t + delay * 1000); // the edit after a tap, or the thank-you after a reply
+        }
+        writeFileSync(join(home, 'answers.jsonl'), rows);
+      }
+      expect(worst(f.calls)).toBeLessThanOrEqual(8);
+      expect(f.sends.length).toBeGreaterThanOrEqual(30); // slower, but nothing is stuck
+    },
+  );
+  it('five quick taps right after the set is full stay under it, and so does a swap of the whole set', async () => {
+    queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)));
+    const f = fake();
+    await run(f, '12:00', '12:02');
+    expect((await readOpenState()).open).toHaveLength(5);
+    for (let i = 0; i < 5; i++) f.calls.push(et('12:02').getTime() + 5000 + i * 1000);
+    expect(worst(f.calls)).toBeLessThanOrEqual(8);
+    const g = fake();
+    f.calls.length = 0;
+    queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)), ...['v', 'w', 'x', 'y', 'z'].map((q) => line(q, 'safety')));
+    await run(g, '12:10', '12:20');
+    expect((await readOpenState()).open.map((o) => o.qid).sort()).toEqual(['v', 'w', 'x', 'y', 'z']);
+    expect(worst(g.calls)).toBeLessThanOrEqual(3); // 5 more stay free for the 5 open questions
+  });
+  it.each([60, 55])('five late taps, a pass, and quick taps on the new ones stay under it (passes %i seconds apart)', async (step) => {
+    queue(...Array.from({ length: 30 }, (_, i) => line(`k${i}`)));
+    const f = fake();
+    await run(f, '12:00', '12:10');
+    let rows = '';
+    for (let n = 0; n < 6; n++) {
+      const t = et('12:12').getTime() + n * step * 1000;
+      const seen = new Set(rows.split('\n').filter(Boolean).map((l) => JSON.parse(l).qid));
+      const tapAll = async (at: number): Promise<void> => {
+        for (const o of (await readOpenState()).open.filter((x) => !seen.has(x.qid))) {
+          rows += row(o.qid, at);
+          f.calls.push(at);
+          seen.add(o.qid);
+        }
+        writeFileSync(join(home, 'answers.jsonl'), rows);
+      };
+      if (n === 0) await tapAll(t - 5000);
+      await f.tick(new Date(t));
+      await tapAll(t + 3000);
+    }
+    expect(worst(f.calls)).toBeLessThanOrEqual(8);
+  });
+  it('a set of five still gets its reminder', async () => {
+    queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)));
+    const f = fake();
+    await run(f, '12:00', '12:20');
+    expect(f.sends.filter((x) => x.text.startsWith('Reminder'))).toHaveLength(1);
+  });
+});
+
+describe('answers in words', () => {
+  const typed = (qid: string): void => writeFileSync(join(home, 'answers.jsonl'), `${JSON.stringify({ qid, value: 'yes, after Friday', sender: 'reply-thread', scope: 'g', ts: et('12:03').toISOString() })}\n`);
+  it('every question is recorded for replies, and again when the record was lost', async () => {
+    queue(line('a'), line('b'));
+    const f = fake();
+    await f.tick(et('12:00'));
+    expect(f.links).toEqual({ 101: 'a', 102: 'b' });
+    f.links = {};
+    await f.tick(et('12:01'));
+    expect(f.links).toEqual({ 101: 'a', 102: 'b' });
+  });
+  it('a reply to the reminder counts only when one question is open', async () => {
+    queue(line('a'), line('b'));
+    const f = fake();
+    await run(f, '12:00', '12:15');
+    expect(f.sends.at(-1)?.text).toContain('reply to the question itself');
+    expect(f.links[103]).toBeUndefined();
+    answer('a');
+    await run(f, '12:16', '12:31');
+    expect(f.sends.at(-1)?.text).toBe('Reminder: 1 question is open: https://t.me/c/1234567890/102');
+    expect(f.links[104]).toBe('b');
+  });
+  it('the buttons come off a question answered in words, and a tapped one is left alone', async () => {
+    queue(line('a'));
+    const f = fake();
+    await f.tick(et('12:00'));
+    typed('a');
+    await f.tick(et('12:04'));
+    expect(f.closed).toEqual([101]);
+    await f.tick(et('12:05'));
+    expect(f.closed).toEqual([101]);
+    queue(line('b'));
+    await f.tick(et('12:10'));
+    answer('b');
+    await f.tick(et('12:11'));
+    expect(f.closed).toEqual([101]);
+  });
+  it('an answered question that cannot be closed does not hold up the next one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    queue(line('a'));
+    const f = fake();
+    await f.tick(et('12:00'));
+    typed('a');
+    queue(line('a'), line('b'));
+    f.failClose = true;
+    expect(await run(f, '12:04', '12:10')).toEqual(['b']);
+    expect((await readOpenState()).closing).toEqual([]);
+  });
+  it('a question knows its own message, and an unreadable state counts as open', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await isOpenQuestion('a', 101)).toBe(false);
+    queue(line('a'));
+    await fake().tick(et('12:00'));
+    expect(await isOpenQuestion('a', 101)).toBe(true);
+    expect(await isOpenQuestion('a', 7)).toBe(false);
+    expect(await isOpenQuestion('b', 101)).toBe(false);
+    writeFileSync(statePath(), '{');
+    expect(await isOpenQuestion('a', 101)).toBe(true);
   });
 });
 

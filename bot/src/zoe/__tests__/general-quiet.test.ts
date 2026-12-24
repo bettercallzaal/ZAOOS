@@ -194,7 +194,8 @@ describe('a "Type my own" wait', () => {
   });
 
   it('opens on the tap, for that topic', () => {
-    expect(INDEX).toContain('pendingTypeAnswers.open(cbChat, topicOf(ctx.callbackQuery.message), q.qid)');
+    expect(INDEX).toContain('handleTypeTap(ctx, q.qid, pendingTypeAnswers, gid)');
+    expect(readFileSync(new URL('../type-tap.ts', import.meta.url), 'utf8')).toContain('waiting.open(msg.chat.id, topicOf(msg), qid)');
   });
 });
 

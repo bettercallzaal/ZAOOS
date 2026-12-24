@@ -216,6 +216,7 @@ import {
 import { FA_CALLBACK, FA_FINISHED_TEXT, faKeyboard, faStepText, faWalkthroughEnabled, nextStep, parseFaCallback } from './fa-walkthrough';
 import { generalVerdict, isForIman, pendingForChat } from './general-quiet';
 import { TypeAnswers, topicOf } from './type-answers';
+import { handleTypeTap } from './type-tap';
 import { tryInstantRelayReply } from './relay-bridge';
 import { commitResearchDoc } from './research-doc';
 import { asksToResearchLink, describeSavedNote, hasPrivateRepoLink, wantsLinkResearch } from './research-intent';
@@ -1420,32 +1421,9 @@ bot.on('callback_query:data', async (ctx, next) => {
       await recordMessageContext(pinnedMid, { chatId: ctx.callbackQuery.message?.chat.id ?? gid, qid: q.qid }).catch((err) => {
         console.error('[zoe/index] failed to record question message context:', err);
       });
-      await ctx.api.unpinChatMessage(gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
     }
     if (q.isType) {
-      const cbChat = ctx.callbackQuery.message?.chat?.id;
-      if (cbChat) pendingTypeAnswers.open(cbChat, topicOf(ctx.callbackQuery.message), q.qid);
-      await ctx.answerCallbackQuery({ text: 'Reply with your answer.' });
-      // Clear the buttons (like Post/Skip) so the question can't be re-tapped,
-      // and show it's awaiting a typed reply.
-      await ctx
-        .editMessageText(`Answering (${q.qid}) - reply with your text.`, {
-          reply_markup: { inline_keyboard: [] },
-        })
-        .catch(logSwallowed('editMessageText'));
-      const replyMsg = await ctx
-        .reply(`Reply to this thread with your answer for "${q.qid}".`, {
-          ...(ctx.callbackQuery.message?.message_thread_id
-            ? { message_thread_id: ctx.callbackQuery.message.message_thread_id }
-            : {}),
-        })
-        .catch(() => undefined);
-      // Also record the reply message ID so if Zaal replies to this message, we know the context
-      if (replyMsg?.message_id) {
-        await recordMessageContext(replyMsg.message_id, { chatId: replyMsg.chat.id, qid: q.qid }).catch((err) => {
-          console.error('[zoe/index] failed to record reply message context:', err);
-        });
-      }
+      await handleTypeTap(ctx, q.qid, pendingTypeAnswers, gid);
     } else {
       await ctx.answerCallbackQuery({ text: 'Got it.' });
       await ctx

@@ -7,23 +7,23 @@
  * the next plain line is not taken as the answer, so a message without them
  * would be a dead end. The hint is a popup, which costs no message.
  *
- * An answer is saved first. Only then does the message say so and lose its
- * buttons. When it was not saved he is told, and the buttons stay. When the chat
- * has no call left (open-questions-calls.ts) only the popup says so, and a pass
- * takes the buttons off a little later.
+ * An answer is saved first, and only then called saved. When it was not saved he
+ * is told, and the question stays open. A tap makes no send or edit of its own:
+ * the popup answers him, and the pass right after it sends the next question
+ * first and then takes the buttons off this one (open-questions-calls.ts).
  */
 import type { Context } from 'grammy';
 import { recordAnswer, tapScope } from './answers';
 import { logSwallowed } from './log-swallowed';
 import { getMessageContext } from './message-context';
 import { answerReceipt, isOpenQuestion } from './open-questions';
-import { markCleared, takeCalls } from './open-questions-calls';
+import { takeCalls } from './open-questions-calls';
 
-/** True when this handled the tap. `refill` runs one pass, not awaited. */
+/** True when this handled the tap. `refill` runs one pass and never throws. */
 export async function handleOpenQuestionTap(
   ctx: Context,
   q: { qid: string; value: string; isType: boolean },
-  refill: () => void,
+  refill: () => Promise<void>,
 ): Promise<boolean> {
   const msg = ctx.callbackQuery?.message;
   if (!msg || !(await isOpenQuestion(q.qid, msg.message_id))) return false;
@@ -41,13 +41,8 @@ export async function handleOpenQuestionTap(
     return true;
   }
   await ctx.answerCallbackQuery({ text: receipt.text }).catch(logSwallowed('answerCallbackQuery'));
-  if (takeCalls(1, 0, Date.now())) {
-    await ctx
-      .editMessageText(`Answered (${q.qid}): ${q.value}\n${receipt.text}`, { reply_markup: { inline_keyboard: [] } })
-      .then(() => markCleared(msg.message_id), logSwallowed('editMessageText'));
-  }
   await ctx.api.unpinChatMessage(msg.chat.id, msg.message_id).catch(logSwallowed('unpinChatMessage'));
-  refill();
+  void refill();
   return true;
 }
 
@@ -57,7 +52,7 @@ export async function handleOpenQuestionReply(
   ctx: Context,
   text: string,
   how: 'typed' | 'voice',
-  refill: () => void,
+  refill: () => Promise<void>,
 ): Promise<boolean> {
   const repliedTo = ctx.message?.reply_to_message?.message_id;
   const chatId = ctx.chat?.id;
@@ -70,10 +65,11 @@ export async function handleOpenQuestionReply(
   const receipt = await answerReceipt(qid, text);
   const heard = how === 'voice' ? `Heard: "${text.slice(0, 200)}"\n` : '';
   const thread = ctx.message?.message_thread_id;
-  // With no call left the question itself says so, once a pass has closed it.
-  if (takeCalls(1, 0, Date.now())) {
+  // The next question first. With no call left there is no thank-you, and the
+  // question itself says so once a pass has closed it.
+  if (receipt.saved) await refill();
+  if (takeCalls(1, 'thanks', Date.now())) {
     await ctx.reply(`${heard}${receipt.text}`, thread ? { message_thread_id: thread } : {}).catch(logSwallowed('reply'));
   }
-  if (receipt.saved) refill();
   return true;
 }

@@ -37,10 +37,14 @@
  * next pass closes a question that was answered in words.
  *
  * THE CHAT BREAKER refuses a chat for 5 minutes above 8 sends and edits in 60
- * seconds. Everything here takes its calls from one count first
- * (open-questions-calls.ts). A pass leaves 2 free for his next taps. A tap that
- * finds none left saves the answer and skips its edit; a later pass takes the
- * buttons off. Other ZOE messages in the same group are not counted.
+ * seconds, ZOE's other messages included. Everything here takes its calls from
+ * one count first and leaves 3 for those (open-questions-calls.ts). When calls
+ * are short the next question goes first; the buttons of an answered one come
+ * off in a later pass, and a tap on them until then is safe.
+ *
+ * A CRASH between a send and the save after it sends that question once more.
+ * A tap on either copy is saved. The first copy keeps its buttons, and a reply
+ * in words to it is not taken as the answer.
  *
  * A tap only records an answer (open-question-tap.ts). Nothing here acts
  * on one, and an id that other code acts on is refused (RESERVED_PREFIXES).
@@ -55,7 +59,7 @@ import { dirname, join } from 'node:path';
 import { topicFromQid } from './always-open-topics';
 import { readAnswers } from './answers';
 import { getMessageContext, recordMessageContext } from './message-context';
-import { SPARE_FOR_TAPS, takeCalls, takeCleared } from './open-questions-calls';
+import { takeCalls } from './open-questions-calls';
 import { encodeQuestion, TYPE_SENTINEL } from './questions';
 import { easternMinute, inQuietWindow, quietEnabled } from './quiet-window';
 
@@ -321,6 +325,10 @@ export async function answerReceipt(qid: string, value: string): Promise<{ saved
   }
 }
 
+/** The text of an answered question. The value only for a button: his own words stay his. */
+const closedText = (qid: string, a: { sender: string; value: string } | undefined): string =>
+  `Answered (${qid})${a?.sender === 'zaalbotz-btn' ? `: ${a.value}` : ''}. Saved.`;
+
 async function writeOpenState(s: OpenState): Promise<void> {
   await fs.mkdir(dirname(statePath()), { recursive: true });
   const tmp = `${statePath()}.tmp`;
@@ -399,8 +407,7 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
     store(messageId, qid).catch((e) => console.error(`[zoe/open-questions] reply link for ${qid} failed:`, (e as Error)?.message));
   for (const o of s.open) await link(o.messageId, o.qid);
 
-  /** Take calls for this pass, with some left for his taps. */
-  const take = (n: number): boolean => takeCalls(n, SPARE_FOR_TAPS, clock().getTime());
+  const take = (n: number): boolean => takeCalls(n, 'question', clock().getTime());
 
   const takeBack = async (o: OpenQuestion, text: string): Promise<void> => {
     await deps.close(o.messageId, text);
@@ -413,18 +420,16 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
   /** Last, so a new question never waits for an old message to be tidied. */
   const closeAnswered = async (): Promise<void> => {
     for (const o of [...s.closing]) {
-      if (!takeCleared(o.messageId)) {
-        if (!take(1)) return;
-        try {
-          await deps.close(o.messageId, `Answered (${o.qid}). Saved.`);
-          await deps.unpin(o.messageId);
-        } catch (e) {
-          // It is answered, so a message that cannot be edited must not hold up the others.
-          console.error(`[zoe/open-questions] could not close ${o.qid}:`, (e as Error)?.message);
-          if (++o.tries < CLOSE_TRIES) {
-            await writeOpenState(s);
-            continue;
-          }
+      if (!takeCalls(1, 'tidy', clock().getTime())) return;
+      try {
+        await deps.close(o.messageId, closedText(o.qid, answers.filter((a) => a.qid === o.qid).at(-1)));
+        await deps.unpin(o.messageId);
+      } catch (e) {
+        // It is answered, so a message that cannot be edited must not hold up the others.
+        console.error(`[zoe/open-questions] could not close ${o.qid}:`, (e as Error)?.message);
+        if (++o.tries < CLOSE_TRIES) {
+          await writeOpenState(s);
+          continue;
         }
       }
       s.closing = s.closing.filter((x) => x !== o);

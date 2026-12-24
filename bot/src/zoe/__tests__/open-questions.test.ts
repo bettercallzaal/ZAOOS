@@ -17,7 +17,7 @@ import {
   statePath,
   type OpenQuestionsDeps,
 } from '../open-questions';
-import { forgetAll, markCleared, SPARE_FOR_TAPS, takeCalls } from '../open-questions-calls';
+import { forgetCalls, takeCalls } from '../open-questions-calls';
 import { parseQuestionCallback } from '../questions';
 
 const KEYS = ['ZOE_HOME', 'ZOE_QUIET', 'ZOE_QUIET_FROM', 'ZOE_QUIET_UNTIL', 'ZOE_OPEN_QUESTIONS', 'ZOE_OPEN_QUESTIONS_MAX', 'ZOE_OPEN_QUESTIONS_SILENT', 'ZOE_OPEN_QUESTIONS_BLOCK'];
@@ -103,7 +103,7 @@ beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'openq-'));
   process.env.ZOE_HOME = home;
   process.env.ZOE_OPEN_QUESTIONS = '1';
-  forgetAll();
+  forgetCalls();
 });
 afterEach(() => {
   rmSync(home, { recursive: true, force: true });
@@ -197,13 +197,14 @@ describe('keeping the set full', () => {
   it('sends 5 of 7, most important first, numbered, with buttons the tap handler reads', async () => {
     queue(...['a', 'b', 'c', 'd', 'e', 'f'].map((q) => line(q)), line('top', 'safety'));
     const f = fake();
-    expect((await f.tick(et('12:00'))).sent).toEqual(['top', 'a', 'b', 'c', 'd']);
+    expect((await f.tick(et('12:00'))).sent).toEqual(['top', 'a', 'b', 'c']);
+    expect(await run(f, '12:01', '12:02')).toEqual(['d']);
     expect(f.sends[0].text).toBe('Grill: 5 open, 2 more after these\nQuestion 1 of 5\nWhat top\n\nIf yes: Yes top\nMy pick: Yes.');
     expect(f.sends[4].text).toContain('Question 5 of 5');
     const kb = (f.sends[0].opts.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard;
     expect(parseQuestionCallback(kb[0][0].callback_data)).toMatchObject({ qid: 'top', value: 'yes', isType: false });
     expect(parseQuestionCallback(kb[1][0].callback_data)?.isType).toBe(true);
-    expect(await run(f, '12:01', '12:08')).toEqual([]);
+    expect(await run(f, '12:03', '12:08')).toEqual([]);
   });
   it('sends fewer when there are fewer, and nothing for an empty queue', async () => {
     const f = fake();
@@ -379,63 +380,66 @@ describe('faults', () => {
 describe('the chat breaker', () => {
   /** The most sends and edits in any 60 seconds. */
   const worst = (calls: number[]): number => Math.max(...calls.map((t) => calls.filter((x) => x > t - 60_000 && x <= t).length));
-  /** What open-question-tap.ts does: save, edit or thank him if a call is left, then a pass. */
-  const answerNow = async (f: Fake, o: { qid: string; messageId: number }, t: number, sender: string): Promise<string[]> => {
+  /** What open-question-tap.ts does: save, run a pass, then thank him for a reply if a call is left. */
+  const answerNow = async (f: Fake, o: { qid: string }, t: number, sender: string): Promise<string[]> => {
     appendFileSync(join(home, 'answers.jsonl'), `${JSON.stringify({ qid: o.qid, value: 'yes', sender, scope: 'g', ts: new Date(t).toISOString() })}\n`);
-    if (takeCalls(1, 0, t)) {
-      f.calls.push(t);
-      if (sender === 'zaalbotz-btn') markCleared(o.messageId);
-    }
-    return (await f.tick(new Date(t))).sent;
+    const { sent } = await f.tick(new Date(t));
+    if (sender === 'reply-thread' && takeCalls(1, 'thanks', t)) f.calls.push(t);
+    return sent;
   };
+  const first = async (): Promise<{ qid: string }> => (await readOpenState()).open[0];
 
-  it('four taps in 65 seconds, like his on 23 December: three new questions at once, the fourth within two minutes', async () => {
+  it.each([
+    ['taps', ['zaalbotz-btn', 'zaalbotz-btn', 'zaalbotz-btn', 'zaalbotz-btn']],
+    ['two taps and two typed, like his on 23 December', ['zaalbotz-btn', 'zaalbotz-btn', 'reply-thread', 'reply-thread']],
+  ])('four answers in 65 seconds each bring a new question at once: %s', async (_name, how) => {
     queue(...Array.from({ length: 12 }, (_, i) => line(`k${i}`)));
     const f = fake();
-    await f.tick(et('12:00'));
+    await run(f, '12:00', '12:02');
     const start = et('12:10').getTime();
     const joined: number[] = [];
-    for (const sec of [0, 13, 41, 65]) joined.push((await answerNow(f, (await readOpenState()).open[0], start + sec * 1000, 'zaalbotz-btn')).length);
-    expect(joined.slice(0, 3)).toEqual([1, 1, 1]);
-    await run(f, '12:12', '12:12');
+    for (const [i, sec] of [0, 13, 41, 65].entries()) joined.push((await answerNow(f, await first(), start + sec * 1000, how[i])).length);
+    expect(joined).toEqual([1, 1, 1, 1]);
     expect((await readOpenState()).open).toHaveLength(5);
-    expect(f.sends).toHaveLength(9);
-    expect(worst(f.calls)).toBeLessThanOrEqual(8);
+    await run(f, '12:12', '12:16');
+    expect((await readOpenState()).closing).toEqual([]);
+    expect(worst(f.calls)).toBeLessThanOrEqual(5);
   });
 
   it.each(['zaalbotz-btn', 'reply-thread'].flatMap((w) => [1, 3, 7, 10, 20, 45, 90].map((n) => [w, n] as const)))(
-    'he answers by %s every %i seconds: never over 8 in a minute, nothing is stuck, and every button comes off',
+    'he answers by %s every %i seconds: never over 5 in a minute, nothing is stuck, and every button comes off',
     async (sender, every) => {
       queue(...Array.from({ length: 20 }, (_, i) => line(`k${i}`)));
       const f = fake();
       const start = et('12:00').getTime();
-      for (let sec = 0; sec < 3000; sec++) {
+      for (let sec = 0; sec < 3600; sec++) {
         const t = start + sec * 1000;
         if (sec % 60 === 0) await f.tick(new Date(t));
-        const o = sec >= 20 && sec % every === 0 ? (await readOpenState()).open[0] : undefined;
+        const o = sec >= 20 && sec % every === 0 ? await first() : undefined;
         if (o) await answerNow(f, o, t, sender);
       }
-      expect(worst(f.calls)).toBeLessThanOrEqual(8);
+      expect(worst(f.calls)).toBeLessThanOrEqual(5);
       expect(f.sends.filter((x) => x.text.startsWith('Grill'))).toHaveLength(20);
       expect(await readOpenState()).toMatchObject({ open: [], closing: [] });
-      if (sender === 'reply-thread') expect(new Set(f.closed).size).toBe(20);
+      expect(new Set(f.closed).size).toBe(20);
     },
   );
 
-  it('a pass may use 6 of the 8, his taps the last 2, and the calls come back after the window', () => {
+  it('of 8 calls a thank-you may be the fifth, a question the fourth and old buttons the second', () => {
     const t = et('12:00').getTime();
-    expect([takeCalls(6, SPARE_FOR_TAPS, t), takeCalls(1, SPARE_FOR_TAPS, t)]).toEqual([true, false]);
-    expect([takeCalls(1, 0, t), takeCalls(1, 0, t), takeCalls(1, 0, t)]).toEqual([true, true, false]);
-    expect([takeCalls(1, 0, t + 61_000), takeCalls(1, 0, t + 66_000)]).toEqual([false, true]);
+    expect([takeCalls(2, 'tidy', t), takeCalls(1, 'tidy', t)]).toEqual([true, false]);
+    expect([takeCalls(2, 'question', t), takeCalls(1, 'question', t)]).toEqual([true, false]);
+    expect([takeCalls(1, 'thanks', t), takeCalls(1, 'thanks', t)]).toEqual([true, false]);
+    expect([takeCalls(1, 'thanks', t + 61_000), takeCalls(1, 'thanks', t + 66_000)]).toEqual([false, true]);
   });
   it('a swap of the whole set stays under it too', async () => {
     const f = fake();
     queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)));
     await f.tick(et('12:00'));
     queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)), ...['v', 'w', 'x', 'y', 'z'].map((q) => line(q, 'safety')));
-    await run(f, '12:10', '12:14');
+    await run(f, '12:10', '12:20');
     expect((await readOpenState()).open.map((o) => o.qid).sort()).toEqual(['v', 'w', 'x', 'y', 'z']);
-    expect(worst(f.calls)).toBeLessThanOrEqual(6); // two stay free for his taps
+    expect(worst(f.calls)).toBeLessThanOrEqual(4);
   });
   it('a set of five still gets its reminder', async () => {
     queue(...['a', 'b', 'c', 'd', 'e'].map((q) => line(q)));
@@ -467,7 +471,7 @@ describe('answers in words', () => {
     expect(f.sends.at(-1)?.text).toBe('Reminder: 1 question is open: https://t.me/c/1234567890/102');
     expect(f.links[104]).toBe('b');
   });
-  it('the buttons come off a question answered in words, and a tapped one is left alone', async () => {
+  it('the buttons come off once, after an answer in words and after a tap', async () => {
     queue(line('a'));
     const f = fake();
     await f.tick(et('12:00'));
@@ -479,9 +483,8 @@ describe('answers in words', () => {
     queue(line('b'));
     await f.tick(et('12:10'));
     answer('b');
-    markCleared(102);
     await f.tick(et('12:11'));
-    expect(f.closed).toEqual([101]);
+    expect(f.closed).toEqual([101, 102]);
     expect((await readOpenState()).closing).toEqual([]);
   });
   it('an answered question that cannot be closed does not hold up the next one', async () => {

@@ -3,40 +3,40 @@ topic: infrastructure
 type: decision
 status: research-complete
 last-validated: 2026-12-13
-related-docs: "2100, 2034, 2029, 2316, 2477"
+related-docs: "2034, 2029, 2316, 2477"
 original-query: "Zaal, 11:33 EST Sun Dec 13 2026: we also want to add baraza streaming into our sparkz application (ORD-2318)"
 tier: QUICK
 ---
 
 # 2747 - Baraza streaming inside Sparkz: what it is, where it fits, smallest first test
 
-> **Goal:** Say what "Baraza streaming" is, where it fits in the Sparkz integrations idea (any open-source tool plugs into any Hearth by API or MCP), and give the smallest safe first test. Research and plan only. Nothing signed up for, paid for or posted. Sources are listed in the Sources table at the end (read 2026-12-13 unless a row says otherwise). Every measured or external claim names a Sources row (S1-S9) or carries UNVERIFIED.
+> **Goal:** Say what "Baraza streaming" is, where it fits in the Sparkz integrations idea (any open-source tool plugs into any Hearth by API or MCP), and give the smallest safe first test. Research and plan only. Nothing signed up for, paid for or posted. Sources are listed in the Sources table at the end (read 2026-12-13 unless a row says otherwise). Every measured or external claim names a Sources row or carries UNVERIFIED.
 
 ## Short answer
 
-"Baraza streaming" is Aziz's product: **Baraza TV** (Nairobi, Build Africa DAO, also written Build-A-Dao). It is a broadcast and streaming media kit with AI anchors rendered asynchronously through HeyGen/Hedra + ElevenLabs and an OBS live bridge, which Sparkz v1 does not wire (S1). Sparkz already has the seam built, in stub mode (S1, S2). So this is not a new integration. The real work is flipping the existing one on for one Hearth, and deciding what "streaming" means (see the Deep think question).
+"Baraza streaming" is Aziz's product: **Baraza TV** (S1). It is a broadcast and streaming media kit with AI anchors rendered asynchronously through HeyGen/Hedra + ElevenLabs and an OBS live bridge, which Sparkz v1 does not wire (S1). Sparkz already has the seam built, in stub mode (S1, S2). So this is not a new integration. The real work is flipping the existing one on for one Hearth, and deciding what "streaming" means (see the Deep think question).
 
 ## 1. Which product is "Baraza"
 
 | Candidate | What it is | Fit | Source |
 |---|---|---|---|
-| Baraza TV (Build Africa DAO, Aziz) | Broadcaster + streaming media kit, AI anchors, OBS live bridge. No public repo found (UNVERIFIED), so its contents and license are UNVERIFIED | **Best fit.** Named in the Zaal x Aziz call as "the streaming media kit for Sparkz" | S1, S3 |
+| Baraza TV (Aziz) | Broadcaster + streaming media kit, AI anchors, OBS live bridge. No public repo found (UNVERIFIED), so its contents and license are UNVERIFIED | **Best fit.** The public Sparkz spec is written for it, and the Sparkz code calls it the Baraza TV "streaming media kit" | S1, S2 |
 | Baraza Media Lab (Kenya) | Media experimentation lab, not a streaming product | No | https://www.afrilabs.com/hub/baraza-media-lab/ (read via search 2026-12-13) |
 | Radio Baraza (Nairobi) | Online radio station of Development Through Media | No | https://streema.com/radios/Radio_Baraza (read via search 2026-12-13) |
 | "The Baraza" podcast | Podcast, 2021-2022 | No | https://podcasts.apple.com/podcast/id1570051688 |
 
-No public listing for a hosted "Baraza streaming" product turned up in our web searches (search results not reproduced here, so UNVERIFIED). Treat the public web footprint as UNVERIFIED and rely on Aziz and the public Sparkz spec (S1). The spelling "Build-A-Dao" and "Build Africa DAO" are as given in the call (S3); the DAO itself is UNVERIFIED on the open web.
+No public listing for a hosted "Baraza streaming" product turned up in our web searches (search results not reproduced here, so UNVERIFIED). Treat the public web footprint as UNVERIFIED and rely on Aziz and the public Sparkz spec (S1).
 
 ## 2. Did IMan or ZAO Africa mention it
 
-IMan: yes. ZAOOS docs 2316, 2029 and 2100 each name Iman in connection with Aziz and Baraza, and doc 2316 records a call with Iman present that set a Baraza test plan and confirmed Aziz as ZAOstock virtual-side lead (S9). ZAO Africa: UNVERIFIED (no source found).
+IMan: yes. ZAOOS docs 2316 and 2029 both name Iman in connection with Aziz and Baraza, and doc 2316 records a call with Iman present that set a Baraza test plan and confirmed Aziz as ZAOstock virtual-side lead (S9). ZAO Africa: UNVERIFIED (no source found).
 
 ## 3. Best fit: what it does, license, API, cost
 
 - **Does:** turns a Hearth spark or recap into an AI-anchor video segment (anchors "amina" and "jabari", vertical or landscape) (S1, S2). A live OBS bridge (`startLiveShow`) is listed as not in Sparkz v1 (S1).
-- **Open source:** UNVERIFIED. No public repo found (UNVERIFIED), and no license is confirmed. The call said everything open source so Aziz can PR against it (S3), so intent is open, but no license file is confirmed. Sparkz's side is public on GitHub (S1).
+- **Open source:** UNVERIFIED. No public repo found (UNVERIFIED), and no license is confirmed. Sparkz's side is public on GitHub (S1).
 - **API / MCP:** a REST render job. `POST /api/render` returns a `jobId`; `GET /api/render/{jobId}` returns `status` and `videoUrl`; auth is `Authorization: Bearer`. This is a wire spec Sparkz wrote for Aziz to build against (S1, S2). Whether Aziz has shipped it is UNVERIFIED. Live-show (`startLiveShow`), `distribute` and `transcribe` are "not in v1" (S1). No Baraza-side MCP is documented; UNVERIFIED.
-- **Cost:** no public pricing found. UNVERIFIED. Per-render costs from HeyGen/Hedra and ElevenLabs are UNVERIFIED (no price read; the providers are named in S1 only). Livepeer cost if used is UNVERIFIED (doc 2034 recommends Livepeer Studio API first, S4). Revenue flowing back to community is Aziz's statement on the call (S3), not a contract.
+- **Cost:** no public pricing found. UNVERIFIED. Per-render costs from HeyGen/Hedra and ElevenLabs are UNVERIFIED (no price read; the providers are named in S1 only). Livepeer cost if used is UNVERIFIED (doc 2034 recommends Livepeer Studio API first, S4).
 
 ## 4. Where it fits in the integrations idea
 
@@ -44,7 +44,7 @@ I could not find the ORD-2291 integrations plan. Doc 2291 in ZAOOS is the infra 
 
 | Placement | Fit | Why |
 |---|---|---|
-| A "Stream" or "Watch" live Spark type on a Hearth | **Best** | Matches Zaal's toggle set (void / agent / website / app / game / stream / ads) from the Aziz call (S3). Media-kit already exists as the seam (S2) |
+| A "Stream" or "Watch" live Spark type on a Hearth | **Best** | The spec describes the render job as what a Hearth needs to turn on its "stream" toggle (S1). Media-kit already exists as the seam (S2) |
 | Next to the JubJub Watch Spark (ORD-534) | Good, later | JubJub (doc 2477, S7) is described there as the watch-to-earn pay layer for video (not re-verified here, UNVERIFIED). Baraza makes the video, JubJub would pay for watching. UNVERIFIED how ORD-534 is built |
 | A player on music Hearths | Weak now | Baraza output is AI-anchor video (live shows are not in Sparkz v1), not a music player (S1). DJ ZAO as the music surface is UNVERIFIED here |
 | Next to DJ ZAO | Optional | Anchor segments could introduce a DJ ZAO set. Not a first test |
@@ -83,7 +83,6 @@ One-line go: "Go A: ask Aziz for his render API URL and key, test one Zoostr seg
 
 ## Also See
 
-- [Doc 2100](../../events/2100-aziz-baraza-sparkz-streaming-kit/) - the Aziz call
 - [Doc 2034](../2034-livepeer-baraza-integration/) - Livepeer into Baraza
 - [Doc 2477](../../business/2477-jubjub-sdk-integration-spec/) - JubJub SDK spec
 - Sparkz `docs/BARAZA-INTEGRATION.md` - the wire spec
@@ -94,10 +93,9 @@ One-line go: "Go A: ask Aziz for his render API URL and key, test one Zoostr seg
 |---|---|---|
 | S1 | https://github.com/bettercallzaal/sparkz/blob/main/docs/BARAZA-INTEGRATION.md (public) | 2026-12-13 |
 | S2 | Sparkz repo files `src/lib/adapters/media-kit/` (`types.ts` has `MAX_SCRIPT_CHARS = 1200`, `baraza.ts` calls `/api/render`, `index.ts` picks the live client on `BARAZA_API_URL` alone; `index.ts` read 2026-12-23), via `gh api repos/bettercallzaal/sparkz/contents/src/lib/adapters/media-kit` | 2026-12-13 |
-| S3 | ZAOOS `research/events/2100-aziz-baraza-sparkz-streaming-kit/README.md` (call summary) | 2026-12-13 |
 | S4 | ZAOOS `research/infrastructure/2034-livepeer-baraza-integration/README.md` | 2026-12-13 |
 | S5 | `gh api repos/bettercallzaal/sparkz/contents/src/lib/adapters -q '.[].name'` | 2026-12-13 |
 | S6 | `gh api 'repos/bettercallzaal/sparkz/git/trees/HEAD?recursive=1'` lists `src/app/mcp/route.ts` | 2026-12-13 |
 | S7 | ZAOOS `research/business/2477-jubjub-sdk-integration-spec/README.md` | 2026-12-13 (listed, not re-read in full) |
 | S8 | https://www.afrilabs.com/hub/baraza-media-lab/ ; https://streema.com/radios/Radio_Baraza ; https://podcasts.apple.com/podcast/id1570051688 (section 1 rows 2-4) | 2026-12-13 via search; page text UNVERIFIED |
-| S9 | ZAOOS `research/events/2316-motomoto-zaostock-virtual-catchup-aug18/README.md`, `research/events/2029-aziz-baraza-call/README.md`, `research/events/2100-aziz-baraza-sparkz-streaming-kit/README.md` | 2026-12-23 |
+| S9 | ZAOOS `research/events/2316-motomoto-zaostock-virtual-catchup-aug18/README.md`, `research/events/2029-aziz-baraza-call/README.md` | 2026-12-23 |

@@ -2,12 +2,16 @@
 // passed (ORD-2541). "/approve <pr>" shows the head and merges nothing.
 // "/approve <pr> <head>" merges exactly that head, or refuses and says why.
 
-// The checks main's branch protection asks for. Each must be there and green.
-export const REQUIRED_CHECKS = ["Lint & Typecheck", "Test", "Bot Tests"];
+// Each must be there and have succeeded. Branch protection on main asks for
+// "Lint & Typecheck", "Test" and "Bot Tests"; the other two are tests and the build.
+export const REQUIRED_CHECKS = ["Lint & Typecheck", "Test", "Bus Tests", "Bot Tests", "Build"];
 // gh returns no more checks than this; a full list may be cut short.
 const CHECKS_MAX = 100;
-const SHOWN = 12;
-const FIELDS = "number,title,state,isDraft,baseRefName,headRefOid,labels,statusCheckRollup";
+const SHORT = 12;
+// An /approve older than this is not acted on: a bot that was down picks up old messages.
+const MAX_AGE_SECONDS = 600;
+// No title: it is text anyone can write, and it would sit beside the command to send.
+const FIELDS = "number,state,isDraft,baseRefName,headRefOid,labels,statusCheckRollup";
 
 const passed = (c) =>
   c.status === undefined
@@ -39,42 +43,44 @@ export function problems(pr) {
 
 function read(gh, n, repo) {
   const pr = JSON.parse(gh(["pr", "view", String(n), "--repo", repo, "--json", FIELDS]));
-  if (!/^[0-9a-f]{40}$/.test(pr.headRefOid) || !Array.isArray(pr.labels) || !Array.isArray(pr.statusCheckRollup)) {
+  if (pr.number !== n || !/^[0-9a-f]{40}$/.test(pr.headRefOid) || !Array.isArray(pr.labels) || !Array.isArray(pr.statusCheckRollup)) {
     throw new Error("answer is missing fields");
   }
   return pr;
 }
 
-const short = (e) => String(e?.stderr || e?.message || e).trim().slice(0, 300);
+const reason = (e) => String(e?.stderr || e?.message || e).trim().slice(0, 300);
 
 /**
  * gh takes an argument list and returns stdout; it throws when gh fails.
- * Returns { merged, text }, the text being the reply to send.
+ * Returns { merged, unsure, text }, the text being the reply to send.
  */
 export function approve({ number, head, repo, gh }) {
   const n = Number(number);
   const no = (why) => ({ merged: false, text: "[NOT MERGED] #" + number + ": " + why });
+  const short = (sha) => sha.slice(0, SHORT);
   if (!Number.isSafeInteger(n) || n <= 0) return no("bad PR number");
-  if (head !== undefined && !/^[0-9a-f]{12,40}$/i.test(head)) return no("the head must be 12 to 40 hex characters");
+  if (head !== undefined && !/^[0-9a-f]{40}$/i.test(head)) return no("send the full head, 40 hex characters");
 
   let pr;
+  let found;
   try {
     pr = read(gh, n, repo);
+    found = problems(pr);
   } catch (e) {
-    return no("could not read the PR, so nothing was done. " + short(e));
+    return no("could not read the PR, so nothing was done. " + reason(e));
   }
-  const found = problems(pr);
 
   if (head === undefined) {
-    const lines = ["#" + n + " " + String(pr.title).slice(0, 120), "head " + pr.headRefOid];
+    const lines = ["#" + n, "head " + pr.headRefOid];
     lines.push(
       found.length
         ? "Cannot be merged now: " + found.join("; ")
-        : "Checks passed. To merge exactly this version:\n/approve " + n + " " + pr.headRefOid.slice(0, SHOWN),
+        : "Checks passed. To merge exactly this version:\n/approve " + n + " " + pr.headRefOid,
     );
     return { merged: false, text: lines.join("\n") };
   }
-  if (!pr.headRefOid.startsWith(head.toLowerCase())) {
+  if (pr.headRefOid !== head.toLowerCase()) {
     return no("the head changed. You sent " + head + ", it is now " + pr.headRefOid + ". Send /approve " + n + " to look again.");
   }
   if (found.length) return no(found.join("; "));
@@ -83,7 +89,36 @@ export function approve({ number, head, repo, gh }) {
     // GitHub refuses the merge if the head moved after the read above.
     gh(["pr", "merge", String(n), "--repo", repo, "--squash", "--delete-branch", "--match-head-commit", pr.headRefOid]);
   } catch (e) {
-    return no("gh reported an error. Check the PR before trying again. " + short(e));
+    // A timeout, or a failed branch delete, can come after the merge: look again.
+    let state = "";
+    try {
+      state = read(gh, n, repo).state;
+    } catch {
+      // Left unknown; the reply says so.
+    }
+    if (state === "MERGED") {
+      const text = "[MERGED] #" + n + " at " + short(pr.headRefOid) + ", but gh reported an error: " + reason(e);
+      return { merged: true, text };
+    }
+    const seen = state ? "the PR read " + state + " just after" : "the PR could not be read after";
+    const text = "[UNKNOWN] #" + n + ": gh reported an error and " + seen + ". Check it before trying again. " + reason(e);
+    return { merged: false, unsure: true, text };
   }
-  return { merged: true, text: "[MERGED] #" + n + " at " + pr.headRefOid.slice(0, SHOWN) + " squashed, branch deleted." };
+  return { merged: true, text: "[MERGED] #" + n + " at " + short(pr.headRefOid) + " squashed, branch deleted." };
+}
+
+/**
+ * One chat message. null when it is not an /approve command. sentAt is the
+ * message's time and now the clock, both in seconds. The caller checks the owner.
+ */
+export function approveCommand({ text, sentAt, now, repo, gh }) {
+  if (!/^\/approve(?![\w-])/i.test(text)) return null;
+  const m = text.match(/^\/approve\s+(\d+)(?:\s+(\S+))?\s*$/i);
+  if (!m) return { merged: false, text: "[NOT MERGED] send /approve <pr> to look, then /approve <pr> <head> to merge." };
+  const [, number, head] = m;
+  if (!(now - sentAt <= MAX_AGE_SECONDS)) {
+    const text = "[NOT MERGED] #" + number + ": that message is more than 10 minutes old. Send it again.";
+    return { merged: false, number, head, text };
+  }
+  return { ...approve({ number, head, repo, gh }), number, head };
 }

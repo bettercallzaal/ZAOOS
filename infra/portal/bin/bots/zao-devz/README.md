@@ -95,7 +95,7 @@ Expected within 30s:
 | `/spawn <task>` | Any ALLOWED_USER | Same |
 | `/status` | Any ALLOWED_USER | Open PRs + last-24h merges digest |
 | `/approve <pr>` | OWNER_USER_ID only | Show the head and checks. Merges nothing |
-| `/approve <pr> <head>` | OWNER_USER_ID only | Squash-merge that exact head + delete branch. Refuses on a changed head, a failed, pending or missing check, a hold label, a draft, or a failed read |
+| `/approve <pr> <head>` | OWNER_USER_ID only | Squash-merge that exact head + delete branch. Takes the full 40 character head. Refuses on a changed head, a failed, pending or missing check, a hold label, a draft, a failed read, or a message more than 10 minutes old. Says UNKNOWN when gh errors during the merge and the PR does not read merged |
 | `/help` | Any ALLOWED_USER | Command list |
 
 ## Rate limits + budget

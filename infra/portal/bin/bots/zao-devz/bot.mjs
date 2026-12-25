@@ -28,7 +28,7 @@ import {
   publishCommands, clearWebhook, startPollLoop, sleep,
 } from "../_shared/bot-core.mjs";
 import { emit, traceId, startTimer } from "../../events.mjs";
-import { approve } from "./approve.mjs";
+import { approveCommand } from "./approve.mjs";
 
 const BOT_NAME = "zao-devz";
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -218,17 +218,16 @@ async function handleMessage(msg) {
     return;
   }
   // /approve <n> [head]
-  const appM = text.match(/^\/approve\s+(\d+)(?:\s+(\S+))?\s*$/i);
-  if (appM) {
+  if (/^\/approve(?![\w-])/i.test(text)) {
     if (userId !== String(OWNER_USER_ID)) {
       await sendMessage(API, chatId, "Only owner can merge.", trace_id, { botName: BOT_NAME });
-      emit({ source: BOT_NAME, event: "approve_reject", user: userId, pr: appM[1], trace_id });
+      emit({ source: BOT_NAME, event: "approve_reject", user: userId, trace_id });
       return;
     }
-    const r = approve({ number: appM[1], head: appM[2], repo: GH, gh: runGh });
+    const r = approveCommand({ text, sentAt: msg.date, now: Date.now() / 1000, repo: GH, gh: runGh });
     await sendMessage(API, chatId, r.text, trace_id, { botName: BOT_NAME });
-    const event = r.merged ? "pr_merged" : appM[2] ? "pr_merge_refused" : "pr_shown";
-    emit({ source: BOT_NAME, event, user: userId, pr: appM[1], trace_id, err: r.merged ? null : r.text.slice(0, 200) });
+    const event = r.merged ? "pr_merged" : r.unsure ? "pr_merge_unknown" : r.head ? "pr_merge_refused" : "pr_shown";
+    emit({ source: BOT_NAME, event, user: userId, pr: r.number, trace_id, err: r.merged ? null : r.text.slice(0, 200) });
     return;
   }
   // @zaodevz spawn <task> OR /spawn <task>

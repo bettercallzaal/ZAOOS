@@ -18,9 +18,9 @@ Example replies:
   Bot:  "2 PRs open, 1 spawning. Last 24h: 4 merged. No watchdog alerts."
 
 - User: "/approve 269"
-  Bot:  "#269 title / head <sha> / Checks passed. To merge: /approve 269 <head>"
+  Bot:  "#269 / head <sha> / Checks passed. To merge: /approve 269 <head>"
 
-- User: "/approve 269 a1b2c3d4e5f6"
+- User: "/approve 269 <the full 40 character head>"
   Bot:  "[MERGED] #269 at a1b2c3d4e5f6 squashed, branch deleted."
 
 - User: "what's the deal with auto-sync?"

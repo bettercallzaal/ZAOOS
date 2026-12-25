@@ -339,8 +339,8 @@ async function writeOpenState(s: OpenState): Promise<void> {
 export interface OpenQuestionsDeps {
   chatId: number;
   /** Resolves to the message id; throws when the message did not reach Telegram.
-   *  `asked`: he is answering right now, so this is a reply to him. */
-  send: (text: string, opts: Record<string, unknown>, asked: boolean) => Promise<number>;
+   *  `cls` is its send-budget class: `reply` when he is answering right now, so the night hold lets it through. */
+  send: (text: string, opts: Record<string, unknown>, cls: 'reply' | 'gated' | 'reminder') => Promise<number>;
   /** Take the buttons off a message and replace its text; throws when it could not. */
   close: (messageId: number, text: string) => Promise<void>;
   /** Remember that a reply to this message answers this question. Default: message-context.ts. */
@@ -466,7 +466,7 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
       const messageId = await deps.send(
         questionText(q, slot, Math.max(total, slot), all - total),
         { ...silent, reply_markup: { inline_keyboard: questionButtons(q) } },
-        tapping,
+        tapping ? 'reply' : 'gated',
       );
       delete s.failed[q.qid];
       s.open.push({ qid: q.qid, slot, messageId });
@@ -483,7 +483,7 @@ export async function runOpenQuestionsTick(deps: OpenQuestionsDeps): Promise<Tic
       const top = s.open.reduce((a, b) =>
         questions.indexOf(byQid.get(b.qid) as QueuedQuestion) < questions.indexOf(byQid.get(a.qid) as QueuedQuestion) ? b : a,
       );
-      const messageId = await deps.send(reminderText(s.open.length, deps.chatId, top.messageId), silent, false);
+      const messageId = await deps.send(reminderText(s.open.length, deps.chatId, top.messageId), silent, 'reminder');
       s.remindedMs = now.getTime();
       await writeOpenState(s);
       // With one question open a reply to the reminder can only mean that one.

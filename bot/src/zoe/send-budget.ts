@@ -87,7 +87,7 @@
  * budgeted at the escalation PRODUCER, never at build-candidate.ts. Capping
  * the button module would suppress the approval UI while the sends kept coming.
  *
- * THE SEVEN CLASSES
+ * THE EIGHT CLASSES
  * -----------------
  *   reply   a direct answer to something Zaal said. ALWAYS passes, and does
  *           NOT count. Solicited traffic is not the problem: 12 replies a
@@ -98,6 +98,10 @@
  *   gated   a needs-you / approval / decision card. ALWAYS passes, and DOES
  *           count - it is the traffic the budget is protecting, so it has to
  *           be visible in the number.
+ *   reminder  the one reminder for the set of open questions
+ *           (open-questions.ts). ALWAYS passes, and does NOT count: up to 48 a
+ *           day would spend the whole budget and drop her other messages. The
+ *           questions themselves are `gated` and count. The night hold keeps it.
  *   status  ordinary notification. Capped. DROPPED past the cap.
  *   digest  brief / reflection / recap / team digest. Capped. DEFERRED past
  *           the cap into the next morning batch.
@@ -153,7 +157,7 @@ import { holdSend, isHeldRelease, shouldHold, stripHeldRelease, stripOutageHint 
 // Types
 // ---------------------------------------------------------------------------
 
-export type SendClass = 'reply' | 'alarm' | 'gated' | 'status' | 'digest' | 'noise' | 'morning';
+export type SendClass = 'reply' | 'alarm' | 'gated' | 'reminder' | 'status' | 'digest' | 'noise' | 'morning';
 
 export type SendOutcome = 'sent' | 'dropped' | 'deferred';
 
@@ -187,6 +191,7 @@ const POLICY: Record<SendClass, ClassPolicy> = {
   // breakage notice to the morning batch is the same as losing it.
   alarm: { alwaysPasses: true, counts: true, overflow: 'dropped' },
   gated: { alwaysPasses: true, counts: true, overflow: 'dropped' },
+  reminder: { alwaysPasses: true, counts: false, overflow: 'dropped' },
   // `overflow` here is the default; ZOE_STATUS_HOLD=1 turns it into 'deferred' (policyFor).
   status: { alwaysPasses: false, counts: true, overflow: 'dropped' },
   digest: { alwaysPasses: false, counts: true, overflow: 'deferred' },
@@ -707,7 +712,7 @@ export function currentSendClass(): SendClass | undefined {
   return classStore.getStore();
 }
 
-const VALID: readonly SendClass[] = ['reply', 'alarm', 'gated', 'status', 'digest', 'noise', 'morning'];
+const VALID: readonly SendClass[] = ['reply', 'alarm', 'gated', 'reminder', 'status', 'digest', 'noise', 'morning'];
 
 /**
  * Resolve the class for one send. Precedence:
@@ -822,7 +827,7 @@ export function zaalTgHandle(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 const TG_MAX_MESSAGE = 4096;
-const TAGGED_CLASSES: ReadonlySet<SendClass> = new Set<SendClass>(['alarm', 'gated']);
+const TAGGED_CLASSES: ReadonlySet<SendClass> = new Set<SendClass>(['alarm', 'gated', 'reminder']);
 
 export function tagForZaal(
   text: string,

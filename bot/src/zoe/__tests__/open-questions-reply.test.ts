@@ -12,23 +12,28 @@ const home = vi.hoisted(() => {
 import { readAnswers } from '../answers';
 import { handleOpenQuestionReply, handleOpenQuestionTap } from '../open-question-tap';
 import { answerReceipt, queuePath, readOpenState, statePath } from '../open-questions';
-import { chatCircuitBreaker } from '../../bot-update-guards';
+import { chatCircuitBreaker, readOnlyTransformer } from '../../bot-update-guards';
 import { forgetCalls } from '../open-questions-calls';
 import { runOpenQuestionsPass } from '../open-questions-run';
-import { installSendBudget } from '../send-budget';
+import { installSendBudget, resetSendBudgetForTest, runWithSendClass } from '../send-budget';
 
 const CHAT = -1001234567890;
-const KEYS = ['ZOE_OPEN_QUESTIONS', 'ZOE_QUIET', 'ZAAL_BOTZ_GROUP_ID'] as const;
+const KEYS = ['ZOE_OPEN_QUESTIONS', 'ZOE_QUIET', 'ZAAL_BOTZ_GROUP_ID', 'BOT_READ_ONLY', 'ZOE_DAILY_SEND_CAP'] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 
 type Sent = { id: number; text: string; opts: Record<string, unknown> };
-/** A bot with the real chat breaker, and sends that also go through the real send budget and night hold. */
+/** A bot with the real chat breaker and kill switch, and sends that also go through the real send budget and night hold. */
 const makeBot = () => {
   const sent: Sent[] = [];
   const edits: [number, string, unknown][] = [];
   const breaker = chatCircuitBreaker();
+  const killSwitch = readOnlyTransformer();
   const guarded = async (method: string, wire: () => unknown): Promise<unknown> => {
-    const res = (await breaker((async () => ({ ok: true, result: wire() })) as never, method as never, { chat_id: CHAT } as never)) as
+    const res = (await breaker(
+      ((m: never, p: never) => killSwitch((async () => ({ ok: true, result: wire() })) as never, m, p)) as never,
+      method as never,
+      { chat_id: CHAT } as never,
+    )) as
       | { ok: true; result: unknown }
       | { ok: false; description: string };
     if (!res.ok) throw new Error(res.description);
@@ -74,6 +79,9 @@ beforeEach(() => {
   process.env.ZOE_OPEN_QUESTIONS = '1';
   process.env.ZAAL_BOTZ_GROUP_ID = String(CHAT);
   delete process.env.ZOE_QUIET;
+  delete process.env.BOT_READ_ONLY;
+  delete process.env.ZOE_DAILY_SEND_CAP;
+  resetSendBudgetForTest();
   forgetCalls();
   writeFileSync(queuePath(), `${['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(row).join('\n')}\n`);
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -268,6 +276,59 @@ describe('the pass with the real send budget', () => {
     await runOpenQuestionsPass(b.bot);
     expect(b.sent).toHaveLength(6);
     expect(b.sent[5].opts.disable_notification).toBe(true);
+  });
+
+  it('a day of reminders leaves the daily limit to her other messages; the questions still count', async () => {
+    process.env.ZOE_DAILY_SEND_CAP = '6';
+    const b = await openFive();
+    for (let m = 12 * 60 + 17; m < 24 * 60; m += 30) {
+      at(`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+      await runOpenQuestionsPass(b.bot);
+    }
+    const reminders = b.sent.filter((x) => x.text.startsWith('Reminder')).length;
+    expect(reminders).toBeGreaterThan(20);
+    const status = (text: string) => runWithSendClass('status', () => b.bot.api.sendMessage(CHAT, text));
+    await status('sixth of six');
+    await status('one over');
+    expect(b.sent.slice(5 + reminders).map((x) => x.text)).toEqual(['sixth of six']);
+  });
+
+  it('the night hold still keeps a reminder back', async () => {
+    process.env.ZOE_QUIET = '1';
+    const b = makeBot();
+    at('23:00');
+    await runWithSendClass('reminder', () => b.bot.api.sendMessage(CHAT, 'Reminder'));
+    expect(b.sent).toEqual([]);
+  });
+
+  it('with BOT_READ_ONLY=1 a question stays unsent, and goes out once the switch is off', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    process.env.BOT_READ_ONLY = '1';
+    const b = makeBot();
+    await runOpenQuestionsPass(b.bot);
+    expect(b.sent).toEqual([]);
+    expect((await readOpenState()).open).toEqual([]);
+    expect(quiet).toHaveBeenCalled();
+    delete process.env.BOT_READ_ONLY;
+    for (const t of ['12:15', '12:17']) {
+      at(t);
+      await runOpenQuestionsPass(b.bot);
+    }
+    expect((await readOpenState()).open.map((o) => o.qid)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(b.sent).toHaveLength(5);
+  });
+
+  it('with BOT_READ_ONLY=1 a reminder is not counted as sent either', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const b = await openFive();
+    process.env.BOT_READ_ONLY = '1';
+    at('12:20');
+    await runOpenQuestionsPass(b.bot);
+    expect((await readOpenState()).remindedMs).toBeNull();
+    delete process.env.BOT_READ_ONLY;
+    at('12:35');
+    await runOpenQuestionsPass(b.bot);
+    expect(b.sent.at(-1)?.text).toMatch(/^Reminder/);
   });
 
   it('does nothing while the switch is off', async () => {

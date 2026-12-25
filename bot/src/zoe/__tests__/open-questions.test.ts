@@ -47,7 +47,7 @@ interface Fake {
   links: Record<number, string>;
   /** When each send and edit was made, taps included, as the chat breaker sees them. */
   calls: number[];
-  asked: boolean[];
+  classes: string[];
   events: string[];
   fail: boolean;
   failClose: boolean;
@@ -63,7 +63,7 @@ function fake(): Fake {
     closed: [],
     links: {},
     calls: [],
-    asked: [],
+    classes: [],
     events: [],
     fail: false,
     failClose: false,
@@ -72,8 +72,8 @@ function fake(): Fake {
       const deps: OpenQuestionsDeps = {
         chatId: -1001234567890,
         now: () => at,
-        send: async (text, opts, asked) => {
-          f.asked.push(asked);
+        send: async (text, opts, cls) => {
+          f.classes.push(cls);
           f.calls.push(at.getTime());
           if (f.fail || (f.refuse && text.includes(f.refuse))) throw new Error('blocked');
           f.sends.push({ id: ++id, text, opts });
@@ -548,8 +548,8 @@ describe('the night hold while he is tapping', () => {
     tapAt('a', '21:45'); // outside the silent hours, inside the hold
     expect((await f.tick(et('21:45'))).sent).toEqual(['f']);
     expect(f.sends.at(-1)?.opts.disable_notification).toBe(true);
-    expect(f.asked.at(-1)).toBe(true);
-    expect(f.asked[0]).toBe(false);
+    expect(f.classes.at(-1)).toBe('reply');
+    expect(f.classes[0]).toBe('gated');
   });
   it('no tap, or one from long ago: nothing goes out', async () => {
     const f = await start();

@@ -300,7 +300,7 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
   // The once-a-day sentinel is keyed on the UTC date; 05:00 Eastern is 09:00 or
   // 10:00 UTC, the same UTC day as before, so the claim is unaffected.
   // Class `morning`, not `digest`: this job DRAINS the deferred queue, so it
-  // must never be deferred into it (see send-budget.ts, the seven classes).
+  // must never be deferred into it (see send-budget.ts, the eight classes).
   tasks.push(
     cron.schedule(
       '0 5 * * *',

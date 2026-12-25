@@ -22,9 +22,13 @@ export async function runOpenQuestionsPass(bot: Pick<Bot, 'api'>): Promise<void>
     const lock = await withTickLock(join(ZOE_PATHS.home, 'open-questions.tick.lock'), () =>
       runOpenQuestionsTick({
         chatId: gid,
-        // `asked`: he is tapping, so this is a reply to him and the night hold lets it through.
-        send: (text, o, asked) =>
-          runWithSendClass(asked ? 'reply' : 'gated', async () => assertSendDelivered(await bot.api.sendMessage(gid, text, o as never)).message_id),
+        send: (text, o, cls) =>
+          runWithSendClass(cls, async () => {
+            const { message_id: id } = assertSendDelivered(await bot.api.sendMessage(gid, text, o as never));
+            // BOT_READ_ONLY=1 and the group send cap resolve with id 0: nobody saw it, so it stays unsent.
+            if (!id) throw new Error('the message was suppressed, it never reached Telegram');
+            return id;
+          }),
         close: async (mid, text) => {
           await bot.api.editMessageText(gid, mid, text, { reply_markup: { inline_keyboard: [] } }).catch((e: Error) => {
             // Deleted, or closed by a tick that died before it saved: it has no buttons, so it is closed.

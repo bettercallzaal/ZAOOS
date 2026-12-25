@@ -2,11 +2,10 @@ name: merge-pause-sweep
 
 # THE OTHER HALF OF THE REPO PAUSE SWITCH (ZAOOS #4059, 2026-10-24).
 #
-# docs-automerge.yml and licence-clear.yml read the repository variable
-# ZAO_MERGES_PAUSED on every PR event. But setting a variable fires no event, so a
-# PR whose auto-merge was armed BEFORE the pause stays armed, and GitHub merges it
-# the moment its checks pass - while merges are paused. This sweep is what turns
-# those off: every open PR with auto-merge armed is disarmed, then re-read.
+# No workflow here arms auto-merge any more (ORD-2541), but a person or an agent
+# can still arm it on a PR by hand. While the repository variable
+# ZAO_MERGES_PAUSED is set, this sweep turns those off: every open PR with
+# auto-merge armed is disarmed, then re-read.
 #
 #   gh variable set ZAO_MERGES_PAUSED --body true -R <repo>   pause
 #   gh workflow run merge-pause-sweep.yml -R <repo>           disarm now

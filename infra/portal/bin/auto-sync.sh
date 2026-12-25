@@ -125,6 +125,7 @@ bounce_if_changed "auth-server"  "$HOME/zao-os/infra/portal/bin/auth-server.js" 
 # changes. Watchdog respawn is gated on ~/zoe-devz/.env existing, so these
 # no-op safely until Zaal installs the bot token.
 bounce_if_changed "zoe-devz-bot" "$HOME/zao-os/infra/portal/bin/bots/zao-devz/bot.mjs"         "devz-bot\\.mjs"
+bounce_if_changed "zoe-devz-bot" "$HOME/zao-os/infra/portal/bin/bots/zao-devz/approve.mjs"     "devz-bot\\.mjs"
 bounce_if_changed "zoe-devz-bot" "$HOME/zao-os/infra/portal/bin/bots/_shared/bot-core.mjs"     "devz-bot\\.mjs"
 
 # Trim log to last 2000 lines.

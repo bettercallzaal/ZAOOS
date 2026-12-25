@@ -84,8 +84,8 @@ Expected within 30s:
 2. Bot reply: `[DEVZ] spawned. session=xyz... Watcher will post PR link when ready. (1/3 today)`
 3. AO spawns a Claude Code session that creates `ws/act-research-agents-readme-...`, edits the doc, opens a PR.
 4. Within ~5-15 min: session-watcher (existing cron) posts `[SHIPPED] doc X -> PR #N <url>` to Zaal's private ZOE chat (not the devz group — that stays clean).
-5. Zaal reviews diff, DMs `/approve <pr-number>` to the bot in the devz group.
-6. Bot squash-merges + deletes the branch.
+5. Zaal reviews diff, sends `/approve <pr-number>` in the devz group. The bot shows the head.
+6. Zaal sends `/approve <pr-number> <head>`. The bot squash-merges that version + deletes the branch.
 
 ## Commands reference
 
@@ -94,7 +94,8 @@ Expected within 30s:
 | `@zaodevz spawn <task>` | Any ALLOWED_USER | Dispatches AO session on new branch |
 | `/spawn <task>` | Any ALLOWED_USER | Same |
 | `/status` | Any ALLOWED_USER | Open PRs + last-24h merges digest |
-| `/approve <pr>` | OWNER_USER_ID only | Squash-merge + delete branch |
+| `/approve <pr>` | OWNER_USER_ID only | Show the head and checks. Merges nothing |
+| `/approve <pr> <head>` | OWNER_USER_ID only | Squash-merge that exact head + delete branch. Takes the full 40 character head. Refuses on a changed head, a failed, pending or missing check, a hold label, a draft, a failed read, or a message more than 10 minutes old. Says UNKNOWN when gh errors during the merge and the PR does not read merged |
 | `/help` | Any ALLOWED_USER | Command list |
 
 ## Rate limits + budget

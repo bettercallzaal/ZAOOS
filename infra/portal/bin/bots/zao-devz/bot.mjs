@@ -10,7 +10,8 @@
 //   @zaodevz spawn <task>  — dispatches an AO session on a new ws/devz-* branch
 //   /spawn <task>          — same as above
 //   /status                — short PR + CI digest
-//   /approve <pr-number>   — owner-only, squash-merges the PR
+//   /approve <pr-number>   — owner-only, shows the head; merges nothing
+//   /approve <pr> <head>   — owner-only, squash-merges exactly that head
 //   /help                  — command list
 //
 // Safety:
@@ -20,13 +21,14 @@
 //   - OWNER_USER_ID only can merge.
 //   - Task text wrapped as DATA per doc 463.
 
-import { execSync } from "child_process";
+import { execFileSync, execSync } from "child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import {
   makeApiUrl, makeIsAllowed, sendMessage, sendTyping,
   publishCommands, clearWebhook, startPollLoop, sleep,
 } from "../_shared/bot-core.mjs";
 import { emit, traceId, startTimer } from "../../events.mjs";
+import { approveCommand } from "./approve.mjs";
 
 const BOT_NAME = "zao-devz";
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -164,19 +166,10 @@ function buildStatus() {
 }
 
 // ----- approve command ---------------------------------------------------
+// The rules are in approve.mjs; this only runs gh, with no shell in between.
 
-function mergePr(prNumber) {
-  const n = parseInt(prNumber, 10);
-  if (!Number.isInteger(n) || n <= 0) return { ok: false, err: "bad pr number" };
-  try {
-    const out = execSync(
-      GH_BIN + " pr merge " + n + " --repo " + GH + " --squash --delete-branch 2>&1",
-      { encoding: "utf-8", timeout: 30000 }
-    ).trim();
-    return { ok: true, out: out.slice(0, 400) };
-  } catch (e) {
-    return { ok: false, err: String(e.message || e).slice(0, 400) };
-  }
+function runGh(args) {
+  return execFileSync(GH_BIN, args, { encoding: "utf-8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 // ----- help --------------------------------------------------------------
@@ -187,7 +180,8 @@ const HELP = [
   "@zaodevz spawn <task>  Dispatch an AO session. Creates ws/devz-<slug>-<ts> + PR.",
   "/spawn <task>          Same.",
   "/status                Open PRs + merge stats.",
-  "/approve <pr>          (owner-only) squash-merge a PR + delete branch.",
+  "/approve <pr>          (owner-only) show the head and checks. Merges nothing.",
+  "/approve <pr> <head>   (owner-only) squash-merge that exact head if checks passed.",
   "/help                  This message.",
   "",
   "Rate: " + SPAWNS_PER_USER_PER_DAY + "/user/day, " + SPAWNS_PER_GROUP_PER_DAY + "/group/day. Budget $5/PR.",
@@ -223,20 +217,17 @@ async function handleMessage(msg) {
     await sendMessage(API, chatId, s, trace_id, { botName: BOT_NAME });
     return;
   }
-  // /approve <n>
-  const appM = text.match(/^\/approve\s+(\d+)/i);
-  if (appM) {
+  // /approve <n> [head]
+  if (/^\/approve(?![\w-])/i.test(text)) {
     if (userId !== String(OWNER_USER_ID)) {
       await sendMessage(API, chatId, "Only owner can merge.", trace_id, { botName: BOT_NAME });
-      emit({ source: BOT_NAME, event: "approve_reject", user: userId, pr: appM[1], trace_id });
+      emit({ source: BOT_NAME, event: "approve_reject", user: userId, trace_id });
       return;
     }
-    const r = mergePr(appM[1]);
-    const reply = r.ok
-      ? "[MERGED] #" + appM[1] + " squashed, branch deleted."
-      : "[MERGE FAIL] #" + appM[1] + ": " + r.err;
-    await sendMessage(API, chatId, reply, trace_id, { botName: BOT_NAME });
-    emit({ source: BOT_NAME, event: r.ok ? "pr_merged" : "pr_merge_fail", user: userId, pr: appM[1], trace_id, err: r.err || null });
+    const r = approveCommand({ text, sentAt: msg.date, now: Date.now() / 1000, repo: GH, gh: runGh });
+    await sendMessage(API, chatId, r.text, trace_id, { botName: BOT_NAME });
+    const event = r.merged ? "pr_merged" : r.unsure ? "pr_merge_unknown" : r.head ? "pr_merge_refused" : "pr_shown";
+    emit({ source: BOT_NAME, event, user: userId, pr: r.number, trace_id, err: r.merged ? null : r.text.slice(0, 200) });
     return;
   }
   // @zaodevz spawn <task> OR /spawn <task>
@@ -273,7 +264,7 @@ async function handleUpdate(update) {
 const COMMANDS = [
   { command: "spawn", description: "Dispatch coding task: /spawn <description>" },
   { command: "status", description: "Open PRs + merge stats last 24h" },
-  { command: "approve", description: "(owner) squash-merge a PR: /approve <pr>" },
+  { command: "approve", description: "(owner) show a PR head, then /approve <pr> <head>" },
   { command: "help", description: "Command list" },
 ];
 

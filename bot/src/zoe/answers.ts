@@ -39,6 +39,14 @@ export interface AnswerRecord {
   messageId?: number;
 }
 
+/**
+ * The scope of an answer tapped in this chat. A DM is 'private', and so is a tap
+ * with no chat, so neither is ever quoted in a group.
+ */
+export function tapScope(chat: { id: number; type: string } | undefined): ChatScope {
+  return !chat || chat.type === 'private' ? 'private' : String(chat.id);
+}
+
 /** Resolved at call time, like orchestrator-tick, so a test can point ZOE_HOME
  *  at a temp dir after import. */
 export function answersPath(): string {

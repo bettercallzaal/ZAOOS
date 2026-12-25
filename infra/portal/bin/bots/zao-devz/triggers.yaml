@@ -15,8 +15,8 @@ reactive:
     rate_per_user_per_day: 3
     rate_per_group_per_day: 10
   slash_approve:
-    # Fires on /approve <pr_number> — owner-only
-    pattern: "^/approve\\s+(\\d+)"
+    # Fires on /approve <pr_number> [head] — owner-only; merges only with a head
+    pattern: "^/approve\\s+(\\d+)(?:\\s+(\\S+))?\\s*$"
     action: merge_pr
     owner_only: true
   slash_status:

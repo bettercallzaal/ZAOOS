@@ -154,8 +154,9 @@ export async function sendThezaoDaily(deps: DailyDeps): Promise<DailyResult> {
   // sending the invite on its own, under nothing, would be worse than silence.
   if (wasSendBlocked(sent)) return 'blocked';
   const mid = sent && typeof sent === 'object' ? (sent as { message_id?: number }).message_id : undefined;
-  if (mid) {
-    await (deps.recordContext ?? recordMessageContext)(mid, { qid: `thezao-${today}` }).catch((e) =>
+  const chatId = (sent as { chat?: { id?: number } } | null)?.chat?.id;
+  if (mid && chatId !== undefined) {
+    await (deps.recordContext ?? recordMessageContext)(mid, { chatId, qid: `thezao-${today}` }).catch((e) =>
       console.error('[zoe/thezao-daily] could not record reply context:', (e as Error)?.message),
     );
   }

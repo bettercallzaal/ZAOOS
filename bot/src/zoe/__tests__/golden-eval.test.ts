@@ -80,3 +80,14 @@ describe('formatGoldenReport + seed set', () => {
     }
   });
 });
+
+describe('gradeOutput caps and forbidden patterns', () => {
+  it('fails a reply that is too long, has too many lines or matches a forbidden pattern', () => {
+    const e = { maxLength: 12, maxLines: 2, notMatches: ['\\bpush\\b'] };
+    expect(gradeOutput('one\n\ntwo', e).pass).toBe(true);
+    expect(gradeOutput('one two three four', e).failures).toEqual(['too long (18 > 12)']);
+    expect(gradeOutput('a\nb\nc', e).failures).toEqual(['too many lines (3 > 2)']);
+    expect(gradeOutput('Push it', e).failures).toHaveLength(1);
+    expect(gradeOutput('x', { notMatches: ['('] }).pass).toBe(false);
+  });
+});

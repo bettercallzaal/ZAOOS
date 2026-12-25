@@ -26,6 +26,12 @@ export interface GoldenExpect {
   matches?: string[];
   /** output length floor (chars) - guards against a truncated/empty regression. */
   minLength?: number;
+  /** output length cap (chars) - guards against a wall of text. */
+  maxLength?: number;
+  /** at most this many lines with words on them. */
+  maxLines?: number;
+  /** output must match NONE of these regexes (source strings, case-insensitive). */
+  notMatches?: string[];
   /** output (or a {...} block inside it) must JSON-parse. */
   jsonParseable?: boolean;
   /** at most this many question marks (the "one question, with a default" rule). */
@@ -59,22 +65,33 @@ export function gradeOutput(output: string, expect: GoldenExpect): { pass: boole
   if (typeof expect.minLength === 'number' && output.trim().length < expect.minLength) {
     failures.push(`too short (${output.trim().length} < ${expect.minLength})`);
   }
+  if (typeof expect.maxLength === 'number' && output.trim().length > expect.maxLength) {
+    failures.push(`too long (${output.trim().length} > ${expect.maxLength})`);
+  }
+  if (typeof expect.maxLines === 'number') {
+    const n = output.split('\n').filter((l) => l.trim()).length;
+    if (n > expect.maxLines) failures.push(`too many lines (${n} > ${expect.maxLines})`);
+  }
   for (const s of expect.contains ?? []) {
     if (!lower.includes(s.toLowerCase())) failures.push(`missing required text: "${s}"`);
   }
   for (const s of expect.notContains ?? []) {
     if (lower.includes(s.toLowerCase())) failures.push(`contains forbidden text: "${s}"`);
   }
-  for (const src of expect.matches ?? []) {
-    let re: RegExp;
-    try {
-      re = new RegExp(src, 'i');
-    } catch {
-      failures.push(`bad regex in expectation: "${src}"`);
-      continue;
+  const grade = (sources: string[] | undefined, wanted: boolean) => {
+    for (const src of sources ?? []) {
+      let re: RegExp;
+      try {
+        re = new RegExp(src, 'i');
+      } catch {
+        failures.push(`bad regex in expectation: "${src}"`);
+        continue;
+      }
+      if (re.test(output) !== wanted) failures.push(`${wanted ? 'did not match' : 'matched forbidden'} /${src}/i`);
     }
-    if (!re.test(output)) failures.push(`did not match /${src}/i`);
-  }
+  };
+  grade(expect.matches, true);
+  grade(expect.notMatches, false);
   if (typeof expect.maxQuestions === 'number') {
     const q = (output.match(/\?/g) ?? []).length;
     if (q > expect.maxQuestions) failures.push(`too many questions (${q} > ${expect.maxQuestions})`);

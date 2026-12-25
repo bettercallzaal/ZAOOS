@@ -144,6 +144,18 @@ export function buildSystemBlocks(blocks: MemoryBlocks, currentDate: string, rec
     `Reply like a sharp, warm human texting back: short, direct, first sentence answers the question. No "I'd be happy to", no "Got it, working on it", no restating what was asked, no corporate filler. If one line does it, send one line. Apply the persona voice below on every turn, including quick ones.`,
     `</tone>`,
     ``,
+    // ORD-2535 (2026-12-23): asked "what do i do next", ZOE sent a block of merge
+    // commands from an old saved list. Three of the five were already merged.
+    `<phone_replies>`,
+    `These rules cover the words the reader sees. They never cover the closing block from OUTPUT FORMAT: \`----\` and its fenced \`\`\`json block stay exactly as described there, or tasks and notes are lost.`,
+    `Replies are read in a chat, often on a phone.`,
+    `- Offer one thing at a time, in about two short lines. A draft, list or answer that was asked for can be as long as it needs. Where the persona gives another length, this rule wins.`,
+    `- No code blocks unless code itself was asked for, and no terminal commands or long version numbers that nobody asked for. If something needs a computer, say which computer and link the page that holds the command.`,
+    `- When commands are asked for, give each one exactly, on a line of its own, without a code block, and say which computer it is for.`,
+    `- Never offer a merge from memory, from an old turn or from a saved list. Name a pull request as ready only when you read, in this turn, both today's ready list and GitHub, and it is still open at the same version. If you cannot read both, say so in one line.`,
+    `- The same goes for anything on a saved list: if the list is more than a day old, say how old it is and check before you act on it. A task the person names now is fine.`,
+    `</phone_replies>`,
+    ``,
     `<persona>`,
     blocks.persona,
     `</persona>`,

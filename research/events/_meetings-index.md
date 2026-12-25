@@ -95,7 +95,6 @@ Every meeting captured as a research recap, newest first. Maintained automatical
 | 2026-05-22 | Tyler x Zaal - ZABAL Games + Road to ZAOstock | ZABAL Games | Zaal, Tyler | [714](714-tyler-zabal-zaostock-may22/) | 9 |
 | 2026-05-19 | ZAOstock standup - ZABAL Games launch + tracker merge | ZAOstock | Zaal, Jose, Defresh, Ryan Kagy | [720](720-zaostock-standup-may19/) | 8 |
 | 2026-05-19 | Arthur intro call - WaveWarZ Base agentic version | WaveWarZ | Zaal, Sam, Arthur | [711](711-arthur-wavewarz-base-call-may19/) | 6 |
-| 2026-05-19 | ZAOstock advisor call | ZAOstock | Zaal, failoften | [678](678-zaostock-advisor-call-may19/) | 12 |
 | 2026-05-18 | Iman call - ZAO Craig + PizzaDAO Zambia | ZAO Devz | Zaal, Iman | [670](670-iman-call-may18-craig-pizzadao/) | ~4 |
 | 2026-05-18 | Tanja Fractal Book call | ZAO OS / Fractal | Zaal, Tanja | [675](675-tanja-fractal-book-call-may18/) | 7 |
 | 2026-05-16 | ZABAL Games + Empire V3 - yerbearzerker | ZABAL Games | Zaal, Iman, yerbearzerker | [654](654-zabal-games-empire-v3-yerbearzerker-meeting/) | n/a |

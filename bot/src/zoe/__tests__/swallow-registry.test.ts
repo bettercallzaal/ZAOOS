@@ -81,8 +81,8 @@ interface SwallowEntry {
 const SWALLOW_REGISTRY: SwallowEntry[] = [
   {
     matcher: '/https?:\\/\\/\\S+/i.test(',
-    occurrences: 3,
-    why: 'Detects a URL. Used as a predicate in wantsLinkResearch, for media caption auto-route, and to decide whether an answered research DM also gets committed as a doc.',
+    occurrences: 1,
+    why: 'Detects a URL. Used for media caption auto-route. The research-intent predicates live in research-intent.ts (ORD-2537).',
     returns: false,
     broad: false,
     excludes: [],
@@ -131,14 +131,6 @@ const SWALLOW_REGISTRY: SwallowEntry[] = [
     matcher: '.match(/th-[\\w-]+/gi)',
     occurrences: 1,
     why: 'Extracts thread ids from an already-matched untrack command. Operates on a capture group, not raw user text.',
-    returns: false,
-    broad: false,
-    excludes: [],
-  },
-  {
-    matcher: '/res[ae]arch/i.test(',
-    occurrences: 1,
-    why: 'Paired with the URL test to decide whether an already-answered private research DM also gets committed as a numbered doc. Fire-and-forget, gates no return.',
     returns: false,
     broad: false,
     excludes: [],
@@ -210,7 +202,9 @@ describe('swallow registry: index.ts cannot grow a new user-text matcher silentl
     // Lowering this number is how a broken detector would hide, so it is only
     // ever moved together with a deliberate, named removal - never to make a
     // red test go green.
-    expect(sites.length).toBeGreaterThanOrEqual(10);
+    // ORD-2537 (10 -> 7): wantsLinkResearch's URL test and the inline
+    // research save's URL and research tests moved to research-intent.ts.
+    expect(sites.length).toBeGreaterThanOrEqual(7);
   });
 
   it('every matcher in index.ts is declared in the registry', () => {

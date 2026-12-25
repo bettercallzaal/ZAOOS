@@ -24,6 +24,7 @@ import { homedir } from 'node:os';
 import type { DecompositionPlan } from './decompose';
 import { dispatchPlan } from './dispatch';
 import { commitResearchDoc } from './research-doc';
+import { describeSavedNote } from './research-intent';
 import { emitReceipt } from './receipts';
 import { callClaudeCli } from '../hermes/claude-cli';
 import { verifyReplanResearch } from './verify-replan';
@@ -245,7 +246,7 @@ export async function runWorkTick(deps: WorkTickDeps): Promise<void> {
           estimated_cost_class: 'medium',
         },
       ],
-      execution_plan: 'Single research-worker pass, committed as a numbered doc + PR.',
+      execution_plan: 'Single research-worker pass, saved as a private research note.',
       ambiguities: [],
     };
 
@@ -329,10 +330,16 @@ export async function runWorkTick(deps: WorkTickDeps): Promise<void> {
           question: isResource ? resourceDocQuestion(item.input) : item.input,
           findings: finalOutput,
         });
-        if (doc.ok) evidenceUrl = doc.prUrl ?? null;
-        await reportFor(item, deps)(
+        if (doc.ok) evidenceUrl = doc.url ?? null;
+        const verified = retries ? `verified, ${retries} replan${retries > 1 ? 's' : ''}` : 'verified';
+        // A note kept on the server is news for Zaal's private chat only (ORD-2537).
+        const tell =
+          doc.where === 'server' && deps.sendToChat
+            ? (t: string) => deps.sendToChat!(deps.zaalTgId, undefined, t)
+            : reportFor(item, deps);
+        await tell(
           doc.ok
-            ? `Work-loop done: doc ${doc.num}${retries ? ` (verified, ${retries} replan${retries > 1 ? 's' : ''})` : ' (verified)'} -> ${doc.prUrl}`
+            ? `Work-loop done (${verified}). ${describeSavedNote(doc)}`
             : `Work-loop: doc save failed - ${doc.error}`,
         ).catch(() => {});
         if (!doc.ok) {

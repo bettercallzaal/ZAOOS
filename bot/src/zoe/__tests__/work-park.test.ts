@@ -23,7 +23,7 @@ let researchOutput = '';
 let dispatchThrows = false;
 let workerStatus: 'completed' | 'failed' | 'needs-revision' = 'completed';
 let workerError: string | undefined;
-let docResult: { ok: boolean; num?: number; prUrl?: string; error?: string } = { ok: true, num: 9999, prUrl: 'http://pr/1' };
+let docResult: { ok: boolean; url?: string; error?: string } = { ok: true, url: 'http://note/1' };
 
 vi.mock('../dispatch', () => ({
   dispatchPlan: vi.fn(async ({ hooks }: { hooks?: { onSubtaskDone?: (st: unknown, r: unknown) => Promise<void> } }) => {
@@ -71,7 +71,7 @@ describe('work-park', () => {
     dispatchThrows = false;
     workerStatus = 'completed';
     workerError = undefined;
-    docResult = { ok: true, num: 9999, prUrl: 'http://pr/1' };
+    docResult = { ok: true, url: 'http://note/1' };
   });
   afterEach(async () => {
     delete process.env.ZOE_HOME;
@@ -167,7 +167,7 @@ describe('work-park', () => {
 
     expect(await parkedWork()).toHaveLength(0); // committed, not parked
     expect(receipts[0].resultType).toBe('success');
-    expect(reported.join(' ')).toContain('doc');
+    expect(reported.join(' ')).toContain('Work-loop done');
   });
 
   it('a successful tick still reports success and parks nothing', async () => {

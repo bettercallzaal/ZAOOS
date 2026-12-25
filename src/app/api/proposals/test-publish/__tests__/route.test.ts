@@ -259,8 +259,6 @@ describe('GET /api/proposals/test-publish', () => {
       ]),
     );
 
-    mockPostToBluesky.mockResolvedValue(null); // No Bluesky publish
-
     const res = await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
     const body = await res.json();
 
@@ -268,6 +266,7 @@ describe('GET /api/proposals/test-publish', () => {
     expect(body.totalRespectFor).toBe(1100);
     expect(body.thresholdMet).toBe(true);
     expect(body.action).toBe('WOULD PUBLISH');
+    expect(mockPostToBluesky).not.toHaveBeenCalled();
   });
 
   // ================================================================
@@ -325,10 +324,10 @@ describe('GET /api/proposals/test-publish', () => {
   });
 
   // ================================================================
-  // Bluesky publish success
+  // GET must stay read-only: no Bluesky post, no proposal write
   // ================================================================
 
-  it('successfully publishes to Bluesky when threshold met', async () => {
+  it('does not post to Bluesky when threshold is met and the proposal is unpublished', async () => {
     const proposal = {
       id: 'prop-1',
       title: 'Test Proposal',
@@ -343,30 +342,23 @@ describe('GET /api/proposals/test-publish', () => {
       queuedFromChain([
         { data: proposal, error: null },
         { data: votes, error: null },
-        { data: null, error: null }, // update call
       ]),
     );
 
-    const blueskyUri = 'at://did:plc:example/app.bsky.feed.post/abc123';
-    mockPostToBluesky.mockResolvedValue(blueskyUri);
+    mockPostToBluesky.mockResolvedValue('at://did:plc:example/app.bsky.feed.post/abc123');
 
     const res = await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
     const body = await res.json();
 
     expect(res.status).toBe(200);
     expect(body.action).toBe('WOULD PUBLISH');
-    expect(body.blueskySuccess).toBe(true);
-    expect(body.blueskyResult).toBe(blueskyUri);
-    expect(body.dbUpdate).toBe('Published!');
-
-    // Verify postToBluesky was called with correct arguments
-    expect(mockPostToBluesky).toHaveBeenCalledWith(
-      'Test text for Bluesky\n\n— Approved by ZAO governance',
-      'https://zaoos.com/governance',
-    );
+    expect(body.blueskySuccess).toBeUndefined();
+    expect(body.blueskyResult).toBeUndefined();
+    expect(body.dbUpdate).toBeUndefined();
+    expect(mockPostToBluesky).not.toHaveBeenCalled();
   });
 
-  it('marks proposal as published with Bluesky URI after successful post', async () => {
+  it('does not write proposal publish fields on GET when threshold is met', async () => {
     const proposal = {
       id: 'prop-1',
       title: 'Test Proposal',
@@ -377,41 +369,30 @@ describe('GET /api/proposals/test-publish', () => {
     };
     const votes = [{ vote: 'for', respect_weight: 1200 }];
 
-    const updateChain = makeChain({ data: null, error: null });
+    const chains: Array<Record<string, ReturnType<typeof vi.fn>>> = [];
     const queue = [
       { data: proposal, error: null },
       { data: votes, error: null },
     ];
-    let updateCalled = false;
 
     mockFrom.mockImplementation(() => {
-      if (updateCalled) {
-        return updateChain;
-      }
-      const result = queue.shift();
-      if (!result) {
-        updateCalled = true;
-        return updateChain;
-      }
-      return makeChain(result);
+      const result = queue.shift() || { data: null, error: null };
+      const chain = makeChain(result);
+      chains.push(chain);
+      return chain;
     });
 
-    const blueskyUri = 'at://did:plc:example/app.bsky.feed.post/xyz789';
-    mockPostToBluesky.mockResolvedValue(blueskyUri);
+    mockPostToBluesky.mockResolvedValue('at://did:plc:example/app.bsky.feed.post/xyz789');
 
     await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
 
-    // Verify update was called
-    expect(updateChain.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        published_cast_hash: 'bluesky-only',
-        published_bluesky_uri: blueskyUri,
-        status: 'published',
-      }),
-    );
+    expect(mockPostToBluesky).not.toHaveBeenCalled();
+    for (const chain of chains) {
+      expect(chain.update).not.toHaveBeenCalled();
+    }
   });
 
-  it('uses publish_text if available, otherwise falls back to title', async () => {
+  it('does not post to Bluesky when publish_text is set', async () => {
     const proposalWithText = {
       id: 'prop-1',
       title: 'Proposal Title',
@@ -426,21 +407,20 @@ describe('GET /api/proposals/test-publish', () => {
       queuedFromChain([
         { data: proposalWithText, error: null },
         { data: votes, error: null },
-        { data: null, error: null },
       ]),
     );
 
     mockPostToBluesky.mockResolvedValue('at://uri');
 
-    await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
+    const res = await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
+    const body = await res.json();
 
-    expect(mockPostToBluesky).toHaveBeenCalledWith(
-      expect.stringContaining('Custom publish text'),
-      expect.any(String),
-    );
+    expect(res.status).toBe(200);
+    expect(body.action).toBe('WOULD PUBLISH');
+    expect(mockPostToBluesky).not.toHaveBeenCalled();
   });
 
-  it('falls back to title when publish_text is null', async () => {
+  it('does not post to Bluesky when publish_text is null and title would be used', async () => {
     const proposalNoText = {
       id: 'prop-1',
       title: 'Fallback Title',
@@ -455,31 +435,63 @@ describe('GET /api/proposals/test-publish', () => {
       queuedFromChain([
         { data: proposalNoText, error: null },
         { data: votes, error: null },
-        { data: null, error: null },
       ]),
     );
 
     mockPostToBluesky.mockResolvedValue('at://uri');
 
-    await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
+    const res = await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
+    const body = await res.json();
 
-    expect(mockPostToBluesky).toHaveBeenCalledWith(
-      expect.stringContaining('Fallback Title'),
-      expect.any(String),
-    );
+    expect(res.status).toBe(200);
+    expect(body.action).toBe('WOULD PUBLISH');
+    expect(mockPostToBluesky).not.toHaveBeenCalled();
   });
 
-  // ================================================================
-  // Bluesky publish error handling
-  // ================================================================
+  it('does not call Bluesky or write when listing proposals', async () => {
+    mockFrom.mockReturnValue(makeChain({ data: [], error: null }));
 
-  it('captures Bluesky error and continues', async () => {
+    const res = await GET(makeGetRequest('/api/proposals/test-publish'));
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.proposals).toEqual([]);
+    expect(mockPostToBluesky).not.toHaveBeenCalled();
+  });
+
+  it('does not call Bluesky when the proposal is below threshold', async () => {
     const proposal = {
       id: 'prop-1',
       title: 'Test Proposal',
       status: 'active',
       publish_text: 'Test text',
       published_cast_hash: null,
+      respect_threshold: 1000,
+    };
+    const votes = [{ vote: 'for', respect_weight: 100 }];
+
+    mockFrom.mockImplementation(
+      queuedFromChain([
+        { data: proposal, error: null },
+        { data: votes, error: null },
+      ]),
+    );
+
+    const res = await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.action).toBe('BELOW THRESHOLD');
+    expect(mockPostToBluesky).not.toHaveBeenCalled();
+  });
+
+  it('does not call Bluesky when the proposal is already published', async () => {
+    const proposal = {
+      id: 'prop-1',
+      title: 'Test Proposal',
+      status: 'published',
+      publish_text: 'Test text',
+      published_cast_hash: 'some-hash',
       respect_threshold: 1000,
     };
     const votes = [{ vote: 'for', respect_weight: 1200 }];
@@ -491,46 +503,12 @@ describe('GET /api/proposals/test-publish', () => {
       ]),
     );
 
-    const bskyError = new Error('Rate limited');
-    mockPostToBluesky.mockRejectedValue(bskyError);
-
     const res = await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.blueskyError).toBe('Rate limited');
-    // blueskySuccess is only set on success, not on error
-    expect(body.blueskySuccess).toBeUndefined();
-    // Should NOT have updated the database
-    expect(body.dbUpdate).toBeUndefined();
-  });
-
-  it('handles non-Error Bluesky exceptions', async () => {
-    const proposal = {
-      id: 'prop-1',
-      title: 'Test Proposal',
-      status: 'active',
-      publish_text: 'Test text',
-      published_cast_hash: null,
-      respect_threshold: 1000,
-    };
-    const votes = [{ vote: 'for', respect_weight: 1200 }];
-
-    mockFrom.mockImplementation(
-      queuedFromChain([
-        { data: proposal, error: null },
-        { data: votes, error: null },
-      ]),
-    );
-
-    mockPostToBluesky.mockRejectedValue('string error');
-
-    const res = await GET(makeGetRequest('/api/proposals/test-publish', { id: 'prop-1' }));
-    const body = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(body.blueskyError).toBe('string error');
-    expect(body.blueskySuccess).toBeUndefined();
+    expect(body.action).toBe('ALREADY PUBLISHED');
+    expect(mockPostToBluesky).not.toHaveBeenCalled();
   });
 
   // ================================================================

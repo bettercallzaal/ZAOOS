@@ -45,21 +45,40 @@ export interface TeamTask {
 
 const MAX_TASKS = 30;
 
+// Malformed rows getOpenTeamTasks dropped, kept beside the array it returned so
+// every view of that read can say so. An array built elsewhere counts as 0.
+const skippedRows = new WeakMap<TeamTask[], number>();
+
 export function boardScope(tasks: TeamTask[]): string {
-  return tasks.length >= MAX_TASKS ? `Partial board (first ${MAX_TASKS} rows only). ` : '';
+  const skipped = skippedRows.get(tasks) ?? 0;
+  const notes: string[] = [];
+  // The cap applies to the rows read, so skipped rows count towards it.
+  if (tasks.length + skipped >= MAX_TASKS) notes.push(`first ${MAX_TASKS} rows only`);
+  if (skipped) notes.push(`${skipped} unreadable row${skipped === 1 ? '' : 's'} skipped`);
+  return notes.length ? `Partial board (${notes.join(', ')}). ` : '';
 }
 
 function openCount(tasks: TeamTask[]): string {
-  return `${tasks.length >= MAX_TASKS ? 'at least ' : ''}${tasks.length} open`;
+  return `${boardScope(tasks) ? 'at least ' : ''}${tasks.length} open`;
 }
 
 export function teamTrackerConfigured(): boolean {
   return Boolean(process.env.COWORK_TRACKER_URL && process.env.COWORK_TRACKER_KEY);
 }
 
+function isValidTeamRow(t: TeamTask): boolean {
+  return (
+    [t?.title, t?.status].every((v) => typeof v === 'string' && v.trim()) &&
+    [t.priority, t.due, t.project, t.legacy_id, t.owner_id].every((v) => v == null || typeof v === 'string') &&
+    (t.metadata == null || (typeof t.metadata === 'object' && !Array.isArray(t.metadata)))
+  );
+}
+
 /**
  * Fetch open (not done, not archived) team tasks, soonest-due first.
  * Only a successful read can establish an empty board. Null means unavailable.
+ * A malformed row is skipped and its id logged; boardScope reports the skip.
+ * When rows came back and none is usable, the read is unavailable, not empty.
  */
 export async function getOpenTeamTasks(request: typeof fetch = fetch): Promise<TeamTask[] | null> {
   const base = process.env.COWORK_TRACKER_URL;
@@ -69,7 +88,7 @@ export async function getOpenTeamTasks(request: typeof fetch = fetch): Promise<T
   const url =
     `${base.replace(/\/$/, '')}/rest/v1/tasks` +
     `?status=neq.done&archived_at=is.null` +
-    `&select=title,status,priority,due,project,legacy_id,metadata,owner_id` +
+    `&select=id,title,status,priority,due,project,legacy_id,metadata,owner_id` +
     `&order=due.asc.nullslast&limit=${MAX_TASKS}`;
 
   try {
@@ -81,12 +100,18 @@ export async function getOpenTeamTasks(request: typeof fetch = fetch): Promise<T
       cache: 'no-store',
     }).finally(() => clearTimeout(timer));
     if (!res.ok) return null;
-    const data = await res.json();
-    return Array.isArray(data) && data.every(t => typeof t?.title === 'string' && t.title.trim() &&
-      typeof t.status === 'string' && t.status.trim() &&
-      [t.priority, t.due, t.project, t.legacy_id, t.owner_id].every(v => v == null || typeof v === 'string') &&
-      (t.metadata == null || (typeof t.metadata === 'object' && !Array.isArray(t.metadata))))
-      ? data : null;
+    const rows = (await res.json()) as Array<TeamTask & { id?: unknown }>;
+    if (!Array.isArray(rows)) return null;
+    const good = rows.filter(isValidTeamRow);
+    const skipped = rows.length - good.length;
+    if (skipped) {
+      const ids = rows.filter((row) => !isValidTeamRow(row))
+        .map((row) => (typeof row?.id === 'string' && row.id.trim() ? row.id : 'no id'));
+      console.warn(`[zoe/team-tracker] skipped ${skipped} malformed task row(s): ${ids.join(', ')}`);
+      if (good.length === 0) return null;
+      skippedRows.set(good, skipped);
+    }
+    return good;
   } catch {
     return null;
   }

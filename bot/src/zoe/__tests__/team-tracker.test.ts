@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fetchCockpitTasks, readCockpitTasks } from '../../cockpit/adapters';
+import { readBriefBoard } from '../brief';
 import { getTeamMemberMap, getOpenTeamTasks, runTeamDigest, formatTeamTasks, teamTrackerConfigured, summarizeTeamForBrief, zaalFocusForBrief, buildTeamTaskRow, capturePriority, formatTeamDigest, buildPrioritiesEpisode, buildTeamContextBlock, formatOwnerDigest, isBareCapture, splitCapturesByQuality, type TeamTask } from '../team-tracker';
 
 // ── capture quality gate (card b8cba711) ────────────────────────────────────
@@ -334,8 +335,61 @@ describe('team board availability', () => {
       const onSkipped = vi.fn();
       expect(await readCockpitTasks(onSkipped)).toEqual([]);
       expect(onSkipped).toHaveBeenCalledWith(1);
-      if ('priority' in bad) expect(await getOpenTeamTasks()).toBeNull();
     } finally { vi.unstubAllGlobals(); }
+  });
+
+  it.each([
+    { title: '  ' }, { title: 7 }, { status: true }, { priority: 1 }, { metadata: [] }, { metadata: 'text' },
+  ])('keeps the good team rows and logs only the id of a bad one %j', async (bad) => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const good = { id: 'good', title: 'Synthetic', status: 'todo' };
+      const row = { id: 'bad-row', title: 'Hidden words', status: 'todo', ...bad };
+      const tasks = await getOpenTeamTasks(async () => Response.json([good, row, null]));
+      expect(tasks).toEqual([good]);
+      expect(warn.mock.calls).toEqual([['[zoe/team-tracker] skipped 2 malformed task row(s): bad-row, no id']]);
+    } finally { warn.mockRestore(); }
+  });
+
+  it('is unavailable, not empty, when rows came back and none is usable', async () => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const allBad = async () => Response.json([{ id: 'bad-row', title: '', status: 'todo' }, null]);
+    vi.stubGlobal('fetch', async (url: string) => url.includes('/tasks?') ? allBad() : Response.json([]));
+    try {
+      expect(await getOpenTeamTasks(allBad)).toBeNull();
+      expect(warn).toHaveBeenCalledWith('[zoe/team-tracker] skipped 2 malformed task row(s): bad-row, no id');
+      expect(await readBriefBoard()).toMatchObject({ teamTasks: null, team: 'Team tracker unavailable.' });
+      expect(await runTeamDigest({ mirrorToBonfire: true })).toEqual({
+        digest: 'Team tracker unavailable.', taskCount: null, mirrored: false,
+      });
+    } finally { warn.mockRestore(); vi.unstubAllGlobals(); }
+  });
+
+  it('says in every view that a row was skipped, and counts it towards the cap', async () => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const row = { id: 'good', title: 'Synthetic', status: 'doing', owner_id: 'x' };
+    const members = new Map([['x', 'Alex']]);
+    const note = 'Partial board (1 unreadable row skipped). ';
+    try {
+      const tasks = (await getOpenTeamTasks(async () => Response.json([row, { ...row, title: '' }])))!;
+      const brief = await readBriefBoard(async () => tasks);
+      for (const text of [formatTeamTasks(tasks), formatTeamDigest(tasks, members),
+        formatOwnerDigest(tasks, members, 'Alex'), formatOwnerDigest(tasks, new Map([['y', 'Sam']]), 'Sam'),
+        buildTeamContextBlock(tasks, members), buildPrioritiesEpisode(tasks, members, '2026-01-01')?.body,
+        brief.team, brief.focus]) expect(text?.startsWith(note)).toBe(true);
+      expect(formatTeamTasks(tasks)).toContain('at least 1 open');
+
+      const full = (await getOpenTeamTasks(async () => Response.json(
+        Array.from({ length: 30 }, (_, i) => ({ ...row, title: i ? 'Synthetic' : '' })))))!;
+      expect(full).toHaveLength(29);
+      expect(formatTeamTasks(full)).toContain('Partial board (first 30 rows only, 1 unreadable row skipped). ');
+    } finally { warn.mockRestore(); }
   });
 
   it('preserves a valid empty board and overdue rows', async () => {
@@ -353,12 +407,11 @@ describe('team board availability', () => {
     });
   });
 
-  it('distinguishes outages and malformed rows from empty data', async () => {
+  it('distinguishes outages from empty data', async () => {
     vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
     vi.stubEnv('COWORK_TRACKER_KEY', 'test');
     await expect(getOpenTeamTasks(async () => new Response('', { status: 503 }))).resolves.toBeNull();
     await expect(getOpenTeamTasks(async () => Response.json({}))).resolves.toBeNull();
-    await expect(getOpenTeamTasks(async () => Response.json([null]))).resolves.toBeNull();
     await expect(getOpenTeamTasks(async () => { throw new Error('private detail'); })).resolves.toBeNull();
   });
 });

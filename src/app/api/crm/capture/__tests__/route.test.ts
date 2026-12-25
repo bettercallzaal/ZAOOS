@@ -58,9 +58,22 @@ function createSupabaseMock(results: Array<{ data?: unknown; error?: unknown }>[
   };
 }
 
-const { mockGetSupabaseAdmin } = vi.hoisted(() => ({
+const TEST_CAPTURE_TOKEN = 'test-crm-capture-token';
+
+const { mockGetSupabaseAdmin, mockEnv } = vi.hoisted(() => ({
   mockGetSupabaseAdmin: vi.fn(),
+  mockEnv: {
+    CRM_CAPTURE_TOKEN: 'test-crm-capture-token' as string | undefined,
+  },
 }));
+
+// Wrap the real timingSafeEqual so a test can prove the token compare is constant-time.
+const { mockTimingSafeEqual } = vi.hoisted(() => ({ mockTimingSafeEqual: vi.fn() }));
+vi.mock('node:crypto', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:crypto')>();
+  mockTimingSafeEqual.mockImplementation(actual.timingSafeEqual);
+  return { ...actual, default: { ...actual, timingSafeEqual: mockTimingSafeEqual }, timingSafeEqual: mockTimingSafeEqual };
+});
 
 vi.mock('@/lib/db/supabase', () => ({
   getSupabaseAdmin: () => mockGetSupabaseAdmin(),
@@ -71,16 +84,19 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 vi.mock('@/lib/env', () => ({
-  ENV: {
-    CRM_CAPTURE_TOKEN: undefined, // optional token (not required by default)
-  },
+  ENV: mockEnv,
 }));
 
 import { GET, OPTIONS, POST } from '../route';
 
+function authorizeCapture(req: { headers: Headers }, token = TEST_CAPTURE_TOKEN): void {
+  req.headers.set('authorization', `Bearer ${token}`);
+}
+
 describe('POST /api/crm/capture', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockEnv.CRM_CAPTURE_TOKEN = TEST_CAPTURE_TOKEN;
   });
 
   // --- CORS checks ---
@@ -107,6 +123,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).not.toBe(403);
   });
@@ -125,6 +142,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://www.thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).not.toBe(403);
   });
@@ -143,6 +161,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://app.thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).not.toBe(403);
   });
@@ -161,6 +180,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'http://localhost:3000');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).not.toBe(403);
   });
@@ -179,6 +199,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'http://localhost:3001');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).not.toBe(403);
   });
@@ -196,6 +217,7 @@ describe('POST /api/crm/capture', () => {
       mockRequestMethods(req, payload);
       req.headers.set('x-forwarded-for', ip);
       req.headers.set('origin', 'https://thezao.com');
+      authorizeCapture(req);
       const res = await POST(req);
       expect(res.status).not.toBe(429);
     }
@@ -210,12 +232,14 @@ describe('POST /api/crm/capture', () => {
       const req = makePostRequest('/api/crm/capture', { name: `User ${i}`, honeypot: '' });
       req.headers.set('x-forwarded-for', ip);
       req.headers.set('origin', 'https://thezao.com');
+      authorizeCapture(req);
       await POST(req);
     }
     // 6th request should be rate-limited
     const req6 = makePostRequest('/api/crm/capture', { name: 'User 6', honeypot: '' });
     req6.headers.set('x-forwarded-for', ip);
     req6.headers.set('origin', 'https://thezao.com');
+    authorizeCapture(req6);
     const res6 = await POST(req6);
     expect(res6.status).toBe(429);
     expect((await res6.json()).error).toBe('Rate limit exceeded. Try again in 1 minute.');
@@ -227,6 +251,7 @@ describe('POST /api/crm/capture', () => {
     const req = makePostRequest('/api/crm/capture', { name: 'John Doe', honeypot: '' });
     req.headers.set('x-forwarded-for', '10.0.0.1, 10.0.0.2');
     req.headers.set('origin', 'https://thezao.com');
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).not.toBe(429);
   });
@@ -237,21 +262,222 @@ describe('POST /api/crm/capture', () => {
     const req = makePostRequest('/api/crm/capture', { name: 'John Doe', honeypot: '' });
     req.headers.set('cf-connecting-ip', '203.0.113.5');
     req.headers.set('origin', 'https://thezao.com');
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).not.toBe(429);
   });
 
   // --- Token authentication checks ---
 
-  it('rejects request when token required but not provided', async () => {
-    // By default ENV.CRM_CAPTURE_TOKEN is undefined so no token required
+  it('rejects POST when CRM_CAPTURE_TOKEN is unset', async () => {
+    mockEnv.CRM_CAPTURE_TOKEN = undefined;
     const chain = chainMock({ data: null, error: null });
     mockGetSupabaseAdmin.mockReturnValue({ from: chain.handler });
-    const req = makePostRequest('/api/crm/capture', { name: 'John Doe', honeypot: '' });
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture', payload);
+    mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
     const res = await POST(req);
-    expect(res.status).not.toBe(401);
+    expect(res.status).toBe(401);
+    expect((await res.json()).error).toBe('Unauthorized: invalid token');
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
+  it('treats a CRM_CAPTURE_TOKEN made only of spaces as unset', async () => {
+    const blank = ' '.repeat(16);
+    mockEnv.CRM_CAPTURE_TOKEN = blank;
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest(`/api/crm/capture?token=${encodeURIComponent(blank)}`, payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
+  it('rejects POST when the provided token mismatches', async () => {
+    const chain = chainMock({ data: null, error: null });
+    mockGetSupabaseAdmin.mockReturnValue({ from: chain.handler });
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req, 'wrong-crm-capture-token');
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect((await res.json()).error).toBe('Unauthorized: invalid token');
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
+  it('succeeds when the provided token matches CRM_CAPTURE_TOKEN', async () => {
+    mockGetSupabaseAdmin.mockReturnValue(
+      createSupabaseMock([
+        [
+          { data: [], error: null },
+          { data: null, error: null },
+        ],
+      ]),
+    );
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
+    const res = await POST(req);
+    expect(res.status).toBe(201);
+    expect((await res.json()).ok).toBe(true);
+  });
+
+  it('succeeds when the matching token is sent as ?token=', async () => {
+    mockGetSupabaseAdmin.mockReturnValue(
+      createSupabaseMock([
+        [
+          { data: [], error: null },
+          { data: null, error: null },
+        ],
+      ]),
+    );
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture?token=test-crm-capture-token', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    const res = await POST(req);
+    expect(res.status).toBe(201);
+    expect((await res.json()).ok).toBe(true);
+  });
+
+  it.each([
+    ['two different ?token= values, right one first', `?token=${TEST_CAPTURE_TOKEN}&token=wrong`, undefined],
+    ['the same ?token= value twice', `?token=${TEST_CAPTURE_TOKEN}&token=${TEST_CAPTURE_TOKEN}`, undefined],
+    ['a right ?token= and a wrong Bearer token', `?token=${TEST_CAPTURE_TOKEN}`, 'wrong'],
+    ['an empty ?token= and a right Bearer token', '?token=', TEST_CAPTURE_TOKEN],
+    ['the right token both as ?token= and Bearer', `?token=${TEST_CAPTURE_TOKEN}`, TEST_CAPTURE_TOKEN],
+  ])('rejects more than one token: %s', async (_name, query, bearer) => {
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest(`/api/crm/capture${query}`, payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    if (bearer) authorizeCapture(req, bearer);
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a lowercase bearer with a wrong token', 'bearer wrong'],
+    ['a lowercase bearer with the right token', `bearer ${TEST_CAPTURE_TOKEN}`],
+    ['a Basic header', 'Basic dXNlcjpwYXNz'],
+    ['a bare Bearer', 'Bearer'],
+    ['an empty header', ''],
+  ])('rejects a right ?token= sent with %s', async (_name, header) => {
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest(`/api/crm/capture?token=${TEST_CAPTURE_TOKEN}`, payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    req.headers.set('authorization', header);
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
+  it.each(['bearer', 'BEARER', 'BeArEr'])('accepts the right token sent as %s', async (scheme) => {
+    mockGetSupabaseAdmin.mockReturnValue(
+      createSupabaseMock([
+        [
+          { data: [], error: null },
+          { data: null, error: null },
+        ],
+      ]),
+    );
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    req.headers.set('authorization', `${scheme} ${TEST_CAPTURE_TOKEN}`);
+    const res = await POST(req);
+    expect(res.status).toBe(201);
+  });
+
+  it('compares the token in constant time (timingSafeEqual), never with ===', async () => {
+    mockTimingSafeEqual.mockClear();
+    const chain = chainMock({ data: null, error: null });
+    mockGetSupabaseAdmin.mockReturnValue({ from: chain.handler });
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req, 'wrong-crm-capture-token');
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockTimingSafeEqual).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a token that is only a prefix of CRM_CAPTURE_TOKEN', async () => {
+    mockGetSupabaseAdmin.mockReturnValue(
+      createSupabaseMock([
+        [
+          { data: [], error: null },
+          { data: null, error: null },
+        ],
+      ]),
+    );
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture?token=test-crm-capture', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
+  it('rejects a token that extends CRM_CAPTURE_TOKEN', async () => {
+    mockGetSupabaseAdmin.mockReturnValue(
+      createSupabaseMock([
+        [
+          { data: [], error: null },
+          { data: null, error: null },
+        ],
+      ]),
+    );
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req, 'test-crm-capture-token-extra');
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
+  });
+
+  it('rejects an empty Bearer header', async () => {
+    mockGetSupabaseAdmin.mockReturnValue(
+      createSupabaseMock([
+        [
+          { data: [], error: null },
+          { data: null, error: null },
+        ],
+      ]),
+    );
+    const payload = { name: 'John Doe', honeypot: '' };
+    const req = makePostRequest('/api/crm/capture', payload);
+    mockRequestMethods(req, payload);
+    req.headers.set('origin', 'https://thezao.com');
+    req.headers.set('x-forwarded-for', getUniqueIp());
+    req.headers.set('authorization', 'Bearer ');
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(mockGetSupabaseAdmin).not.toHaveBeenCalled();
   });
 
   // --- Honeypot checks ---
@@ -275,6 +501,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(201);
     expect((await res.json()).ok).toBe(true);
@@ -287,6 +514,7 @@ describe('POST /api/crm/capture', () => {
       honeypot: 'filled-value',
     });
     req.headers.set('origin', 'https://thezao.com');
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe('Invalid form data');
@@ -301,6 +529,7 @@ describe('POST /api/crm/capture', () => {
     });
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe('Invalid form data');
@@ -313,6 +542,7 @@ describe('POST /api/crm/capture', () => {
     });
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(400);
   });
@@ -324,6 +554,7 @@ describe('POST /api/crm/capture', () => {
     });
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(400);
   });
@@ -336,6 +567,7 @@ describe('POST /api/crm/capture', () => {
     });
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(400);
   });
@@ -359,6 +591,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(201);
   });
@@ -381,6 +614,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(201);
   });
@@ -393,6 +627,7 @@ describe('POST /api/crm/capture', () => {
     });
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(400);
   });
@@ -416,6 +651,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(201);
   });
@@ -441,6 +677,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
     expect(res.status).toBe(201);
   });
@@ -467,6 +704,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
 
     // Route soft-fails (returns 201 ok: true) on DB errors to not expose them
@@ -494,6 +732,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
 
     expect(res.status).toBe(201);
@@ -521,6 +760,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
 
     expect(res.status).toBe(201);
@@ -546,6 +786,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
 
     expect(res.status).toBe(201);
@@ -570,6 +811,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
 
     expect(res.status).toBe(201);
@@ -597,6 +839,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
 
     expect(res.status).toBe(201);
@@ -622,6 +865,7 @@ describe('POST /api/crm/capture', () => {
     mockRequestMethods(req, payload);
     req.headers.set('origin', 'https://thezao.com');
     req.headers.set('x-forwarded-for', getUniqueIp());
+    authorizeCapture(req);
     const res = await POST(req);
 
     expect(res.status).toBe(201);

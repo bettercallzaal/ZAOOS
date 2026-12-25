@@ -13,10 +13,11 @@ function optionalEnv(name: string): string | undefined {
 /**
  * Optional secret that, IF set, must meet a minimum length. Throws at module
  * load on a misconfigured (too-short / placeholder) value rather than letting a
- * guessable credential silently reach production. Unset stays undefined.
+ * guessable credential silently reach production. Surrounding whitespace is
+ * trimmed first. Unset or blank stays undefined.
  */
 function optionalSecretEnv(name: string, minLength: number): string | undefined {
-  const value = process.env[name] || undefined;
+  const value = process.env[name]?.trim() || undefined;
   if (value && value.length < minLength) {
     throw new Error(
       `${name} is set but too short (min ${minLength} chars). Generate with: openssl rand -hex 32`,
@@ -129,8 +130,8 @@ export const ENV = {
   // iron-session still works on the same route). Must be >=32 chars if set (C-H2).
   CRM_BOT_SECRET: optionalSecretEnv('CRM_BOT_SECRET', 32),
 
-  // Public CRM capture endpoint token (optional). If set, POST /api/crm/capture
-  // requires ?token=<this value> or an Authorization header. Generate with:
-  // openssl rand -hex 16. Unset = open to all origins (use CORS to gate).
+  // Public CRM capture endpoint token. POST /api/crm/capture requires
+  // ?token=<this value> or an Authorization header. Generate with:
+  // openssl rand -hex 16. Unset = the capture route refuses every POST.
   CRM_CAPTURE_TOKEN: optionalSecretEnv('CRM_CAPTURE_TOKEN', 16),
 } as const;

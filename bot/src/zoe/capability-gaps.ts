@@ -280,7 +280,7 @@ Zaal asked ZOE ${group.count} times in the last week for something she could not
 Goal: say what it would take for ZOE (bot/src/zoe in bettercallzaal/ZAOOS) to do this, grounded in OUR live code.
 
 Do, in order:
-1. Search OUR code first, with synonyms: gh search code "<term>" --owner=bettercallzaal --owner=ZAODEVZ, and read the matching files at origin/main (gh api, not a local clone). It is common that most of the ability already exists and only the last step is missing; name the file if so.
+1. Search OUR code first, with synonyms: gh search code "<term>" --owner=bettercallzaal --owner=ZAODEVZ --owner=ZAOCreatorZ, and read the matching files at origin/main (gh api, not a local clone). It is common that most of the ability already exists and only the last step is missing; name the file if so.
 2. Look for how others built it: at most 3 open-source projects, each with its LICENSE FILE read (gh api repos/<owner>/<repo>/contents/LICENSE), never the API licence field.
 3. Give one verdict: EXTEND <exact file we already have>, NEW (nothing of ours does it; say what you searched), or SKIP (why it should not be built).
 

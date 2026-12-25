@@ -1,0 +1,37 @@
+#!/bin/bash
+# zao-question-add <qid> <safety|deadline|blocking|other> "<what it is>" "<what changes on yes>" "<your pick>" --group-safe [opt1 opt2 ...]
+# zao-question-add --withdraw <qid>
+# Put a question in ZOE's queue (bot/src/zoe/open-questions.ts). ZOE sends it to
+# ZAAL BOTZ when there is room; this script sends nothing. --group-safe is your
+# word that the text stands alone and is fine for everyone in that group.
+# Search his past answers first. No options = Yes and No.
+# The id: letters, digits, _ and - only, and none of the reserved prefixes below.
+# ZOE checks every line again before a send, for length, money words and topic ids too.
+set -euo pipefail
+exec python3 -I - "$@" <<'PY'
+import json, os, re, sys
+RESERVED = ("task-", "research-", "rl-", "q-")  # RESERVED_PREFIXES in open-questions.ts
+a = sys.argv[1:]
+if len(a) == 2 and a[0] == "--withdraw":
+    row = {"qid": a[1], "withdrawn": True}
+elif len(a) >= 6 and a[1] in ("safety", "deadline", "blocking", "other") and a[5] == "--group-safe" and all(x.strip() for x in a):
+    row = {"qid": a[0], "priority": a[1], "what": a[2], "onYes": a[3], "pick": a[4], "groupSafe": True}
+    if a[6:]:
+        row["options"] = a[6:]
+else:
+    sys.exit('usage: zao-question-add <qid> <safety|deadline|blocking|other> "<what>" "<on yes>" "<pick>" --group-safe [options]\n'
+             '       zao-question-add --withdraw <qid>')
+if not re.fullmatch(r"[A-Za-z0-9_-]+", row["qid"]):
+    sys.exit("refused: the id may hold only letters, digits, _ and -")
+if row["qid"].lower().startswith(RESERVED):
+    sys.exit("refused: reserved id prefix, an answer to it makes other code act: " + ", ".join(RESERVED))
+if sum(len(x) + 1 for x in a) > 1000:
+    sys.exit("refused: too long, keep the whole question under 1000 characters")
+home = os.environ.get("ZOE_HOME") or os.path.expanduser("~/.zao/zoe")
+os.makedirs(home, exist_ok=True)
+path = os.path.join(home, "open-questions-queue.jsonl")
+fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+os.write(fd, (json.dumps(row) + "\n").encode())
+os.close(fd)
+print("queued, not sent:", row["qid"])
+PY

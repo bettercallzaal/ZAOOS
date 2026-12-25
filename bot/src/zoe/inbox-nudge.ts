@@ -58,7 +58,7 @@
 import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { fetchCockpitTasks, fetchPrFiles, fetchReviewPRs } from '../cockpit/adapters';
+import { fetchPrFiles, fetchReviewPRs, readCockpitTasks } from '../cockpit/adapters';
 import type { ReviewPR } from '../cockpit/types';
 import type { Button } from './grill-pause';
 import { filterNeedsZaalTasks, parseLaneGrillSections, type NeedsZaalTask } from './needs-zaal-digest';
@@ -96,6 +96,8 @@ export interface Totals {
   total: number;
   /** Which sources could not be read; their count is 0 and the message says so. */
   failed: string[];
+  /** Malformed board rows left out of the board count. */
+  skipped?: number;
   prList: HandPR[];
   /** Open non-draft PRs carrying a hold label (hold, hold:licence, ...): parked for his tap. In the total. */
   holdList?: ReviewPR[];
@@ -215,6 +217,7 @@ export function formatTotals(t: Totals, nth: number, now: Date): { text: string;
   ];
   const held = t.holdList ?? [];
   if (held.length) lines.push(`On hold for you: ${held.length}: ${prRefs(held)}`);
+  if (t.skipped) lines.push(`Board not fully read: ${t.skipped} malformed row${t.skipped === 1 ? '' : 's'} skipped.`);
   if (t.failed.length) lines.push(`Could not read: ${t.failed.join(', ')} (counted as 0)`);
   lines.push('', 'It repeats while this is above zero and stops the day it hits zero.');
   const buttons: Button[][] = [];
@@ -260,7 +263,7 @@ export async function writeState(s: NudgeState): Promise<void> {
 export interface Sources {
   lanes: () => Promise<number>;
   page: () => Promise<number>;
-  board: () => Promise<number>;
+  board: (onSkipped?: (count: number) => void) => Promise<number>;
   prs: () => Promise<ReviewPR[]>;
   /** Changed paths of one PR; throws when unreadable. Absent = unreadable. */
   prFiles?: (pr: ReviewPR) => Promise<string[]>;
@@ -269,8 +272,8 @@ export interface Sources {
 export const defaultSources: Sources = {
   lanes: async () => parseLaneGrillSections(process.env.VAULT_DIR ?? join(homedir(), 'zao-vault')).length,
   page: async () => parseTerminalsPage((await readTerminalsPage(pageVaultDir())).text).waiting.length,
-  board: async () => {
-    const tasks = await fetchCockpitTasks();
+  board: async (onSkipped) => {
+    const tasks = (await readCockpitTasks(onSkipped)) ?? [];
     const adapted: NeedsZaalTask[] = tasks.map((t) => ({
       id: t.id,
       title: t.title,
@@ -323,7 +326,12 @@ export async function readTotals(src: Sources = defaultSources): Promise<Totals>
       return 0;
     }
   };
-  const [lanes, page, board] = await Promise.all([num('lanes', src.lanes), num('page', src.page), num('board', src.board)]);
+  let skipped = 0;
+  const readBoard = (): Promise<number> =>
+    src.board((count) => {
+      skipped = count;
+    });
+  const [lanes, page, board] = await Promise.all([num('lanes', src.lanes), num('page', src.page), num('board', readBoard)]);
   let prList: HandPR[] = [];
   let holdList: ReviewPR[] = [];
   let agentPrs = 0;
@@ -339,7 +347,7 @@ export async function readTotals(src: Sources = defaultSources): Promise<Totals>
   }
   const prs = prList.length;
   const held = holdList.length;
-  return { lanes, page, board, prs, agentPrs, total: lanes + page + board + prs + held, failed, prList, holdList };
+  return { lanes, page, board, prs, agentPrs, total: lanes + page + board + prs + held, failed, skipped, prList, holdList };
 }
 
 export type TickResult = Decision['action'] | 'off';
@@ -359,7 +367,9 @@ export async function runInboxNudgeTick(deps: {
   const pre = decide(state, now, 1, nudgeConfig(env));
   if (pre.action === 'quiet' || pre.action === 'before-from') return pre.action;
   const totals = await readTotals(deps.sources);
-  const d = decide(state, now, totals.total, nudgeConfig(env), inQuietWindow(now), totals.failed.length > 0);
+  // A skipped row may be the only thing waiting, so zero is not "clear" then.
+  const partial = totals.failed.length > 0 || (totals.total === 0 && Boolean(totals.skipped));
+  const d = decide(state, now, totals.total, nudgeConfig(env), inQuietWindow(now), partial);
   if (d.action === 'send') {
     const { text, buttons } = formatTotals(totals, d.nth, now);
     await deps.send(text, buttons);

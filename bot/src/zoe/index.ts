@@ -33,6 +33,7 @@ import { Bot, Context, InlineKeyboard } from 'grammy';
 import { BUTTON_BAR, GROUP_COMMANDS, privateCommandMenu, isBarLabel, buildCockpitKeyboard } from './button-bar';
 import {
   surfaceGrill,
+  grillIdleText,
   applyGrillAction,
   applyGrillAnswer,
   resolveGrillByReply,
@@ -1137,7 +1138,7 @@ bot.command(['grill', 'needsme'], async (ctx) => {
     });
     return;
   }
-  if (!r.sent) await ctx.reply('Nothing needs you right now - the queue is clear.');
+  if (!r.sent) await ctx.reply(grillIdleText(r.skipped));
 });
 
 // /terminals - how every Orca terminal is doing, from the seat's vault page
@@ -1349,7 +1350,7 @@ bot.on('callback_query:data', async (ctx, next) => {
     if (action === 'needsme') {
       await ctx.answerCallbackQuery();
       const r = await surfaceGrill({ ...grillDeps(zaalId), bypassCap: true });
-      if (!r.sent) await ctx.reply('Nothing needs you right now - the queue is clear.');
+      if (!r.sent) await ctx.reply(grillIdleText(r.skipped));
       return;
     }
     if (action === 'agenda') {
@@ -1798,7 +1799,7 @@ bot.command('team', async (ctx) => {
     return;
   }
   const tasks = await getOpenTeamTasks();
-  await replyChunked(ctx, formatTeamTasks(tasks));
+  await replyChunked(ctx, tasks ? formatTeamTasks(tasks) : 'Team tracker unavailable.');
 });
 
 // /board - the shareable per-OWNER team digest ("what is each person on right
@@ -1816,7 +1817,7 @@ bot.command('board', async (ctx) => {
   const person = (ctx.match ?? '').toString().trim();
   if (person) {
     const [tasks, members] = await Promise.all([getOpenTeamTasks(), getTeamMemberMap()]);
-    await replyChunked(ctx, formatOwnerDigest(tasks, members, person));
+    await replyChunked(ctx, tasks && members ? formatOwnerDigest(tasks, members, person) : 'Team tracker unavailable.');
     return;
   }
   const { digest } = await runTeamDigest({ mirrorToBonfire: false });
@@ -2410,7 +2411,7 @@ bot.on('message:text', async (ctx) => {
     try {
       if (text === 'Needs Me') {
         const r = await surfaceGrill({ ...grillDeps(zaalId), bypassCap: true });
-        if (!r.sent) await ctx.reply('Nothing needs you right now - the queue is clear.');
+        if (!r.sent) await ctx.reply(grillIdleText(r.skipped));
       } else if (text === 'Agenda') {
         await sendAgenda(ctx);
       } else if (text === 'Budget') {
@@ -3479,7 +3480,7 @@ async function handlePrivateMessage(ctx: Context, text: string, brandContext?: s
   if (tasksCmd) {
     try {
       const tasks = await getOpenTeamTasks();
-      const formatted = formatTeamTasks(tasks);
+      const formatted = tasks ? formatTeamTasks(tasks) : 'Team tracker unavailable.'
       await replyChunked(ctx, formatted);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

@@ -25,7 +25,7 @@ export const CAPTURE_STALE_DAYS = 7;
 /** GitHub users/orgs whose open PRs land in Zaal's review lane. */
 const REVIEW_OWNERS = ['bettercallzaal', 'ZAODEVZ'];
 
-const MAX_TASKS = 200;
+export const COCKPIT_TASK_LIMIT = 200;
 const REQUEST_TIMEOUT_MS = 8000;
 
 interface RawRow {
@@ -67,15 +67,32 @@ function toCockpitTask(r: RawRow): CockpitTask {
 
 /** Read open (not done, not archived) tasks with the fields the cockpit needs. Best-effort: returns [] on any failure. */
 export async function fetchCockpitTasks(): Promise<CockpitTask[]> {
+  return (await readCockpitTasks()) ?? [];
+}
+
+function isValidRow(row: RawRow): boolean {
+  return (
+    [row?.id, row?.title, row?.status].every((v) => typeof v === 'string' && v.trim()) &&
+    [row.priority, row.due, row.project, row.notes, row.legacy_id, row.legacy_source, row.updated_at, row.created_at]
+      .every((v) => v == null || typeof v === 'string') &&
+    (row.metadata == null || (typeof row.metadata === 'object' && !Array.isArray(row.metadata)))
+  );
+}
+
+/**
+ * Digests must distinguish a failed read from a confirmed empty board.
+ * A malformed row is skipped, logged and reported through onSkipped. The good rows are kept.
+ */
+export async function readCockpitTasks(onSkipped?: (count: number) => void): Promise<CockpitTask[] | null> {
   const base = process.env.COWORK_TRACKER_URL;
   const key = process.env.COWORK_TRACKER_KEY;
-  if (!base || !key) return [];
+  if (!base || !key) return null;
 
   const url =
     `${base.replace(/\/$/, '')}/rest/v1/tasks` +
     `?status=neq.done&archived_at=is.null` +
     `&select=id,title,status,priority,due,project,legacy_id,legacy_source,notes,updated_at,created_at,metadata` +
-    `&order=due.asc.nullslast&limit=${MAX_TASKS}`;
+    `&order=due.asc.nullslast&limit=${COCKPIT_TASK_LIMIT}`;
 
   try {
     const controller = new AbortController();
@@ -85,11 +102,19 @@ export async function fetchCockpitTasks(): Promise<CockpitTask[]> {
       signal: controller.signal,
       cache: 'no-store',
     }).finally(() => clearTimeout(timer));
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const rows = (await res.json()) as RawRow[];
-    return rows.map(toCockpitTask);
+    if (!Array.isArray(rows)) return null;
+    const good = rows.filter(isValidRow);
+    const skipped = rows.length - good.length;
+    if (skipped) {
+      const ids = rows.filter((row) => !isValidRow(row)).map((row) => String(row?.id ?? 'no id'));
+      console.warn(`[cockpit] skipped ${skipped} malformed task row(s): ${ids.join(', ')}`);
+      onSkipped?.(skipped);
+    }
+    return good.map(toCockpitTask);
   } catch {
-    return [];
+    return null;
   }
 }
 

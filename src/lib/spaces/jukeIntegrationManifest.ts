@@ -368,7 +368,7 @@ const CONVENTIONS = [
 ];
 
 const CONTACT: IntegrationContact = {
-  zao_dev: '@zaal (Farcaster) / zaal@thezao.com',
+  zao_dev: '@zaal (Farcaster) / info@thezao.com',
   general: 'https://www.thezao.com',
   partnership: 'See /juke-status on zaoos.com for the live build state.',
 };

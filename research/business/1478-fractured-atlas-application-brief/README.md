@@ -34,7 +34,7 @@ Fractured Atlas is a fiscal sponsor for arts projects. As a FA-sponsored project
 
 ### Step 1: Create Account (5 min)
 - Go to: apply.fracturedatlas.org
-- Create an account using: zaalp99@gmail.com
+- Create an account using: info@thezao.com
 - Project name: "ZAO" or "The ZAO" (use consistent branding)
 
 ### Step 2: Project Information (10 min)
@@ -55,7 +55,7 @@ Fill in these fields:
 ### Step 3: Project Director / Contact (5 min)
 
 **Name:** Zaal Panthaki  
-**Email:** zaalp99@gmail.com  
+**Email:** info@thezao.com  
 **Role:** Co-founder and Project Director  
 **Location:** [Zaal's current address]
 

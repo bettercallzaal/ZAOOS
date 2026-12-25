@@ -52,7 +52,7 @@ One community leader to be the node anchor. Commit to running or co-running week
 
 ---
 
-**Contact:** Zaal Panthaki — zaal@thezao.com / Telegram @zaoclaw_bot
+**Contact:** Zaal Panthaki — info@thezao.com / Telegram @zaoclaw_bot
 
 ---
 

@@ -64,7 +64,7 @@ owner: Zaal (sends pitches Sep 1) + ZOE (Wikipedia trigger)
 >
 > Best,
 > Zaal Panthaki, ZAOstock organizer
-> zaalp99@gmail.com
+> info@thezao.com
 
 ### For Bangor Daily News + Portland Press Herald (broader Maine hook)
 
@@ -104,7 +104,7 @@ owner: Zaal (sends pitches Sep 1) + ZOE (Wikipedia trigger)
 
 **FOR IMMEDIATE RELEASE**
 
-**Contact:** Zaal Panthaki | zaalp99@gmail.com
+**Contact:** Zaal Panthaki | info@thezao.com
 
 **ZAOstock Music Festival Coming to Ellsworth October 3**
 *Community-Organized Event Features 8 Independent Artists, Raises Funds for [Maine Charity Name]*

@@ -81,7 +81,7 @@ For performance at: ZAOstock 2026
    
    Payment method: [choose one]
    [ ] Venmo (@zaalp99)
-   [ ] Zelle (zaalp99@gmail.com)
+   [ ] Zelle (address on request)
    [ ] SOL wallet ([insert Zaal's SOL address])
    [ ] Check payable to [LEGAL NAME]
    

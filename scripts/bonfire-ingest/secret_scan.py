@@ -199,7 +199,7 @@ if __name__ == "__main__":
     Synthetic GitHub PAT shape: ghp_FAKE000000000000000000000000000000FAKE
     TEST-NET-2 example IP 198.51.100.1 (reserved, never routable)
     Personal-domain pattern: someone@example.com
-    Public email zaal@thezao.com (intentional)
+    Public email info@thezao.com (intentional)
     Synthetic hex64: abcdef0000000000000000000000000000000000000000000000000000abcdef
     -----BEGIN PRIVATE KEY-----
     Synthetic bot token: 0000000000:FAKE_DO_NOT_USE_PLACEHOLDER_VALUE_XXXXXXXXXX

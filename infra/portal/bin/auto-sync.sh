@@ -97,12 +97,10 @@ bounce_if_changed() {
   local new old
   new=$(file_hash "$file")
   [ -z "$new" ] && return 0
-  # Hash key is per-FILE (basename), not per-tmux session. Prior version used
-  # ${tmux_name}.hash which caused every watched file that shared a tmux name
-  # (bot.mjs + events.mjs both bounce zoe-bot) to overwrite the same hash
-  # file on each pass, producing a bounce-every-tick loop observed at
-  # 2026-04-21T11:35:03 in ~/.claude/auto-sync.log.
-  local hf="$HASH_DIR/$(basename "$file").hash"
+  # The hash is named after the whole path: two bots both keep a bot.mjs, and a
+  # shared name made each overwrite the other's hash, restarting both on every
+  # run. It is per file, not per tmux name, because one tmux name watches several.
+  local hf="$HASH_DIR/${file//\//_}.hash"
   old=""
   [ -f "$hf" ] && old=$(cat "$hf")
   if [ "$new" != "$old" ]; then

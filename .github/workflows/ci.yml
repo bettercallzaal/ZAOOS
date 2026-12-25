@@ -1,31 +1,8 @@
 name: CI
 
-# WHY THIS HAS A SCHEDULE AND A DISPATCH, NOT JUST push + pull_request
-#
-# `push: [main]` looks like it covers merges. It does not cover the merges we
-# actually do most of. GitHub does not start a workflow run for a push made with
-# the automatic GITHUB_TOKEN - a deliberate anti-recursion rule - and
-# docs-automerge.yml merges with `GH_TOKEN: ${{ github.token }}`. So every
-# auto-merged PR lands on main and CI never runs on the result.
-#
-# Measured 2026-08-12: PR #3057 was merged by a user and got CI on main. The next
-# four (#3059, #3062, #3064, #3066) were merged by github-actions[bot] and got
-# ZERO runs between them. The last main commit that did run CI, f90e3ce, FAILED -
-# so main sat red-then-unknown while every PR opened afterwards showed green,
-# because a PR check tests the branch head and never the merge result.
-#
-# The schedule below means main's true state is never more than a day stale even
-# when nothing but the bot merges, and workflow_dispatch means anyone asking "is
-# main actually green right now" can get an answer instead of an inference.
-#
-# This does not fix the cause. The cause is the token, and fixing it needs a PAT
-# or GitHub App token in docs-automerge.yml - see the note there.
-#
-# Since 2026-10-11 the dispatch is also sent automatically: ci-after-automerge.yml
-# runs after each pull-request CI run and dispatches this workflow on main when
-# the tip of main has no run. workflow_dispatch is the one event the automatic
-# token may start a run with, so that needed no new credential. The schedule
-# stays as the backstop for a merge it was too early to see.
+# No workflow in this repo merges (ORD-2541): Zaal merges, so `push: [main]`
+# runs CI on every merge. The daily schedule and the manual dispatch stay, so
+# main's true state is never more than a day stale and anyone can ask for a run.
 
 on:
   push:

@@ -8,9 +8,8 @@ name: Doc number collision guard
 #   1. .husky/pre-commit -> only runs on a local commit, on a clone that ran
 #      `npm install`. The VPS loops and codex agents commit from clones that
 #      often have no hooks installed, and `--no-verify` bypasses it anyway.
-#   2. docs-automerge.yml -> computes `collision` but only uses it as an
-#      AUTOMERGE CONDITION. On a collision it simply declines to auto-merge.
-#      It never fails the PR, so a human merges it and the collision lands.
+#   2. the old auto-merge workflow (removed in ORD-2541) -> only used its
+#      `collision` result to decide whether to merge. It never failed the PR.
 #
 # Result: the collision count went from ~30 (when COLLISION_TOLERANCE.md was
 # written, 2026-05-18) to 169 (2026-07-20).

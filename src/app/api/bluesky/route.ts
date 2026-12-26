@@ -70,11 +70,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to get DID from Bluesky' }, { status: 500 });
     }
 
-    // Store DID, handle, and app password for cross-posting.
-    // App Passwords are scoped tokens — they cannot change the account password or access sensitive settings.
+    // The app password is used once, above, to prove the account is theirs. It is never kept.
+    // Null keeps the column empty.
     const { error } = await supabaseAdmin
       .from('users')
-      .update({ bluesky_did: did, bluesky_handle: handle, bluesky_app_password: appPassword })
+      .update({ bluesky_did: did, bluesky_handle: handle, bluesky_app_password: null })
       .eq('fid', session.fid);
 
     if (error) {

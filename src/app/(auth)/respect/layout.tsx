@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Fractal Respect — The ZAO',
+  title: 'Fractal Respect · The ZAO',
   description:
     'View the Respect leaderboard and track peer-ranked contributions across The ZAO community.',
   openGraph: {
-    title: 'Fractal Respect — The ZAO',
+    title: 'Fractal Respect · The ZAO',
     description:
       'View the Respect leaderboard and track peer-ranked contributions across The ZAO community.',
     url: 'https://zaoos.com/respect',

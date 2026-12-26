@@ -37,7 +37,7 @@ const COMMAND_GROUPS = {
     commands: [
       { label: 'Chat (Farcaster)', key: 'chat', href: '/chat' },
       { label: 'Music Player', key: 'music', href: '/music' },
-      { label: 'Spaces (Live Audio)', key: 'spaces', href: '/calls' },
+      { label: 'Spaces (Live Audio)', key: 'spaces', href: '/spaces' },
       { label: 'Library', key: 'library', href: '/library' },
       { label: 'Directory', key: 'directory', href: '/directory' },
       { label: 'Messages (XMTP)', key: 'messages', href: '/messages' },

@@ -136,7 +136,7 @@ export async function GET(req: NextRequest) {
                 id: row.hash,
                 title: row.author_display || row.author_username || 'Cast',
                 snippet: snippet(row.text),
-                href: `/chat/${row.channel_id}`,
+                href: '/chat',
                 timestamp: row.timestamp || '',
                 metadata: {
                   channel: row.channel_id,
@@ -168,7 +168,7 @@ export async function GET(req: NextRequest) {
                 id: String(row.id),
                 title: row.title || 'Untitled Proposal',
                 snippet: snippet(row.description),
-                href: `/governance/proposals/${row.id}`,
+                href: '/fractals?tab=proposals',
                 timestamp: row.created_at || '',
                 metadata: {
                   status: row.status,
@@ -231,7 +231,7 @@ export async function GET(req: NextRequest) {
                 id: String(row.id),
                 title: row.name || row.username || 'Member',
                 snippet: snippet([row.category, row.biography].filter(Boolean).join(' - ')),
-                href: `/social/profile/${row.username || row.id}`,
+                href: row.username ? `/members/${encodeURIComponent(row.username)}` : '/members',
                 timestamp: row.created_at || '',
                 metadata: {
                   category: row.category,

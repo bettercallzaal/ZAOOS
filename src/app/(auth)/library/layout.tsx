@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Library — ZAO OS',
+  title: 'Library',
   description: 'Submit and browse community links, topics, and research resources',
 };
 

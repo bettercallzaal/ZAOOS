@@ -6,18 +6,18 @@ import { getReaderSession, getSessionData } from '@/lib/auth/session';
 import { openFrontDoorEnabled } from '@/lib/gates/front-door';
 
 export const metadata: Metadata = {
-  title: 'ZAO OS — The ZAO Community',
+  title: 'ZAO OS: The ZAO Community',
   description:
     'A gated Farcaster community for music artists who govern, collaborate, and build onchain together. Encrypted messaging, live audio spaces, and respect-weighted governance.',
   openGraph: {
-    title: 'ZAO OS — The ZAO Community',
+    title: 'ZAO OS: The ZAO Community',
     description:
       'A gated Farcaster community for music artists who govern, collaborate, and build onchain together.',
     url: 'https://zaoos.com',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ZAO OS — The ZAO Community',
+    title: 'ZAO OS: The ZAO Community',
     description:
       'A gated Farcaster community for music artists who govern, collaborate, and build onchain together.',
   },

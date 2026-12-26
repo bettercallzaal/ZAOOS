@@ -4,7 +4,7 @@ import { projectPublicMember } from '@/lib/members/public-profile';
 import MembersDirectoryClient from './MembersDirectoryClient';
 
 export const metadata: Metadata = {
-  title: 'Members | ZAO OS',
+  title: 'Members',
   description:
     'Browse the ZAO community — a decentralized music organization of artists, producers, and creators.',
 };

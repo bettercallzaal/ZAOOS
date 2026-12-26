@@ -17,7 +17,7 @@ const miniAppEmbed = JSON.stringify({
 });
 
 export const metadata: Metadata = {
-  title: 'Community Members | ZAO OS',
+  title: 'Community Members',
   description:
     'Join the ZAO community — artists, producers, and creators taking ownership of their profit margin, data, and IP rights.',
   other: { 'fc:miniapp': miniAppEmbed },

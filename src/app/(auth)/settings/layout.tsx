@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Settings — ZAO OS',
+  title: 'Settings',
   description: 'Manage your ZAO OS account settings, notifications, and connected services.',
   openGraph: {
-    title: 'Settings — ZAO OS',
+    title: 'Settings · ZAO OS',
     description: 'Manage your ZAO OS account settings, notifications, and connected services.',
     url: 'https://zaoos.com/settings',
     images: [{ url: 'https://zaoos.com/og', width: 1200, height: 630 }],

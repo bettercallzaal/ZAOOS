@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Now Playing — ZAO OS Overlay',
+  title: 'Now Playing · ZAO OS Overlay',
   description: 'OBS browser source overlay for now playing track',
   robots: 'noindex, nofollow',
 };

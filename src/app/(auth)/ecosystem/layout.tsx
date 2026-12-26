@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Ecosystem — The ZAO',
+  title: 'Ecosystem · The ZAO',
   description:
     'Explore the ZABAL ecosystem of partners, collaborators, and aligned communities building alongside The ZAO.',
   openGraph: {
-    title: 'Ecosystem — The ZAO',
+    title: 'Ecosystem · The ZAO',
     description:
       'Explore the ZABAL ecosystem of partners, collaborators, and aligned communities building alongside The ZAO.',
     url: 'https://zaoos.com/ecosystem',

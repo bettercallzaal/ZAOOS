@@ -51,7 +51,7 @@ const spaces: AppManifest = {
   category: 'social',
   type: 'full-app',
   description: 'Live audio/video rooms with broadcast',
-  route: '/calls',
+  route: '/spaces',
   requiresAuth: true,
   defaultPinned: true,
 };

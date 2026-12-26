@@ -15,7 +15,7 @@ const miniAppEmbed = JSON.stringify({
 });
 
 export const metadata: Metadata = {
-  title: 'Calendar | ZAO OS',
+  title: 'Calendar',
   description: 'ZAO community calendar — upcoming events, releases, and community activations.',
   other: { 'fc:miniapp': miniAppEmbed },
 };

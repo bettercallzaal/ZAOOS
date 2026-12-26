@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Artist Tools — The ZAO',
+  title: 'Artist Tools · The ZAO',
   description:
     'Access artist tools for music submissions, profile cards, and creative utilities inside ZAO OS.',
   openGraph: {
-    title: 'Artist Tools — The ZAO',
+    title: 'Artist Tools · The ZAO',
     description:
       'Access artist tools for music submissions, profile cards, and creative utilities inside ZAO OS.',
     url: 'https://zaoos.com/tools',

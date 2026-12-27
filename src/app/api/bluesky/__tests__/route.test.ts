@@ -542,7 +542,7 @@ describe('POST /api/bluesky', () => {
     expect(updateChain.chain.update).toHaveBeenCalledWith({
       bluesky_did: 'did:plc:bob789',
       bluesky_handle: 'bob.bsky.social',
-      bluesky_app_password: 'bobpassword',
+      bluesky_app_password: null,
     });
     expect(updateChain.chain.eq).toHaveBeenCalledWith('fid', 456);
   });

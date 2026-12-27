@@ -236,7 +236,7 @@ export async function GET(req: NextRequest) {
                 },
                 description: `completed fractal session "${s.name || 'Weekly Session'}" with ${s.participant_count || '?'} participants`,
                 timestamp: s.session_date,
-                link: '/governance/fractals',
+                link: '/fractals',
               });
             }
           }),
@@ -270,7 +270,7 @@ export async function GET(req: NextRequest) {
                 },
                 description: desc,
                 timestamp: b.settled_at,
-                link: '/social/wavewarz',
+                link: '/wavewarz',
               });
             }
           }),

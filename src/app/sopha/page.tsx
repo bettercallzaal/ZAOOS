@@ -3,18 +3,18 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Sopha x ZAO OS — Curated Farcaster, inside the music DAO',
+  title: 'Sopha x ZAO OS · Curated Farcaster, inside the music DAO',
   description:
     'Sopha curates the long-form, philosophy, and art end of Farcaster. ZAO OS pipes that signal into our Trending tab — the only public-feed window inside the gated community.',
   openGraph: {
-    title: 'Sopha x ZAO OS — Curated Farcaster',
+    title: 'Sopha x ZAO OS · Curated Farcaster',
     description:
       'Deep Social meets the Music DAO. Sopha-curated Farcaster casts power the ZAO OS Trending tab.',
     url: 'https://zaoos.com/sopha',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Sopha x ZAO OS — Curated Farcaster',
+    title: 'Sopha x ZAO OS · Curated Farcaster',
     description: 'Deep Social meets the Music DAO. Sopha curates, ZAO governs.',
   },
 };

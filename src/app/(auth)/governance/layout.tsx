@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Governance — The ZAO',
+  title: 'Governance · The ZAO',
   description:
     'Propose and vote on ZAO governance decisions using Fractal Respect. Shape the future of the decentralized music community.',
   openGraph: {
-    title: 'Governance — The ZAO',
+    title: 'Governance · The ZAO',
     description:
       'Propose and vote on ZAO governance decisions using Fractal Respect. Shape the future of the decentralized music community.',
     url: 'https://zaoos.com/governance',

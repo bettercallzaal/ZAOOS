@@ -9,7 +9,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const name = slug.replace(/-/g, ' ');
   return {
-    title: `${name} — ZAO Directory`,
+    title: `${name} · ZAO Directory`,
     description: `View ${name}'s profile in the ZAO community directory`,
   };
 }

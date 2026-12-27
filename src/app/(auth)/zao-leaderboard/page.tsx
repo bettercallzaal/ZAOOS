@@ -19,7 +19,7 @@ const miniAppEmbed = JSON.stringify({
 });
 
 export const metadata: Metadata = {
-  title: 'ZAO Leaderboard | ZAO OS',
+  title: 'ZAO Leaderboard',
   description: 'See who is leading the Respect rankings in the ZAO community.',
   other: { 'fc:miniapp': miniAppEmbed },
 };

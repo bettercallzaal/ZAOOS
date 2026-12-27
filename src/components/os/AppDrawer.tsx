@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { APP_REGISTRY } from '@/lib/os/app-manifest';
 import type { AppCategory, AppManifest } from '@/lib/os/types';
-import { AppIcon } from './AppIcon';
+import { AppRow } from './AppRow';
 
 interface AppDrawerProps {
   pinnedApps: string[];
@@ -17,7 +17,7 @@ const CATEGORIES: { id: AppCategory | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'social', label: 'Social' },
   { id: 'music', label: 'Music' },
-  { id: 'governance', label: 'Govern' },
+  { id: 'governance', label: 'Governance' },
   { id: 'tools', label: 'Tools' },
   { id: 'earn', label: 'Earn' },
 ];
@@ -40,97 +40,74 @@ export function AppDrawer({ pinnedApps, onOpen, onPin, onUnpin, onClose }: AppDr
     return apps;
   }, [filter, searchQuery]);
 
-  const fullApps = filteredApps.filter((a) => a.type === 'full-app');
-  const microApps = filteredApps.filter((a) => a.type === 'micro-app');
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#0a1628]/95 backdrop-blur-xl">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4">
-        <h2 className="text-lg font-semibold text-white">Apps</h2>
-        <button
-          type="button"
-          aria-label="Close app drawer"
-          onClick={onClose}
-          className="rounded-full p-2 text-white/60 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#f5a623]"
-        >
-          ✕
-        </button>
-      </div>
-
-      {/* Search */}
-      <div className="px-4 pt-3">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search apps..."
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/40 outline-none focus:border-[#f5a623]/50 focus-visible:ring-2 focus-visible:ring-[#f5a623]"
-        />
-      </div>
-
-      {/* Category filter */}
-      <div className="flex gap-2 overflow-x-auto px-4 pt-3 pb-2">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => setFilter(cat.id)}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-              filter === cat.id
-                ? 'bg-[#f5a623] text-black'
-                : 'bg-white/5 text-white/60 hover:bg-white/10'
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
-
-      {/* App grid */}
-      <div className="flex-1 overflow-y-auto px-4 pt-2">
-        {fullApps.length > 0 && (
-          <div className="pb-4">
-            <h3 className="pb-3 text-xs font-medium uppercase tracking-wider text-white/40">
-              Apps
-            </h3>
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-              {fullApps.map((app) => (
-                <AppIcon
-                  key={app.id}
-                  app={app}
-                  isPinned={pinnedApps.includes(app.id)}
-                  onOpen={onOpen}
-                  onPin={onPin}
-                  onUnpin={onUnpin}
-                />
-              ))}
-            </div>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="All apps"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#0a1628]"
+    >
+      <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
+        <div className="sticky top-0 z-10 bg-[#0a1628] pb-3 pt-3">
+          <div className="flex h-11 items-center justify-between">
+            <h2 className="text-[22px] font-bold tracking-tight text-white">All apps</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] text-base font-medium text-[#f5a623] hover:text-[#ffd700]"
+            >
+              Close
+            </button>
           </div>
-        )}
-
-        {microApps.length > 0 && (
-          <div className="pb-4">
-            <h3 className="pb-3 text-xs font-medium uppercase tracking-wider text-white/40">
-              Micro-Apps
-            </h3>
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-              {microApps.map((app) => (
-                <AppIcon
-                  key={app.id}
-                  app={app}
-                  isPinned={pinnedApps.includes(app.id)}
-                  onOpen={onOpen}
-                  onPin={onPin}
-                  onUnpin={onUnpin}
-                />
-              ))}
-            </div>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Find an app"
+            placeholder="Find an app"
+            className="mt-2 h-12 w-full rounded-2xl bg-white/[0.08] px-4 text-base text-white placeholder-gray-400 outline-none focus-visible:ring-2 focus-visible:ring-[#f5a623]"
+          />
+          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={filter === cat.id}
+                onClick={() => setFilter(cat.id)}
+                className={`min-h-[40px] flex-none rounded-2xl px-4 text-sm font-semibold transition-colors ${
+                  filter === cat.id
+                    ? 'bg-[#f5a623] text-[#0a1628]'
+                    : 'bg-white/[0.08] text-gray-200 hover:bg-white/15'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
           </div>
-        )}
+        </div>
 
+        <ul className="gap-x-10 md:grid md:grid-cols-2">
+          {filteredApps.map((app) => (
+            <AppRow
+              key={app.id}
+              app={app}
+              isPinned={pinnedApps.includes(app.id)}
+              onOpen={onOpen}
+              onPin={onPin}
+              onUnpin={onUnpin}
+            />
+          ))}
+        </ul>
         {filteredApps.length === 0 && (
-          <div className="pt-12 text-center text-sm text-white/40">No apps found</div>
+          <p className="pt-12 text-center text-base text-gray-400">
+            No app with that name. Try another word.
+          </p>
         )}
       </div>
     </div>

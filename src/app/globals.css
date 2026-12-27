@@ -175,6 +175,27 @@ body {
   animation: fade-in 0.15s ease-out;
 }
 
+/* Start page: the pads light one after another, like a beat running */
+@keyframes pad-beat {
+  0%,
+  14%,
+  100% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+}
+@keyframes pad-wave {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   .animate-slide-in,

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { verifiedTracks } from '../songchainn';
 
-const song = (id: string, slug: string, audio: string | null = `https://cdn.example/${id}.mp3`) => ({
+const song = (
+  id: string,
+  slug: string,
+  audio: string | null = `https://cdn.example/${id}.mp3`,
+) => ({
   id,
   title: `Song ${id}`,
   artist: slug.toUpperCase(),

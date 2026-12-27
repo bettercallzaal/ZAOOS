@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 const APP = join(process.cwd(), 'src/app');
 const LINK_SOURCES = [
-  'src/components/navigation/BottomNav.tsx',
+  'src/components/navigation/menu.ts', // the links BottomNav.tsx shows
   'src/components/navigation/CommandPalette.tsx',
   'src/lib/os/app-manifest.ts',
   'src/app/api/search/route.ts',

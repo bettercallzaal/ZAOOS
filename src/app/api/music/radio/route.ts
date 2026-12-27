@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { communityConfig } from '@/../community.config';
 import { getSessionData } from '@/lib/auth/session';
 import { logger } from '@/lib/logger';
+import { getVerifiedTracks } from '@/lib/music/songchainn';
 
 // Disable Next.js fetch cache — Audius data should be fresh
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export type RadioPlaylist = {
 
 /**
  * GET /api/music/radio
- * Returns all community radio playlist tracks from Audius.
+ * Returns all community radio stations: Audius playlists and SONGCHAINN's verified artists.
  * Cached for 1 hour.
  */
 export async function GET() {
@@ -42,6 +43,15 @@ export async function GET() {
 
   for (const config of communityConfig.music.radioPlaylists) {
     try {
+      if (config.url.startsWith('https://songchainn.com')) {
+        const tracks = await getVerifiedTracks();
+        if (tracks.length > 0) {
+          const artworkUrl = tracks[0].artworkUrl;
+          playlists.push({ name: config.name, artist: config.artist, artworkUrl, tracks });
+        }
+        continue;
+      }
+
       // Step 1: Resolve the Audius URL to get the playlist/album object
       const resolveRes = await fetch(
         `${AUDIUS_API}/resolve?url=${encodeURIComponent(config.url)}&app_name=${APP_NAME}`,

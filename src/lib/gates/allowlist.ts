@@ -81,12 +81,13 @@ export async function checkAllowlist(
 
     if (custodyMatch) return { allowed: true, entry: custodyMatch as AllowlistEntry };
 
-    // Check verified_addresses JSONB array
+    // Check verified_addresses. The column is jsonb, so send JSON text: supabase-js turns
+    // a plain array into {a,b}, which the database rejects and which blocks the sign-in.
     const verifiedMatch = unwrap(
       await supabaseAdmin
         .from('allowlist')
         .select('*')
-        .contains('verified_addresses', [addr])
+        .contains('verified_addresses', JSON.stringify([addr]))
         .eq('is_active', true)
         .limit(1)
         .maybeSingle(),

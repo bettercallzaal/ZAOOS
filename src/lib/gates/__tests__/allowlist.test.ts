@@ -117,7 +117,7 @@ describe('wallet lookup', () => {
     mockHit(); // verified_addresses match
     const result = await checkAllowlist(undefined, '0xverified');
     expect(result.allowed).toBe(true);
-    expect(chain.contains).toHaveBeenCalledWith('verified_addresses', ['0xverified']);
+    expect(chain.contains).toHaveBeenCalledWith('verified_addresses', '["0xverified"]');
   });
 
   it('falls through to users table when all wallet fields miss', async () => {

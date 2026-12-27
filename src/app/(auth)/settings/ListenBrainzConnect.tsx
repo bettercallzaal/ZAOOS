@@ -47,22 +47,22 @@ export function ListenBrainzConnect() {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-white">ListenBrainz</p>
-          <p className="text-xs text-gray-500">
-            Open-source scrobbling — get your token from listenbrainz.org/profile
+          <p className="text-[13px] text-gray-400">
+            Open-source scrobbling. Get your token from listenbrainz.org/profile
           </p>
         </div>
         {connected && (
           <button
             onClick={handleDisconnect}
-            className="px-3 py-1.5 rounded-lg text-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors"
+            className="px-3 py-1.5 rounded-lg text-[13px] bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors"
           >
             Disconnect
           </button>
         )}
       </div>
       {connected ? (
-        <p className="text-[10px] text-green-400 mt-2">
-          Connected — your plays are being scrobbled
+        <p className="text-[13px] text-green-400 mt-2">
+          Connected. Your plays are being scrobbled
         </p>
       ) : (
         <div className="flex gap-2 mt-3">
@@ -76,13 +76,13 @@ export function ListenBrainzConnect() {
           <button
             onClick={handleSave}
             disabled={!token || saving}
-            className="px-3 py-1.5 rounded-lg text-xs bg-[#f5a623] text-[#0a1628] font-medium hover:bg-[#f5a623]/90 disabled:opacity-50 transition-colors"
+            className="px-3 py-1.5 rounded-lg text-[13px] bg-[#f5a623] text-[#0a1628] font-medium hover:bg-[#f5a623]/90 disabled:opacity-50 transition-colors"
           >
             {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       )}
-      {error && <p className="text-xs text-red-400 mt-2">{error}</p>}
+      {error && <p className="text-[13px] text-red-400 mt-2">{error}</p>}
     </div>
   );
 }

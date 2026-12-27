@@ -131,7 +131,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="text-[13px] text-gray-600 hover:text-[#f5a623] transition-colors flex-shrink-0"
+      className="text-[13px] text-gray-400 hover:text-[#f5a623] transition-colors flex-shrink-0"
       title="Copy address"
     >
       {copied ? 'Copied' : 'Copy'}
@@ -199,7 +199,7 @@ function AccountRow({ icon, name, status, detail, action, children }: AccountRow
           <span className="text-sm text-white">{name}</span>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          {detail && <span className="text-xs text-gray-500 font-mono">{detail}</span>}
+          {detail && <span className="text-[13px] text-gray-400 font-mono">{detail}</span>}
           {action}
         </div>
       </div>
@@ -221,7 +221,7 @@ function FeatureRow({ name, detail, action }: FeatureRowProps) {
     <div className="flex items-center justify-between py-3">
       <div className="flex-1 min-w-0 pr-3">
         <p className="text-sm text-white">{name}</p>
-        <p className="text-xs text-gray-500 mt-0.5">{detail}</p>
+        <p className="text-[13px] text-gray-400 mt-0.5">{detail}</p>
       </div>
       <div className="flex-shrink-0">{action}</div>
     </div>
@@ -285,22 +285,22 @@ function StreamOverlays({ fid }: { fid: number }) {
         {/* Now Playing */}
         <div>
           <p className="text-sm text-white font-medium">Now Playing Overlay</p>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-[13px] text-gray-400 mt-0.5">
             Copy this URL into OBS as a Browser Source to show what you&apos;re playing.
           </p>
           <div className="flex items-center gap-2 mt-2">
-            <code className="flex-1 text-[11px] text-gray-300 bg-[#0a1628] rounded px-2 py-1.5 truncate border border-white/[0.08]">
+            <code className="flex-1 text-[13px] text-gray-300 bg-[#0a1628] rounded px-2 py-1.5 truncate border border-white/[0.08]">
               {overlayUrl}
             </code>
             <button
               onClick={() => copyUrl(overlayUrl, 'np')}
-              className="px-2.5 py-1.5 text-xs rounded bg-[#f5a623]/10 text-[#f5a623] hover:bg-[#f5a623]/20 transition-colors flex-shrink-0"
+              className="px-2.5 py-1.5 text-[13px] rounded bg-[#f5a623]/10 text-[#f5a623] hover:bg-[#f5a623]/20 transition-colors flex-shrink-0"
             >
               {copied === 'np' ? 'Copied!' : 'Copy'}
             </button>
           </div>
           <div className="flex items-center gap-1.5 mt-2">
-            <span className="text-[13px] text-gray-500 mr-1">Style:</span>
+            <span className="text-[13px] text-gray-400 mr-1">Style:</span>
             {OVERLAY_STYLES.map((s) => (
               <button
                 key={s}
@@ -312,7 +312,7 @@ function StreamOverlays({ fid }: { fid: number }) {
             ))}
           </div>
           <div className="flex items-center gap-1.5 mt-2">
-            <span className="text-[13px] text-gray-500 mr-1">Size:</span>
+            <span className="text-[13px] text-gray-400 mr-1">Size:</span>
             {(['small', 'medium', 'large'] as const).map((s) => (
               <button
                 key={s}
@@ -625,7 +625,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
   if (!session || !profile) {
     return (
       <div className="min-h-[100dvh] bg-[#0a1628] text-white flex items-center justify-center">
-        <p className="text-gray-500">Log in to access settings</p>
+        <p className="text-gray-400">Log in to access settings</p>
       </div>
     );
   }
@@ -641,9 +641,9 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
         }
       />
 
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+      <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-6 px-4 py-6 lg:max-w-6xl lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8">
         {/* ── Farcaster Identity (read-only) ─────────────────────── */}
-        <section>
+        <section className="lg:sticky lg:top-16 lg:row-span-2 lg:self-start">
           <div className="bg-[#0d1b2a] rounded-xl p-5 border border-white/[0.08]">
             <div className="flex items-center gap-4 mb-4">
               {profile.pfp_url ? (
@@ -673,13 +673,13 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                     </span>
                   )}
                   {profile.zid && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#f5a623]/10 text-[#f5a623] text-xs font-bold flex-shrink-0">
+                    <span className="px-2 py-0.5 rounded-full bg-[#f5a623]/10 text-[#f5a623] text-[13px] font-bold flex-shrink-0">
                       ZID #{profile.zid}
                     </span>
                   )}
                 </div>
                 {profile.username && <p className="text-sm text-gray-400">@{profile.username}</p>}
-                <p className="text-xs text-gray-600 mt-0.5">FID {profile.fid}</p>
+                <p className="text-[13px] text-gray-400 mt-0.5">FID {profile.fid}</p>
               </div>
             </div>
             {profile.fc_bio && (
@@ -692,21 +692,21 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                 <p className="text-lg font-bold text-white">
                   {formatNumber(profile.follower_count)}
                 </p>
-                <p className="text-[13px] text-gray-500 uppercase tracking-wider">Followers</p>
+                <p className="text-[13px] text-gray-400 uppercase tracking-wider">Followers</p>
               </div>
               <div className="text-center">
                 <p className="text-lg font-bold text-white">
                   {formatNumber(profile.following_count)}
                 </p>
-                <p className="text-[13px] text-gray-500 uppercase tracking-wider">Following</p>
+                <p className="text-[13px] text-gray-400 uppercase tracking-wider">Following</p>
               </div>
               <div className="text-center">
                 <p className="text-lg font-bold text-white capitalize">{profile.role}</p>
-                <p className="text-[13px] text-gray-500 uppercase tracking-wider">Role</p>
+                <p className="text-[13px] text-gray-400 uppercase tracking-wider">Role</p>
               </div>
             </div>
 
-            <div className="mt-3 pt-3 border-t border-white/[0.08] flex items-center gap-3 text-xs text-gray-600">
+            <div className="mt-3 pt-3 border-t border-white/[0.08] flex items-center gap-3 text-[13px] text-gray-400">
               {profile.created_at && (
                 <span>
                   Joined{' '}
@@ -716,7 +716,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   })}
                 </span>
               )}
-              <span>·</span>
+              {profile.created_at && <span>·</span>}
               <a
                 href={`https://farcaster.xyz/${profile.username}`}
                 target="_blank"
@@ -736,7 +736,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                 )}
                 variant="button"
                 label="Share your ZID"
-                className="w-full justify-center"
+                className="min-h-11 w-full justify-center text-sm!"
               />
             </div>
           </div>
@@ -762,7 +762,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
               {zaoEditing ? (
                 <div className="p-5 space-y-4">
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">Display Name</label>
+                    <label className="text-[13px] text-gray-400 block mb-1">Display Name</label>
                     <input
                       type="text"
                       value={zaoFields.display_name}
@@ -773,7 +773,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">Bio</label>
+                    <label className="text-[13px] text-gray-400 block mb-1">Bio</label>
                     <textarea
                       value={zaoFields.bio}
                       onChange={(e) => setZaoFields((f) => ({ ...f, bio: e.target.value }))}
@@ -782,10 +782,10 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                       placeholder="ZAO-specific bio (supplements your Farcaster bio)"
                       className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-base md:text-sm text-white placeholder-gray-600 focus:border-[#f5a623] focus:outline-none resize-none"
                     />
-                    <p className="text-[13px] text-gray-600 mt-1">{zaoFields.bio.length}/300</p>
+                    <p className="text-[13px] text-gray-400 mt-1">{zaoFields.bio.length}/300</p>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">IGN (In-Game Name)</label>
+                    <label className="text-[13px] text-gray-400 block mb-1">IGN (In-Game Name)</label>
                     <input
                       type="text"
                       value={zaoFields.ign}
@@ -796,13 +796,13 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">Real Name</label>
+                    <label className="text-[13px] text-gray-400 block mb-1">Real Name</label>
                     <input
                       type="text"
                       value={zaoFields.real_name}
                       onChange={(e) => setZaoFields((f) => ({ ...f, real_name: e.target.value }))}
                       maxLength={80}
-                      placeholder="Optional — visible to community members"
+                      placeholder="Optional, visible to community members"
                       className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-base md:text-sm text-white placeholder-gray-600 focus:border-[#f5a623] focus:outline-none"
                     />
                   </div>
@@ -835,38 +835,38 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
               ) : (
                 <>
                   {zaoSaved && (
-                    <div className="px-5 py-2 bg-green-500/5 text-xs text-green-400">
+                    <div className="px-5 py-2 bg-green-500/5 text-[13px] text-green-400">
                       Profile saved
                     </div>
                   )}
                   <div className="px-5 py-4">
-                    <p className="text-xs text-gray-500">Display Name</p>
+                    <p className="text-[13px] text-gray-400">Display Name</p>
                     <p className="text-sm text-white mt-0.5">
                       {zaoFields.display_name || (
-                        <span className="text-gray-600 italic">Not set</span>
+                        <span className="text-gray-400 italic">Not set</span>
                       )}
                     </p>
                   </div>
                   <div className="px-5 py-4">
-                    <p className="text-xs text-gray-500">Bio</p>
+                    <p className="text-[13px] text-gray-400">Bio</p>
                     <p className="text-sm text-white mt-0.5">
-                      {zaoFields.bio || <span className="text-gray-600 italic">Not set</span>}
+                      {zaoFields.bio || <span className="text-gray-400 italic">Not set</span>}
                     </p>
                   </div>
                   <div className="px-5 py-4">
-                    <p className="text-xs text-gray-500">IGN (In-Game Name)</p>
+                    <p className="text-[13px] text-gray-400">IGN (In-Game Name)</p>
                     <p className="text-sm text-white mt-0.5">
-                      {zaoFields.ign || <span className="text-gray-600 italic">Not set</span>}
+                      {zaoFields.ign || <span className="text-gray-400 italic">Not set</span>}
                     </p>
                   </div>
                   <div className="px-5 py-4">
-                    <p className="text-xs text-gray-500">Real Name</p>
+                    <p className="text-[13px] text-gray-400">Real Name</p>
                     <p className="text-sm text-white mt-0.5">
-                      {zaoFields.real_name || <span className="text-gray-600 italic">Not set</span>}
+                      {zaoFields.real_name || <span className="text-gray-400 italic">Not set</span>}
                     </p>
                   </div>
                   <div className="px-5 py-3">
-                    <p className="text-[13px] text-gray-600">
+                    <p className="text-[13px] text-gray-400">
                       ZAO profile fields supplement your Farcaster identity within the community.
                     </p>
                   </div>
@@ -898,7 +898,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                       <p className="text-2xl font-bold text-[#f5a623]">
                         {respect.member.total_respect}
                       </p>
-                      <p className="text-[13px] text-gray-500 uppercase tracking-wider mt-1">
+                      <p className="text-[13px] text-gray-400 uppercase tracking-wider mt-1">
                         Total Respect
                       </p>
                     </div>
@@ -906,26 +906,26 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                       <p className="text-2xl font-bold text-purple-400">
                         {respect.member.fractal_count}
                       </p>
-                      <p className="text-[13px] text-gray-500 uppercase tracking-wider mt-1">
+                      <p className="text-[13px] text-gray-400 uppercase tracking-wider mt-1">
                         Fractals Attended
                       </p>
                     </div>
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-400">Fractal Respect</span>
+                      <span className="text-[13px] text-gray-400">Fractal Respect</span>
                       <span className="text-sm text-white font-mono">
                         {respect.member.fractal_respect}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-400">On-chain OG Respect</span>
+                      <span className="text-[13px] text-gray-400">On-chain OG Respect</span>
                       <span className="text-sm text-white font-mono">
                         {respect.member.onchain_og}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-400">On-chain ZOR</span>
+                      <span className="text-[13px] text-gray-400">On-chain ZOR</span>
                       <span className="text-sm text-white font-mono">
                         {respect.member.onchain_zor}
                       </span>
@@ -933,7 +933,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   </div>
                   {respect.member.first_respect_at && (
                     <div className="mt-3 pt-3 border-t border-white/[0.08]">
-                      <p className="text-[13px] text-gray-600">
+                      <p className="text-[13px] text-gray-400">
                         First respect earned{' '}
                         {new Date(respect.member.first_respect_at).toLocaleDateString('en-US', {
                           month: 'short',
@@ -946,7 +946,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   <div className="mt-3 pt-3 border-t border-white/[0.08]">
                     <Link
                       href="/respect"
-                      className="text-xs text-[#f5a623]/60 hover:text-[#f5a623] transition-colors"
+                      className="text-[13px] text-[#f5a623]/60 hover:text-[#f5a623] transition-colors"
                     >
                       View full leaderboard
                     </Link>
@@ -954,8 +954,8 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                 </>
               ) : (
                 <div className="text-center py-4">
-                  <p className="text-sm text-gray-500">No respect tokens yet</p>
-                  <p className="text-xs text-gray-600 mt-1">
+                  <p className="text-sm text-gray-400">No respect tokens yet</p>
+                  <p className="text-[13px] text-gray-400 mt-1">
                     Earn respect by attending Fractal sessions
                   </p>
                 </div>
@@ -973,7 +973,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                 template={shareTemplates.invite()}
                 variant="button"
                 label="Invite to ZAO"
-                className="w-full justify-center"
+                className="min-h-11 w-full justify-center text-sm!"
               />
             </div>
           </section>
@@ -985,9 +985,9 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
               <div className="flex items-center justify-between px-5 py-4">
                 <div>
                   <p className="text-sm text-white">Auth Method</p>
-                  <p className="text-xs text-gray-500 capitalize">{session.authMethod}</p>
+                  <p className="text-[13px] text-gray-400 capitalize">{session.authMethod}</p>
                 </div>
-                <span className="text-xs text-gray-600 font-mono">
+                <span className="text-[13px] text-gray-400 font-mono">
                   {session.walletAddress ? shortAddr(session.walletAddress) : `FID ${session.fid}`}
                 </span>
               </div>
@@ -1019,7 +1019,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                     <p className="text-sm text-white">Admin Panel</p>
                   </div>
                   <svg
-                    className="w-4 h-4 text-gray-600"
+                    className="w-4 h-4 text-gray-400"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -1062,7 +1062,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
           <section>
             <div className="flex items-center justify-between px-1 mb-3">
               <p className="text-xl font-semibold tracking-tight text-white">Accounts</p>
-              <span className="text-[13px] text-gray-600">
+              <span className="text-[13px] text-gray-400">
                 {accountConnectedCount} of {accountConnections.length} connected
               </span>
             </div>
@@ -1073,7 +1073,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                 name="Farcaster Wallet"
                 status="connected"
                 detail={session.walletAddress ? shortAddr(session.walletAddress) : 'Connected'}
-                action={<span className="text-[13px] text-gray-600">Primary</span>}
+                action={<span className="text-[13px] text-gray-400">Primary</span>}
               />
 
               {/* 2. Farcaster */}
@@ -1142,7 +1142,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   <p className="text-sm font-medium text-white">
                     {hasSigner ? 'Signer Connected' : 'Signer Not Connected'}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-[13px] text-gray-400">
                     {hasSigner
                       ? 'You can post directly to Farcaster from ZAO OS'
                       : 'Connect to post casts, reply, and react directly from ZAO OS'}
@@ -1165,14 +1165,14 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                       d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
                     />
                   </svg>
-                  <span className="text-xs text-green-500/80">
-                    Signer active — {shortAddr(session.signerUuid || '')}
+                  <span className="text-[13px] text-green-500/80">
+                    Signer active: {shortAddr(session.signerUuid || '')}
                   </span>
                 </div>
               ) : (
                 <div className="py-2">
                   <SignerConnect onSuccess={refetch} />
-                  <p className="text-[13px] text-gray-500 mt-2 px-4">
+                  <p className="text-[13px] text-gray-400 mt-2 px-4">
                     This approves a managed signer for your Farcaster account via Neynar. ZAO OS never
                     has access to your personal wallet keys.
                   </p>
@@ -1203,12 +1203,12 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   </svg>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-gray-500">Farcaster Wallet</p>
+                  <p className="text-[13px] text-gray-400">Farcaster Wallet</p>
                   <p className="text-sm text-white font-mono truncate">
                     {profile.primary_wallet || 'Not set'}
                   </p>
                   {profile.primary_wallet && ensNames[profile.primary_wallet.toLowerCase()] && (
-                    <p className="text-xs text-[#f5a623]">
+                    <p className="text-[13px] text-[#f5a623]">
                       {ensNames[profile.primary_wallet.toLowerCase()]}
                     </p>
                   )}
@@ -1217,13 +1217,13 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   <button
                     onClick={() => setPreferred(profile.primary_wallet)}
                     disabled={prefWalletSaving}
-                    className="text-[9px] text-gray-500 hover:text-[#f5a623] transition-colors disabled:opacity-50"
+                    className="text-[13px] text-gray-400 hover:text-[#f5a623] transition-colors disabled:opacity-50"
                   >
                     Set preferred
                   </button>
                 )}
                 {profile.primary_wallet && preferredWallet === profile.primary_wallet && (
-                  <span className="text-[9px] text-[#f5a623]">Preferred</span>
+                  <span className="text-[13px] text-[#f5a623]">Preferred</span>
                 )}
                 {profile.primary_wallet && <CopyButton text={profile.primary_wallet} />}
                 <button
@@ -1238,7 +1238,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                 >
                   {hiddenWallets.includes('primary_wallet') ? (
                     <svg
-                      className="w-4 h-4 text-gray-600"
+                      className="w-4 h-4 text-gray-400"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
@@ -1292,7 +1292,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-gray-500">Respect Wallet</p>
+                    <p className="text-[13px] text-gray-400">Respect Wallet</p>
                     <p className="text-sm text-white font-mono truncate">{profile.respect_wallet}</p>
                   </div>
                   <CopyButton text={profile.respect_wallet} />
@@ -1308,7 +1308,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   >
                     {hiddenWallets.includes('respect_wallet') ? (
                       <svg
-                        className="w-4 h-4 text-gray-600"
+                        className="w-4 h-4 text-gray-400"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -1348,10 +1348,10 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
               {solanaWallet && (
                 <div className="flex items-center gap-3 px-5 py-4">
                   <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-                    <span className="text-xs font-bold text-purple-400">SOL</span>
+                    <span className="text-[13px] font-bold text-purple-400">SOL</span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-gray-500">Solana Wallet</p>
+                    <p className="text-[13px] text-gray-400">Solana Wallet</p>
                     <p className="text-sm text-white font-mono truncate">{solanaWallet}</p>
                   </div>
                   <CopyButton text={solanaWallet} />
@@ -1377,7 +1377,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-gray-500">Farcaster Custody</p>
+                    <p className="text-[13px] text-gray-400">Farcaster Custody</p>
                     <p className="text-sm text-white font-mono truncate">{profile.custody_address}</p>
                   </div>
                   <CopyButton text={profile.custody_address} />
@@ -1393,7 +1393,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   >
                     {hiddenWallets.includes('custody_address') ? (
                       <svg
-                        className="w-4 h-4 text-gray-600"
+                        className="w-4 h-4 text-gray-400"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -1433,7 +1433,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
               {profile.verified_addresses.length > 0 && (
                 <div className="px-5 py-4">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs text-gray-500">Verified Addresses</p>
+                    <p className="text-[13px] text-gray-400">Verified Addresses</p>
                     <button
                       onClick={() => toggleWalletVisibility('verified_addresses')}
                       disabled={walletVisLoading || walletVisSaving}
@@ -1446,7 +1446,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                     >
                       {hiddenWallets.includes('verified_addresses') ? (
                         <svg
-                          className="w-4 h-4 text-gray-600"
+                          className="w-4 h-4 text-gray-400"
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
@@ -1489,22 +1489,22 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                         <div key={addr} className="flex items-center justify-between gap-2">
                           <div className="flex-1 min-w-0">
                             <p
-                              className={`text-sm font-mono truncate ${isHidden ? 'text-gray-600' : 'text-white'}`}
+                              className={`text-sm font-mono truncate ${isHidden ? 'text-gray-400' : 'text-white'}`}
                             >
                               {addr}
                             </p>
-                            {ens && <p className="text-xs text-[#f5a623]">{ens}</p>}
+                            {ens && <p className="text-[13px] text-[#f5a623]">{ens}</p>}
                           </div>
                           {preferredWallet !== addr ? (
                             <button
                               onClick={() => setPreferred(addr)}
                               disabled={prefWalletSaving}
-                              className="text-[9px] text-gray-500 hover:text-[#f5a623] transition-colors disabled:opacity-50 flex-shrink-0"
+                              className="text-[13px] text-gray-400 hover:text-[#f5a623] transition-colors disabled:opacity-50 flex-shrink-0"
                             >
                               Set preferred
                             </button>
                           ) : (
-                            <span className="text-[9px] text-[#f5a623] flex-shrink-0">Preferred</span>
+                            <span className="text-[13px] text-[#f5a623] flex-shrink-0">Preferred</span>
                           )}
                           <CopyButton text={addr} />
                           <button
@@ -1513,13 +1513,13 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                             className="p-1 rounded hover:bg-white/5 transition-colors disabled:opacity-50"
                             title={
                               isHidden
-                                ? 'Hidden from profile — tap to show'
-                                : 'Visible on profile — tap to hide'
+                                ? 'Hidden from profile, tap to show'
+                                : 'Visible on profile, tap to hide'
                             }
                           >
                             {isHidden ? (
                               <svg
-                                className="w-4 h-4 text-gray-600"
+                                className="w-4 h-4 text-gray-400"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
@@ -1561,7 +1561,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
 
               {/* Visibility hint */}
               <div className="px-5 py-3">
-                <p className="text-[13px] text-gray-600">
+                <p className="text-[13px] text-gray-400">
                   Toggle the eye icon to show or hide each wallet on your public profile. Hidden
                   wallets are still visible to you here.
                 </p>
@@ -1601,7 +1601,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                   <div className="w-5 h-5 border-2 border-[#f5a623] border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : storageError || !storage ? (
-                <p className="text-sm text-gray-500 text-center py-2">Unable to load storage data</p>
+                <p className="text-sm text-gray-400 text-center py-2">Unable to load storage data</p>
               ) : (
                 <div className="space-y-4">
                   {(
@@ -1619,7 +1619,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="text-sm text-white">{label}</span>
                           <span
-                            className={`text-xs font-mono ${isWarning ? 'text-[#f5a623]' : 'text-gray-500'}`}
+                            className={`text-[13px] font-mono ${isWarning ? 'text-[#f5a623]' : 'text-gray-400'}`}
                           >
                             {data.used.toLocaleString()} / {data.capacity.toLocaleString()}
                             {isWarning && (
@@ -1636,7 +1636,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
                       </div>
                     );
                   })}
-                  <p className="text-[13px] text-gray-600 pt-1">
+                  <p className="text-[13px] text-gray-400 pt-1">
                     Storage units are allocated per Farcaster account. Each unit holds data for one of
                     your actions.
                   </p>
@@ -1745,7 +1745,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
               <div className="flex items-center justify-between px-5 py-4">
                 <div className="flex-1 min-w-0 pr-3">
                   <p className="text-sm text-white">Auto-join ZAO Group</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-[13px] text-gray-400">
                     Automatically join the ZAO General group when messaging is enabled
                   </p>
                 </div>
@@ -1770,7 +1770,7 @@ export function SettingsClient({ session, profile }: SettingsClientProps) {
               <div className="flex items-center justify-between px-5 py-4">
                 <div className="flex-1 min-w-0 pr-3">
                   <p className="text-sm text-white">Allow External DMs</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-[13px] text-gray-400">
                     Accept direct messages from people outside the ZAO community
                   </p>
                 </div>

@@ -185,7 +185,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
       <div className="bg-[#0d1b2a] border border-white/[0.08] rounded-t-2xl sm:rounded-2xl p-6 w-full max-w-md max-h-[90dvh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-white text-lg font-bold">
+          <h2 className="text-white text-xl font-bold">
             {provider === 'juke'
               ? 'Create a Juke space'
               : roomMode === 'voice_channel'
@@ -194,7 +194,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
           </h2>
           <button
             onClick={onClose}
-            className="p-1.5 text-gray-500 hover:text-white rounded-lg hover:bg-gray-800 transition-colors"
+            className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-gray-800 transition-colors"
             aria-label="Close"
           >
             <svg
@@ -252,7 +252,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                       {m.badge}
                     </span>
                     <span className="font-semibold text-white">{m.label}</span>
-                    <span className="text-xs text-gray-500 leading-tight">{m.description}</span>
+                    <span className="text-[13px] text-gray-400 leading-tight">{m.description}</span>
                   </button>
                 ))}
               </div>
@@ -265,7 +265,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
               <label className="text-white text-base font-semibold mb-2.5 block">
                 Theme
               </label>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5">
                 {THEMES.map((t) => (
                   <button
                     key={t.id}
@@ -273,10 +273,10 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                     onClick={() => setTheme(t.id)}
                     disabled={loading}
                     title={t.description}
-                    className={`flex flex-col items-center gap-2 px-1.5 py-3 rounded-xl border text-xs font-medium transition-all ${
+                    className={`flex flex-col items-center gap-2 px-1.5 py-3 rounded-xl border text-[13px] font-medium transition-all ${
                       theme === t.id
                         ? `${t.active} shadow-sm`
-                        : 'bg-[#0a1628] border-white/[0.08] text-gray-500 hover:border-gray-600 hover:text-gray-400'
+                        : 'bg-[#0a1628] border-white/[0.08] text-gray-400 hover:border-gray-600 hover:text-gray-400'
                     }`}
                   >
                     <span
@@ -291,7 +291,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
 
           {/* Title */}
           <div className="mb-4">
-            <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1.5 block">
+            <label className="text-white text-base font-semibold mb-1.5 block">
               Title <span className="text-red-400">*</span>
             </label>
             <input
@@ -309,14 +309,14 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
               disabled={loading}
             />
             <div className="flex items-center justify-between mt-1.5">
-              {titleError ? <span className="text-red-400 text-xs">{titleError}</span> : <span />}
-              <span className="text-gray-600 text-xs">{title.length}/100</span>
+              {titleError ? <span className="text-red-400 text-[13px]">{titleError}</span> : <span />}
+              <span className="text-gray-400 text-[13px]">{title.length}/100</span>
             </div>
           </div>
 
           {/* Description */}
           <div className="mb-5">
-            <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1.5 block">
+            <label className="text-white text-base font-semibold mb-1.5 block">
               Description
             </label>
             <textarea
@@ -328,7 +328,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
               className="w-full bg-[#0a1628] border border-white/[0.08] rounded-xl px-4 py-2.5 text-white text-sm focus:border-[#f5a623] focus:outline-none transition-colors resize-none"
               disabled={loading}
             />
-            <div className="text-gray-600 text-xs mt-1 text-right">{description.length}/500</div>
+            <div className="text-gray-400 text-[13px] mt-1 text-right">{description.length}/500</div>
           </div>
 
           {/* Token Gate — gating is enforced ZAO-side at room-join; Juke is
@@ -360,16 +360,16 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                     {p.badge}
                   </span>
                   <span className="font-semibold text-white">{p.label}</span>
-                  <span className="text-xs text-gray-500 leading-tight">{p.description}</span>
+                  <span className="text-[13px] text-gray-400 leading-tight">{p.description}</span>
                 </button>
               ))}
             </div>
-            <p className="text-gray-600 text-xs mt-1.5">
+            <p className="text-gray-400 text-[13px] mt-1.5">
               {provider === 'stream'
-                ? 'Best for music rooms - HiFi stereo, native multistream.'
+                ? 'Best for music rooms, in high quality stereo.'
                 : provider === '100ms'
-                  ? 'Best for fractal meetings - live transcription included.'
-                  : 'Best for public Farcaster events - lands on /live/{id} with the Juke iframe.'}
+                  ? 'Best for fractal meetings. It writes down what is said.'
+                  : 'Best for public Farcaster events. Your room opens on its own page.'}
             </p>
           </div>
 

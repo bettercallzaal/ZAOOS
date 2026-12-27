@@ -103,7 +103,7 @@ export function FacebookConnect() {
                 }`}
               />
               <span
-                className={`text-xs ${connection.connected ? 'text-gray-400' : 'text-gray-600'}`}
+                className={`text-[13px] ${connection.connected ? 'text-gray-400' : 'text-gray-400'}`}
               >
                 {connection.connected
                   ? `Connected as ${connection.displayName || connection.username}`
@@ -117,14 +117,14 @@ export function FacebookConnect() {
           <button
             onClick={handleDisconnect}
             disabled={disconnecting}
-            className="text-xs px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+            className="text-[13px] px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
           >
             {disconnecting ? 'Disconnecting...' : 'Disconnect'}
           </button>
         ) : (
           <a
             href="/api/auth/facebook"
-            className="text-xs px-3 py-1.5 rounded-lg font-semibold text-[#0a1628] bg-[#f5a623] hover:bg-[#ffd700] transition-colors"
+            className="text-[13px] px-3 py-1.5 rounded-lg font-semibold text-[#0a1628] bg-[#f5a623] hover:bg-[#ffd700] transition-colors"
           >
             Connect
           </a>
@@ -134,22 +134,22 @@ export function FacebookConnect() {
       {/* Page info (only when connected) */}
       {connection.connected && (
         <div className="px-4 pb-4 space-y-2 border-t border-white/[0.08] pt-3">
-          <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-2">Streaming Page</p>
+          <p className="text-[13px] text-gray-400 uppercase tracking-wider mb-2">Streaming Page</p>
 
           {connection.primaryPageName ? (
             <div className="flex items-center gap-2 bg-[#0a1628] rounded-lg px-3 py-2 border border-white/[0.08]">
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] text-gray-600 mb-0.5">Primary Page</p>
-                <p className="text-xs text-gray-300 truncate">{connection.primaryPageName}</p>
+                <p className="text-[13px] text-gray-400 mb-0.5">Primary Page</p>
+                <p className="text-[13px] text-gray-300 truncate">{connection.primaryPageName}</p>
               </div>
               {connection.primaryPageId && (
                 <button
                   onClick={() => handleCopy(connection.primaryPageId!)}
-                  className="shrink-0 text-gray-500 hover:text-gray-300 transition-colors"
+                  className="shrink-0 text-gray-400 hover:text-gray-300 transition-colors"
                   title="Copy page ID"
                 >
                   {copied ? (
-                    <span className="text-[10px] text-green-400">Copied</span>
+                    <span className="text-[13px] text-green-400">Copied</span>
                   ) : (
                     <CopyIcon className="w-3.5 h-3.5" />
                   )}
@@ -158,20 +158,20 @@ export function FacebookConnect() {
             </div>
           ) : (
             <div className="bg-[#0a1628] rounded-lg px-3 py-2 border border-amber-500/20">
-              <p className="text-[10px] text-amber-400/80">
+              <p className="text-[13px] text-amber-400/80">
                 No Facebook Page found. You need to manage at least one Page to go live.
               </p>
             </div>
           )}
 
           {connection.pages && connection.pages.length > 1 && (
-            <p className="text-[10px] text-gray-600">
-              {connection.pages.length} pages available — first page used by default.
+            <p className="text-[13px] text-gray-400">
+              {connection.pages.length} pages available. First page used by default.
             </p>
           )}
 
-          <p className="text-[10px] text-gray-600 mt-1">
-            RTMP stream URL is generated each time you go live — no manual copy needed.
+          <p className="text-[13px] text-gray-400 mt-1">
+            RTMP stream URL is generated each time you go live, no manual copy needed.
           </p>
         </div>
       )}

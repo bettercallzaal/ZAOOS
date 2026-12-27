@@ -20,9 +20,9 @@ export function CrossfadeSettings() {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-white">Crossfade</p>
-          <p className="text-xs text-gray-500 mt-0.5">Smooth transition between tracks</p>
+          <p className="text-[13px] text-gray-400 mt-0.5">Smooth transition between tracks</p>
         </div>
-        <span className="text-xs text-gray-400 tabular-nums">
+        <span className="text-[13px] text-gray-400 tabular-nums">
           {player.crossfade === 0 ? 'Off' : `${player.crossfade}s`}
         </span>
       </div>
@@ -32,7 +32,7 @@ export function CrossfadeSettings() {
           <button
             key={opt.value}
             onClick={() => player.setCrossfade(opt.value)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+            className={`px-3 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
               player.crossfade === opt.value
                 ? 'bg-[#f5a623]/20 text-[#f5a623] ring-1 ring-[#f5a623]/30'
                 : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'

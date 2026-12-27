@@ -118,7 +118,7 @@ export function BottomNav() {
                   />
                 ))}
               </div>
-              <span className="text-[10px] text-gray-400 truncate max-w-[120px]">
+              <span className="hidden max-w-[120px] truncate text-[13px] text-gray-400 xl:block">
                 {player.metadata.trackName}
               </span>
             </div>
@@ -148,9 +148,9 @@ export function BottomNav() {
                       href={pad.href}
                       onClick={() => setOpen(false)}
                       aria-current={active === pad.id ? 'page' : undefined}
-                      className="flex aspect-square flex-col items-start justify-between rounded-3xl bg-[#13243a] p-3.5 text-base font-semibold text-white transition-colors active:bg-[#f5a623] active:text-[#0a1628] aria-[current=page]:bg-[#f5a623] aria-[current=page]:text-[#0a1628]"
+                      className="flex aspect-square flex-col items-start justify-between rounded-3xl bg-[#13243a] p-2.5 text-sm min-[380px]:p-3.5 min-[380px]:text-base font-semibold text-white transition-colors active:bg-[#f5a623] active:text-[#0a1628] aria-[current=page]:bg-[#f5a623] aria-[current=page]:text-[#0a1628]"
                     >
-                      <PadIcon pad={pad} className="h-9 w-9" />
+                      <PadIcon pad={pad} className="h-8 w-8 min-[380px]:h-9 min-[380px]:w-9" />
                       {pad.label}
                     </Link>
                   </li>
@@ -162,7 +162,7 @@ export function BottomNav() {
           </>
         )}
 
-        <div className="flex h-14 items-center justify-around px-2">
+        <div className="relative z-50 flex h-14 items-center justify-around bg-[#0d1b2a] px-2">
           {PHONE_BAR.map((id) => {
             const pad = PADS.find((p) => p.id === id);
             if (!pad) {

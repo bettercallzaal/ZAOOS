@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { StreamMeter } from '@/lib/music/streams';
 import type { AudioController, TrackMetadata, TrackType } from '@/types/music';
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -167,6 +168,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const pendingSeekRef = useRef<number | null>(null);
   const scrobbledRef = useRef(false);
   const nowPlayingRef = useRef('');
+  const [streams] = useState(() => new StreamMeter());
 
   // Restored track info — shown in UI but not loaded into audio until user taps play
   const [restoredTrack, setRestoredTrack] = useState<{
@@ -261,6 +263,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally watching specific state slices
   }, [state.position, state.duration, state.metadata, state.status]);
+
+  // SONGCHAINN streams: a play counts for the artist after 30 seconds heard
+  useEffect(() => {
+    if (state.status === 'loading') streams.start(state.metadata);
+    else if (state.status === 'playing') streams.at(state.metadata, state.position);
+  }, [streams, state.status, state.metadata, state.position]);
 
   // Media Session API — lock screen controls + background audio keepalive
   useEffect(() => {

@@ -132,18 +132,19 @@ export const communityConfig = {
     /** Name shown in the radio player UI */
     radioName: 'ZAO Radio',
     /** Audius playlist/album URLs — each becomes a radio station.
+     *  The radio starts on the first one.
      *  Browse audius.co to find playlists, paste the URL here.
      *  The songchainn.com one plays every artist SONGCHAINN has verified. */
     radioPlaylists: [
       {
-        name: 'Ambition',
-        artist: 'Stilo World',
-        url: 'https://audius.co/dopestilo/album/ambition',
-      },
-      {
         name: 'SONGCHAINN',
         artist: 'Verified artists',
         url: 'https://songchainn.com',
+      },
+      {
+        name: 'Ambition',
+        artist: 'Stilo World',
+        url: 'https://audius.co/dopestilo/album/ambition',
       },
       {
         name: 'Lofi Chill',

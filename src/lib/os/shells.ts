@@ -8,8 +8,8 @@ import type { ShellDefinition, ShellId } from './types';
 export const SHELLS: Record<ShellId, ShellDefinition> = {
   phone: {
     id: 'phone',
-    name: 'Phone',
-    description: 'App grid with widgets, like a phone home screen',
+    name: 'Pads',
+    description: 'Nine pads that show what is new in each place',
     icon: '📱',
   },
   desktop: {

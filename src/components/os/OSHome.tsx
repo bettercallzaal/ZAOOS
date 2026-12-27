@@ -13,10 +13,10 @@ import { PhoneShell } from './PhoneShell';
  * Loads user's shell preference and renders the appropriate layout:
  * - dashboard / feed -> CommandCenterShell (Zaal's primary operations cockpit)
  * - desktop -> DesktopShell (workspace windows and taskbar)
- * - phone -> PhoneShell (mobile grid and quick widgets)
+ * - phone -> PhoneShell (the nine live pads, on any screen)
  */
 export function OSHome() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { config, loading, pinApp, unpinApp, setShell } = useAppConfig(user?.fid?.toString());
   const [isLargeScreen, setIsLargeScreen] = useState(false);
 
@@ -29,11 +29,12 @@ export function OSHome() {
     return () => window.removeEventListener('resize', checkScreen);
   }, []);
 
-  if (loading) {
+  // Wait for the saved layout too, or a computer flashes the Command Center first.
+  if (authLoading || loading || (user?.fid && !config)) {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#0a1628]">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#f5a623] border-t-transparent" />
-        <div className="mt-3 text-xs text-white/30">Loading ZAO OS...</div>
+        <div className="mt-3 text-sm text-gray-400">Loading ZAO OS...</div>
       </div>
     );
   }

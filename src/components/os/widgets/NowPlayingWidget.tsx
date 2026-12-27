@@ -1,32 +1,41 @@
 'use client';
 
+import Image from 'next/image';
 import type { WidgetProps } from '@/lib/os/types';
 import { usePlayerContext } from '@/providers/audio/PlayerProvider';
 
+/** The song in the player. With no song there is nothing to show: the Music pad is above. */
 export default function NowPlayingWidget({ onExpand }: WidgetProps) {
-  const { state } = usePlayerContext();
-  const { status, metadata } = state;
-  const isPlaying = status === 'playing';
-  const hasTrack = !!metadata?.trackName;
-
+  const { status, metadata } = usePlayerContext().state;
+  if (!metadata?.trackName) return null;
   return (
     <button
       type="button"
       onClick={onExpand}
-      aria-label={hasTrack ? `Now playing: ${metadata.trackName}` : 'Open music'}
-      className="flex w-full items-center gap-3 rounded-2xl border border-white/5 bg-white/[0.03] p-4 text-left transition-colors hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-[#f5a623]"
+      aria-label={`Open the player: ${metadata.trackName}`}
+      className="flex w-full items-center gap-4 rounded-3xl bg-[#13243a] p-3 text-left transition-colors hover:bg-[#1a2f4a]"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f5a623]/10 text-xl">
-        {isPlaying ? '🎵' : '⏸'}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium text-white">
-          {hasTrack ? metadata.trackName : 'Now Playing'}
-        </div>
-        <div className="truncate text-xs text-white/50">
-          {hasTrack ? metadata.artistName || 'Unknown artist' : 'Open music to start listening'}
-        </div>
-      </div>
+      {metadata.artworkUrl && (
+        <Image
+          src={metadata.artworkUrl}
+          alt=""
+          width={72}
+          height={72}
+          unoptimized
+          className="h-[72px] w-[72px] flex-none rounded-2xl object-contain"
+        />
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm text-[#f5a623]">
+          {status === 'playing' ? 'Playing now' : 'Paused'}
+        </span>
+        <span className="block truncate text-lg font-semibold text-white">
+          {metadata.trackName}
+        </span>
+        {metadata.artistName && (
+          <span className="block truncate text-base text-gray-300">{metadata.artistName}</span>
+        )}
+      </span>
     </button>
   );
 }

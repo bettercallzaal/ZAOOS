@@ -59,7 +59,7 @@ export function AboutTab() {
     {
       label: 'ORDAO Docs',
       href: 'https://optimystics.io/ordao',
-      desc: 'How ORDAO works — consent-based governance',
+      desc: 'How ORDAO works: consent-based governance',
     },
     {
       label: 'The Respect Game',
@@ -69,44 +69,44 @@ export function AboutTab() {
     {
       label: 'Optimism Etherscan',
       href: 'https://optimistic.etherscan.io/address/0xcB05F9254765CA521F7698e61E0A6CA6456Be532',
-      desc: 'OREC contract — verify all on-chain results',
+      desc: 'OREC contract: verify all on-chain results',
     },
   ];
 
   return (
     <div className="pt-2 space-y-6">
       {/* Belonging hook — lead with the human story, not the tech */}
-      <div className="bg-[#0d1b2a] rounded-xl p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-white">Your voice matters here</h3>
-        <p className="text-xs text-gray-400 leading-relaxed">
+      <div className="bg-[#13243a] rounded-3xl p-5 space-y-3">
+        <h3 className="text-xl font-semibold tracking-tight text-white">Your voice matters here</h3>
+        <p className="text-base text-gray-300 leading-relaxed">
           Every week, ZAO members show up together, share what they&apos;ve been building, and
-          recognize each other&apos;s work. Your peers decide — not an algorithm, not a committee,
+          recognize each other&apos;s work. Your peers decide, not an algorithm, not a committee,
           not who has the most money. Just people who know you, voting on what you&apos;ve actually
           done.
         </p>
-        <p className="text-xs text-gray-400 leading-relaxed">
-          That recognition — called <span className="text-white">Respect</span> — builds your track
+        <p className="text-base text-gray-300 leading-relaxed">
+          That recognition, called <span className="text-white">Respect</span>, builds your track
           record inside ZAO. The more you contribute, the more your voice shapes what ZAO builds
           next.
         </p>
       </div>
 
       {/* Streak stat */}
-      <div className="bg-[#0d1b2a] rounded-xl p-4">
+      <div className="bg-[#13243a] rounded-3xl p-5">
         <div className="grid grid-cols-2 gap-2 text-center mb-3">
           <div className="bg-[#0a1628] rounded-lg p-2">
-            <p className="text-lg font-bold text-[#f5a623]">
-              {stats ? stats.totalSessions : '100+'}
+            <p className="text-3xl font-bold text-[#f5a623]">
+              {stats?.totalSessions || '100+'}
             </p>
-            <p className="text-[10px] text-gray-500">Weeks straight</p>
+            <p className="text-sm text-gray-400">Weeks straight</p>
           </div>
           <div className="bg-[#0a1628] rounded-lg p-2">
-            <p className="text-lg font-bold text-white">{stats ? stats.totalMembers : '—'}</p>
-            <p className="text-[10px] text-gray-500">Contributors</p>
+            <p className="text-3xl font-bold text-white">{stats?.totalMembers || '...'}</p>
+            <p className="text-sm text-gray-400">Contributors</p>
           </div>
         </div>
-        <p className="text-[10px] text-gray-500 leading-relaxed">
-          ZAO has run the Respect Game every week since August 2024 — never missed a session. It is
+        <p className="text-sm text-gray-400 leading-relaxed">
+          ZAO has run the Respect Game every week since August 2024 and never missed a session. It is
           the longest uninterrupted weekly governance streak in the music creator economy. Started by
           Zaal, who learned the model from Optimism Fractal (week 6) and Eden Fractal before
           launching ZAO&apos;s own.
@@ -114,14 +114,14 @@ export function AboutTab() {
       </div>
 
       {/* How to show up */}
-      <div className="bg-[#0d1b2a] rounded-xl p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-white">How to show up</h3>
+      <div className="bg-[#13243a] rounded-3xl p-5 space-y-3">
+        <h3 className="text-xl font-semibold tracking-tight text-white">How to show up</h3>
         <div className="space-y-2">
           {[
             {
               step: '1',
               title: 'Come to the Monday call',
-              desc: 'Every Monday 6pm EST in ZAO Discord. No prep required — just show up.',
+              desc: 'Every Monday 6pm EST in ZAO Discord. No prep required, just show up.',
             },
             {
               step: '2',
@@ -136,16 +136,16 @@ export function AboutTab() {
             {
               step: '4',
               title: 'Earn your record',
-              desc: 'Top contributors earn more Respect. It builds up over time — a permanent track record of your work in ZAO.',
+              desc: 'Top contributors earn more Respect. It builds up over time: a permanent track record of your work in ZAO.',
             },
           ].map((item) => (
             <div key={item.step} className="flex gap-3">
-              <span className="w-5 h-5 rounded-full bg-[#f5a623]/20 text-[#f5a623] text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-7 h-7 rounded-full bg-[#f5a623]/20 text-[#f5a623] text-sm font-bold flex items-center justify-center shrink-0 mt-0.5">
                 {item.step}
               </span>
               <div>
-                <p className="text-xs font-medium text-white">{item.title}</p>
-                <p className="text-[10px] text-gray-500">{item.desc}</p>
+                <p className="text-sm font-medium text-white">{item.title}</p>
+                <p className="text-sm text-gray-400">{item.desc}</p>
               </div>
             </div>
           ))}
@@ -153,9 +153,9 @@ export function AboutTab() {
       </div>
 
       {/* What gets recognized */}
-      <div className="bg-[#0d1b2a] rounded-xl p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-white">What gets recognized</h3>
-        <p className="text-[10px] text-gray-500 mb-2">
+      <div className="bg-[#13243a] rounded-3xl p-5 space-y-3">
+        <h3 className="text-xl font-semibold tracking-tight text-white">What gets recognized</h3>
+        <p className="text-sm text-gray-400 mb-2">
           When ranking, your group considers who best demonstrated:
         </p>
         {[
@@ -173,17 +173,17 @@ export function AboutTab() {
           },
         ].map((c) => (
           <div key={c.title} className="flex gap-2">
-            <span className="text-[#f5a623] text-xs mt-0.5">–</span>
+            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-[#f5a623]" />
             <div>
-              <span className="text-xs text-white font-medium">{c.title}:</span>
-              <span className="text-xs text-gray-400 ml-1">{c.desc}</span>
+              <span className="text-sm text-white font-medium">{c.title}:</span>
+              <span className="text-sm text-gray-400 ml-1">{c.desc}</span>
             </div>
           </div>
         ))}
       </div>
 
       {/* Technical details — collapsed by default */}
-      <div className="bg-[#0d1b2a] rounded-xl overflow-hidden">
+      <div className="bg-[#13243a] rounded-xl overflow-hidden">
         <button
           type="button"
           onClick={() => setShowTech((v) => !v)}
@@ -191,7 +191,7 @@ export function AboutTab() {
         >
           <span className="text-sm font-semibold text-white">For the technically curious</span>
           <svg
-            className={`w-4 h-4 text-gray-500 transition-transform ${showTech ? 'rotate-180' : ''}`}
+            className={`w-4 h-4 text-gray-400 transition-transform ${showTech ? 'rotate-180' : ''}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -205,35 +205,35 @@ export function AboutTab() {
           <div className="px-4 pb-4 space-y-4 border-t border-white/[0.06]">
             {/* ORDAO Governance */}
             <div className="pt-3 space-y-2">
-              <p className="text-xs font-medium text-white">ORDAO Governance</p>
-              <p className="text-xs text-gray-400 leading-relaxed">
-                ORDAO uses optimistic consent — proposals pass unless enough Respect-weighted
+              <p className="text-sm font-medium text-white">ORDAO Governance</p>
+              <p className="text-base text-gray-300 leading-relaxed">
+                ORDAO uses optimistic consent: proposals pass unless enough Respect-weighted
                 opposition blocks them. No-votes carry 2x weight to protect against bad proposals.
                 This enables active members to govern efficiently while ensuring the community can
                 veto harmful actions.
               </p>
               <div className="flex gap-2 mt-2">
                 <div className="flex-1 bg-[#0a1628] rounded-lg p-2 text-center">
-                  <p className="text-[10px] text-gray-400">Executive</p>
-                  <p className="text-xs text-white">OREC</p>
+                  <p className="text-sm text-gray-400">Executive</p>
+                  <p className="text-sm text-white">OREC</p>
                 </div>
                 <div className="flex-1 bg-[#0a1628] rounded-lg p-2 text-center">
-                  <p className="text-[10px] text-gray-400">Judicial</p>
-                  <p className="text-xs text-white">Respect Game</p>
+                  <p className="text-sm text-gray-400">Judicial</p>
+                  <p className="text-sm text-white">Respect Game</p>
                 </div>
                 <div className="flex-1 bg-[#0a1628] rounded-lg p-2 text-center">
-                  <p className="text-[10px] text-gray-400">Built by</p>
-                  <p className="text-xs text-white">Optimystics</p>
+                  <p className="text-sm text-gray-400">Built by</p>
+                  <p className="text-sm text-white">Optimystics</p>
                 </div>
               </div>
             </div>
 
             {/* Fibonacci Scoring */}
             <div className="space-y-2">
-              <p className="text-xs font-medium text-white">Fibonacci Scoring</p>
-              <table className="w-full text-xs">
+              <p className="text-sm font-medium text-white">Fibonacci Scoring</p>
+              <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-gray-500 border-b border-white/[0.08]">
+                  <tr className="text-gray-400 border-b border-white/[0.08]">
                     <th className="text-left pb-2">Rank</th>
                     <th className="text-right pb-2">1x Era</th>
                     <th className="text-right pb-2">2x Era (current)</th>
@@ -250,25 +250,25 @@ export function AboutTab() {
                   ].map((row) => (
                     <tr key={row.rank} className="border-b border-white/[0.08]">
                       <td className="py-1.5 text-gray-300">{row.rank}</td>
-                      <td className="py-1.5 text-right font-mono text-[#f5a623]">{row.x1} R</td>
-                      <td className="py-1.5 text-right font-mono text-[#f5a623]">{row.x2} R</td>
+                      <td className="py-1.5 text-right tabular-nums text-[#f5a623]">{row.x1} R</td>
+                      <td className="py-1.5 text-right tabular-nums text-[#f5a623]">{row.x2} R</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p className="text-[10px] text-gray-600 mt-2">
-                Scores follow the Fibonacci sequence — each rank earns ~60% more than the next
+              <p className="text-sm text-gray-400 mt-2">
+                Scores follow the Fibonacci sequence: each rank earns ~60% more than the next
                 (Weber Law). ZAO is in the 2x era.
               </p>
             </div>
 
             {/* Respect tokens */}
             <div className="space-y-2">
-              <p className="text-xs font-medium text-white">On-chain Respect</p>
+              <p className="text-sm font-medium text-white">On-chain Respect</p>
               <div className="space-y-2">
                 <div className="bg-[#0a1628] rounded-lg p-3 border border-white/[0.08]">
-                  <p className="text-xs font-medium text-white">OG ZAO Respect (ERC-20)</p>
-                  <p className="text-[10px] text-gray-500 mt-1">
+                  <p className="text-sm font-medium text-white">OG ZAO Respect (ERC-20)</p>
+                  <p className="text-sm text-gray-400 mt-1">
                     One-time distributions for intros, articles, hosting, festivals.{' '}
                     {stats
                       ? `${stats.ogTotalSupply.toLocaleString()} total supply, ${stats.ogHolders} holders`
@@ -279,16 +279,16 @@ export function AboutTab() {
                     href="https://optimistic.etherscan.io/token/0x34cE89baA7E4a4B00E17F7E4C0cb97105C216957"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[10px] text-[#f5a623]/60 hover:text-[#f5a623] mt-1 inline-block"
+                    className="text-sm text-[#f5a623]/60 hover:text-[#f5a623] mt-1 inline-block"
                   >
                     View on Etherscan
                   </a>
                 </div>
                 <div className="bg-[#0a1628] rounded-lg p-3 border border-[#f5a623]/20">
-                  <p className="text-xs font-medium text-[#f5a623]">
+                  <p className="text-sm font-medium text-[#f5a623]">
                     ZOR Respect (ERC-1155 / ORDAO)
                   </p>
-                  <p className="text-[10px] text-gray-500 mt-1">
+                  <p className="text-sm text-gray-400 mt-1">
                     Weekly consensus results from the Respect Game. Submitted via OREC on Optimism.
                     Soulbound (non-transferable).
                   </p>
@@ -296,7 +296,7 @@ export function AboutTab() {
                     href="https://optimistic.etherscan.io/address/0x9885CCeEf7E8371Bf8d6f2413723D25917E7445c"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[10px] text-[#f5a623]/60 hover:text-[#f5a623] mt-1 inline-block"
+                    className="text-sm text-[#f5a623]/60 hover:text-[#f5a623] mt-1 inline-block"
                   >
                     View on Etherscan
                   </a>
@@ -306,10 +306,10 @@ export function AboutTab() {
 
             {/* On-chain settlement */}
             <div>
-              <p className="text-xs font-medium text-white mb-1">On-chain settlement history</p>
-              <p className="text-[10px] text-gray-500 leading-relaxed">
+              <p className="text-sm font-medium text-white mb-1">On-chain settlement history</p>
+              <p className="text-sm text-gray-400 leading-relaxed">
                 63 of ZAO&apos;s 100+ sessions have verified on-chain Respect settlement on
-                Optimism — spanning two token phases (OG ERC-20 2024–2025, ZOR ERC-1155
+                Optimism, spanning two token phases (OG ERC-20 2024–2025, ZOR ERC-1155
                 2025–present). Results submitted via OREC contract
                 0xcB05F9254765CA521F7698e61E0A6CA6456Be532.
               </p>
@@ -320,21 +320,21 @@ export function AboutTab() {
 
       {/* Resources */}
       <div className="space-y-2">
-        <p className="text-xs text-gray-500 uppercase tracking-wider px-1">Resources</p>
+        <p className="text-sm text-gray-400 px-1">Resources</p>
         {LINKS.map((link) => (
           <a
             key={link.href}
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between bg-[#0d1b2a] rounded-xl px-4 py-3 border border-white/[0.08] hover:border-[#f5a623]/30 transition-colors"
+            className="flex items-center justify-between bg-[#13243a] rounded-xl px-4 py-3 border border-white/[0.08] hover:border-[#f5a623]/30 transition-colors"
           >
             <div>
               <p className="text-sm text-white">{link.label}</p>
-              <p className="text-xs text-gray-500">{link.desc}</p>
+              <p className="text-sm text-gray-400">{link.desc}</p>
             </div>
             <svg
-              className="w-4 h-4 text-gray-600"
+              className="w-4 h-4 text-gray-400"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"

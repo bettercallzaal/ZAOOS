@@ -67,7 +67,7 @@ export function ProposalComments({ proposalId, currentFid }: ProposalCommentsPro
 
   return (
     <div className="mt-4 border-t border-white/[0.08] pt-4">
-      <p className="text-xs text-gray-500 uppercase tracking-wider mb-3">
+      <p className="text-sm text-gray-400 mb-3">
         Comments {!loading && `(${comments.length})`}
       </p>
 
@@ -81,7 +81,7 @@ export function ProposalComments({ proposalId, currentFid }: ProposalCommentsPro
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <p className="text-xs text-gray-600 mb-3">No comments yet</p>
+        <p className="text-sm text-gray-400 mb-3">No comments yet</p>
       ) : (
         <div className="space-y-3 mb-4 max-h-60 overflow-y-auto">
           {comments.map((c) => (
@@ -98,19 +98,19 @@ export function ProposalComments({ proposalId, currentFid }: ProposalCommentsPro
                 </div>
               ) : (
                 <div className="w-6 h-6 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0">
-                  <span className="text-[8px] text-gray-400">
+                  <span className="text-[13px] text-gray-400">
                     {c.author?.display_name?.[0]?.toUpperCase()}
                   </span>
                 </div>
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-xs font-medium text-white">
+                  <span className="text-sm font-medium text-white">
                     {c.author?.display_name || c.author?.username}
                   </span>
-                  <span className="text-[10px] text-gray-600">{timeAgo(c.created_at)}</span>
+                  <span className="text-[13px] text-gray-400">{timeAgo(c.created_at)}</span>
                 </div>
-                <p className="text-xs text-gray-300 mt-0.5 break-words">{c.body}</p>
+                <p className="text-sm text-gray-300 mt-0.5 break-words">{c.body}</p>
               </div>
             </div>
           ))}
@@ -130,12 +130,12 @@ export function ProposalComments({ proposalId, currentFid }: ProposalCommentsPro
           }}
           placeholder="Add a comment..."
           maxLength={2000}
-          className="flex-1 bg-[#0d1b2a] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-[#f5a623]/30"
+          className="min-w-0 flex-1 bg-[#13243a] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#f5a623]/30"
         />
         <button
           onClick={handleSubmit}
           disabled={!text.trim() || sending}
-          className="px-3 py-2 bg-[#f5a623] text-black text-xs font-medium rounded-lg hover:bg-[#ffd700] disabled:opacity-50 transition-colors"
+          className="px-3 py-2 bg-[#f5a623] text-black text-sm font-medium rounded-lg hover:bg-[#ffd700] disabled:opacity-50 transition-colors"
         >
           {sending ? '...' : 'Post'}
         </button>

@@ -284,75 +284,6 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
         </div>
       )}
 
-      {/* ── ZOUNZ On-Chain ───────────────────────────────────── */}
-      <AccordionSection
-        title="ZOUNZ On-Chain"
-        subtitle="NFT Voting"
-        color="text-[#f5a623]"
-        isOpen={openSections.zounz}
-        onToggle={() => toggleSection('zounz')}
-        icon={
-          <svg
-            className="w-4 h-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-          </svg>
-        }
-      >
-        <ZounzProposals />
-      </AccordionSection>
-
-      {/* ── Snapshot Polls ────────────────────────────────────── */}
-      <AccordionSection
-        title="Snapshot Polls"
-        subtitle="Gasless Voting"
-        color="text-blue-400"
-        isOpen={openSections.snapshot}
-        onToggle={() => toggleSection('snapshot')}
-        icon={
-          <svg
-            className="w-4 h-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-            <line x1="9" y1="9" x2="9.01" y2="9" />
-            <line x1="15" y1="9" x2="15.01" y2="9" />
-          </svg>
-        }
-      >
-        <CreateWeeklyPoll isAdmin={isAdmin} />
-        <SnapshotPolls />
-      </AccordionSection>
-
-      {/* ── Discord Proposals ─────────────────────────────────── */}
-      <AccordionSection
-        title="Discord Proposals"
-        subtitle="Bot Imported"
-        color="text-indigo-400"
-        isOpen={openSections.discord}
-        onToggle={() => toggleSection('discord')}
-        icon={
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z" />
-          </svg>
-        }
-      >
-        <DiscordProposals />
-      </AccordionSection>
-
       {/* ── Community Proposals ────────────────────────────────── */}
       <AccordionSection
         title="Community Proposals"
@@ -429,12 +360,12 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
 
         {/* Social Post Form */}
         {showCreate && category === 'social' && (
-          <div className="bg-[#0d1b2a] rounded-xl p-4 border border-pink-500/20 space-y-3">
+          <div className="bg-[#13243a] rounded-3xl p-5 border border-pink-500/20 space-y-3">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-400">
+              <span className="text-sm font-medium px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-400">
                 Social
               </span>
-              <span className="text-[11px] text-gray-500">Share a thought, link, or update</span>
+              <span className="text-[13px] text-gray-400">Share a thought, link, or update</span>
             </div>
             <textarea
               placeholder="What's on your mind?"
@@ -442,9 +373,9 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               maxLength={2000}
-              className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-pink-400/50 focus:outline-none resize-none"
+              className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:border-pink-400/50 focus:outline-none resize-none"
             />
-            {error && <p className="text-xs text-red-400">{error}</p>}
+            {error && <p className="text-sm text-red-400">{error}</p>}
             <button
               onClick={handleCreate}
               disabled={submitting || !description.trim()}
@@ -457,20 +388,20 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
 
         {/* Proposal Create Form */}
         {showCreate && category !== 'social' && (
-          <div className="bg-[#0d1b2a] rounded-xl p-4 border border-white/[0.08] space-y-3">
+          <div className="bg-[#13243a] rounded-3xl p-5 border border-white/[0.08] space-y-3">
             <input
               type="text"
               placeholder="Proposal title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-[#f5a623]/50 focus:outline-none"
+              className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:border-[#f5a623]/50 focus:outline-none"
             />
             <textarea
               placeholder="Describe your proposal..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-[#f5a623]/50 focus:outline-none resize-none"
+              className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:border-[#f5a623]/50 focus:outline-none resize-none"
             />
             <select
               value={category}
@@ -483,7 +414,7 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
                 </option>
               ))}
             </select>
-            {error && <p className="text-xs text-red-400">{error}</p>}
+            {error && <p className="text-sm text-red-400">{error}</p>}
             <div className="flex gap-2">
               <button
                 onClick={handleCreate}
@@ -512,10 +443,10 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
               <button
                 key={s}
                 onClick={() => setStatusFilter(s)}
-                className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors capitalize ${
+                className={`min-h-[36px] text-sm px-3 rounded-full border transition-colors capitalize ${
                   statusFilter === s
                     ? 'bg-[#f5a623]/15 text-[#f5a623] border-[#f5a623]/40'
-                    : 'bg-gray-800/50 text-gray-500 border-white/[0.08] hover:text-gray-300 hover:border-gray-600'
+                    : 'bg-gray-800/50 text-gray-400 border-white/[0.08] hover:text-gray-300 hover:border-gray-600'
                 }`}
               >
                 {s}
@@ -529,10 +460,10 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
                 <button
                   key={c}
                   onClick={() => setCategoryFilter(c)}
-                  className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors capitalize ${
+                  className={`min-h-[36px] text-sm px-3 rounded-full border transition-colors capitalize ${
                     categoryFilter === c
                       ? catColor || 'bg-[#f5a623]/15 text-[#f5a623] border-[#f5a623]/40'
-                      : 'bg-gray-800/50 text-gray-500 border-white/[0.08] hover:text-gray-300 hover:border-gray-600'
+                      : 'bg-gray-800/50 text-gray-400 border-white/[0.08] hover:text-gray-300 hover:border-gray-600'
                   }`}
                 >
                   {c === 'all' ? 'All' : PROPOSAL_CATEGORY_LABELS[c as ProposalCategory] || c}
@@ -546,15 +477,15 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
         {loading && (
           <div className="space-y-2">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-20 bg-[#0d1b2a] rounded-xl animate-pulse" />
+              <div key={i} className="h-20 bg-[#13243a] rounded-xl animate-pulse" />
             ))}
           </div>
         )}
 
         {!loading && proposals.length === 0 && (
-          <div className="text-center py-6 bg-[#0d1b2a] rounded-xl">
+          <div className="text-center py-6 bg-[#13243a] rounded-xl">
             <p className="text-gray-400 text-sm">No proposals found.</p>
-            <p className="text-xs text-gray-600 mt-1">
+            <p className="text-sm text-gray-400 mt-1">
               {statusFilter !== 'all' || categoryFilter !== 'all'
                 ? 'Try adjusting your filters.'
                 : 'Be the first to create one.'}
@@ -581,20 +512,89 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
         )}
       </AccordionSection>
 
+      {/* ── ZOUNZ On-Chain ───────────────────────────────────── */}
+      <AccordionSection
+        title="ZOUNZ On-Chain"
+        subtitle="NFT Voting"
+        color="text-[#f5a623]"
+        isOpen={openSections.zounz}
+        onToggle={() => toggleSection('zounz')}
+        icon={
+          <svg
+            className="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+        }
+      >
+        <ZounzProposals />
+      </AccordionSection>
+
+      {/* ── Snapshot Polls ────────────────────────────────────── */}
+      <AccordionSection
+        title="Snapshot Polls"
+        subtitle="Gasless Voting"
+        color="text-blue-400"
+        isOpen={openSections.snapshot}
+        onToggle={() => toggleSection('snapshot')}
+        icon={
+          <svg
+            className="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+            <line x1="9" y1="9" x2="9.01" y2="9" />
+            <line x1="15" y1="9" x2="15.01" y2="9" />
+          </svg>
+        }
+      >
+        <CreateWeeklyPoll isAdmin={isAdmin} />
+        <SnapshotPolls />
+      </AccordionSection>
+
+      {/* ── Discord Proposals ─────────────────────────────────── */}
+      <AccordionSection
+        title="Discord Proposals"
+        subtitle="Bot Imported"
+        color="text-indigo-400"
+        isOpen={openSections.discord}
+        onToggle={() => toggleSection('discord')}
+        icon={
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z" />
+          </svg>
+        }
+      >
+        <DiscordProposals />
+      </AccordionSection>
+
       {/* ── ORDAO + Contracts (bottom) ──────────────────────── */}
       <div className="space-y-2">
         <a
           href="https://zao.frapps.xyz"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between w-full bg-[#0d1b2a] border border-white/[0.08] rounded-xl px-4 py-2.5 hover:border-[#f5a623]/30 transition-colors"
+          className="flex items-center justify-between w-full bg-[#13243a] border border-white/[0.08] rounded-xl px-4 py-2.5 hover:border-[#f5a623]/30 transition-colors"
         >
           <div>
-            <p className="text-xs font-medium text-white">ORDAO On-Chain Governance</p>
-            <p className="text-[10px] text-gray-500">Submit fractal results + vote on-chain</p>
+            <p className="text-sm font-medium text-white">ORDAO On-Chain Governance</p>
+            <p className="text-[13px] text-gray-400">Submit fractal results + vote on-chain</p>
           </div>
           <svg
-            className="w-4 h-4 text-gray-600"
+            className="w-4 h-4 text-gray-400"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -607,8 +607,8 @@ export function ProposalsTab({ isAdmin = false }: { isAdmin?: boolean; currentFi
             />
           </svg>
         </a>
-        <div className="flex items-center gap-4 px-3 py-2 text-[10px] text-gray-600">
-          <span className="text-gray-500">Contracts:</span>
+        <div className="flex items-center gap-4 px-3 py-2 text-[13px] text-gray-400">
+          <span className="text-gray-400">Contracts:</span>
           <a
             href="https://optimistic.etherscan.io/address/0xcB05F9254765CA521F7698e61E0A6CA6456Be532"
             target="_blank"
@@ -653,23 +653,23 @@ function AccordionSection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-[#0d1b2a] rounded-xl border border-white/[0.08] overflow-hidden">
+    <div className="bg-[#13243a] rounded-2xl overflow-hidden">
       <button
         onClick={onToggle}
         className="w-full flex items-center gap-2.5 px-4 py-3 text-left hover:bg-white/[0.02] transition-colors"
       >
         <span className={color}>{icon}</span>
-        <span className={`text-sm font-semibold ${color}`}>{title}</span>
-        <span className="text-[10px] text-gray-500 bg-gray-800 px-2 py-0.5 rounded-full">
-          {subtitle}
+        <span className="min-w-0">
+          <span className={`block text-lg font-semibold ${color}`}>{title}</span>
+          <span className="block text-sm text-gray-400">{subtitle}</span>
         </span>
         {count !== undefined && count > 0 && (
-          <span className="text-[10px] text-gray-400 bg-gray-800 px-1.5 py-0.5 rounded-full ml-auto mr-2">
+          <span className="text-[13px] text-gray-400 bg-gray-800 px-1.5 py-0.5 rounded-full ml-auto mr-2">
             {count}
           </span>
         )}
         <svg
-          className={`w-3.5 h-3.5 text-gray-600 transition-transform ml-auto shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-3.5 h-3.5 text-gray-400 transition-transform ml-auto shrink-0 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -728,33 +728,33 @@ function ProposalCard({
   const displayDotClass = statusKey === 'open' && passedThreshold ? 'bg-[#f5a623]' : dotClass;
 
   return (
-    <div className="bg-[#0d1b2a] rounded-xl border border-white/[0.08] overflow-hidden transition-colors hover:border-white/[0.08]">
+    <div className="bg-[#13243a] rounded-2xl overflow-hidden transition-colors hover:border-white/[0.08]">
       {/* Collapsed header — always visible, click to expand */}
       <button onClick={onToggle} className="w-full text-left px-4 py-3 focus:outline-none">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <p className="text-sm text-white font-medium truncate">{p.title}</p>
+            <p className="line-clamp-2 text-base text-white font-medium">{p.title}</p>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               {/* Category badge */}
               {catClass && p.category && (
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${catClass}`}
+                  className={`text-[13px] px-2 py-0.5 rounded-full border font-medium ${catClass}`}
                 >
                   {PROPOSAL_CATEGORY_LABELS[p.category as ProposalCategory] || p.category}
                 </span>
               )}
               {/* Author */}
-              <span className="text-[10px] text-gray-500">
+              <span className="text-[13px] text-gray-400">
                 by {p.author?.display_name || p.author?.username || 'Unknown'}
               </span>
               {/* Time remaining */}
               {p.closes_at && !expired && (
-                <span className="text-[10px] text-gray-600">
+                <span className="text-[13px] text-gray-400">
                   {formatTimeRemaining(p.closes_at)}
                 </span>
               )}
               {p.closes_at && expired && (
-                <span className="text-[10px] text-red-400">Voting closed</span>
+                <span className="text-[13px] text-red-400">Voting closed</span>
               )}
             </div>
           </div>
@@ -762,12 +762,12 @@ function ProposalCard({
           <div className="flex items-center gap-1.5 shrink-0">
             <span className={`w-1.5 h-1.5 rounded-full ${displayDotClass}`} />
             <span
-              className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${displayBadgeClass}`}
+              className={`text-[13px] px-2 py-0.5 rounded-full border font-medium ${displayBadgeClass}`}
             >
               {displayStatus}
             </span>
             <svg
-              className={`w-3.5 h-3.5 text-gray-600 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+              className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -797,7 +797,7 @@ function ProposalCard({
                 />
               )}
             </div>
-            <div className="flex justify-between mt-1 text-[10px] text-gray-600">
+            <div className="flex justify-between mt-1 text-[13px] text-gray-400">
               <span>
                 {p.tally.for.count} for ({p.tally.for.weight}R)
               </span>
@@ -819,13 +819,13 @@ function ProposalCard({
                 clipRule="evenodd"
               />
             </svg>
-            <span className="text-[10px] text-[#f5a623]">You voted {p.user_vote}</span>
+            <span className="text-[13px] text-[#f5a623]">You voted {p.user_vote}</span>
           </div>
         )}
 
         {/* Comment count hint (collapsed only) */}
         {p.commentCount > 0 && !isExpanded && (
-          <div className="mt-1 flex items-center gap-1 text-[10px] text-gray-600">
+          <div className="mt-1 flex items-center gap-1 text-[13px] text-gray-400">
             <svg
               className="w-3 h-3"
               fill="none"
@@ -870,9 +870,9 @@ function ProposalCard({
 
           {/* Threshold progress — single clean bar */}
           <div>
-            <div className="flex items-center justify-between mb-1.5 text-[10px]">
+            <div className="flex items-center justify-between mb-1.5 text-[13px]">
               <span className="text-green-400 font-medium">{p.tally.for.weight}R for</span>
-              <span className={passedThreshold ? 'text-[#f5a623] font-medium' : 'text-gray-500'}>
+              <span className={passedThreshold ? 'text-[#f5a623] font-medium' : 'text-gray-400'}>
                 {passedThreshold ? 'Threshold reached' : `${thresholdPct}% of ${threshold}R`}
               </span>
               <span className="text-red-400">
@@ -905,7 +905,7 @@ function ProposalCard({
                 />
               )}
             </div>
-            <div className="flex items-center gap-3 mt-1 text-[10px] text-gray-600">
+            <div className="flex items-center gap-3 mt-1 text-[13px] text-gray-400">
               <span>
                 {p.tally.totalVoters} voter{p.tally.totalVoters !== 1 ? 's' : ''}
               </span>
@@ -921,7 +921,7 @@ function ProposalCard({
                   href={`https://warpcast.com/~/conversations/${p.published_cast_hash}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-400 text-[11px] font-medium hover:bg-purple-500/20 transition-colors border border-purple-500/20"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-400 text-[13px] font-medium hover:bg-purple-500/20 transition-colors border border-purple-500/20"
                 >
                   <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
@@ -938,7 +938,7 @@ function ProposalCard({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 text-[11px] font-medium hover:bg-blue-500/20 transition-colors border border-blue-500/20"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 text-[13px] font-medium hover:bg-blue-500/20 transition-colors border border-blue-500/20"
                 >
                   <svg className="w-3 h-3" viewBox="0 0 568 501" fill="currentColor">
                     <path d="M123.121 33.664C188.241 82.553 258.281 181.68 284 234.873c25.719-53.192 95.759-152.32 160.879-201.21C491.866-1.611 568-28.906 568 57.947c0 17.346-9.945 145.713-15.793 166.471-20.155 71.454-93.57 89.708-159.534 78.663 115.346 19.729 144.665 85.021 81.294 150.313-120.758 124.562-173.715-31.256-187.093-71.174-2.41-7.186-3.542-10.549-2.874-7.688-0.668-2.861-0.464 0.502-2.874 7.688-13.378 39.918-66.335 195.736-187.093 71.174-63.371-65.292-34.052-130.584 81.294-150.313-65.964 11.045-139.379-7.209-159.534-78.663C9.945 203.659 0 75.293 0 57.947 0-28.906 76.135-1.611 123.121 33.664Z" />
@@ -951,7 +951,7 @@ function ProposalCard({
                   href={p.published_x_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-500/10 text-gray-300 text-[11px] font-medium hover:bg-gray-500/20 transition-colors border border-gray-500/20"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-500/10 text-gray-300 text-[13px] font-medium hover:bg-gray-500/20 transition-colors border border-gray-500/20"
                 >
                   <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
@@ -965,7 +965,7 @@ function ProposalCard({
           {/* Publish errors — compact */}
           {(p.publish_fc_error || p.publish_bsky_error || p.publish_x_error) &&
             !(p.published_cast_hash && p.published_bluesky_uri && p.published_x_url) && (
-              <div className="text-[10px] text-red-400/70 space-y-0.5">
+              <div className="text-[13px] text-red-400/70 space-y-0.5">
                 {p.publish_fc_error && !p.published_cast_hash && (
                   <p>Farcaster: {p.publish_fc_error}</p>
                 )}
@@ -982,7 +982,7 @@ function ProposalCard({
               {isVoting ? (
                 <div className="flex items-center justify-center gap-2 py-2">
                   <div className="w-3.5 h-3.5 border-2 border-[#f5a623] border-t-transparent rounded-full animate-spin" />
-                  <span className="text-xs text-gray-400">Recording vote...</span>
+                  <span className="text-sm text-gray-400">Recording vote...</span>
                 </div>
               ) : (
                 <div className="flex gap-2">
@@ -1022,13 +1022,13 @@ function ProposalCard({
                 <>
                   <button
                     onClick={() => onStatusChange(p.id, 'approved')}
-                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 transition-colors"
+                    className="px-2.5 py-1 text-[13px] font-medium rounded-lg bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 transition-colors"
                   >
                     Approve
                   </button>
                   <button
                     onClick={() => onStatusChange(p.id, 'rejected')}
-                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors"
+                    className="px-2.5 py-1 text-[13px] font-medium rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors"
                   >
                     Reject
                   </button>
@@ -1037,7 +1037,7 @@ function ProposalCard({
               {p.status === 'approved' && (
                 <button
                   onClick={() => onStatusChange(p.id, 'completed')}
-                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors"
+                  className="px-2.5 py-1 text-[13px] font-medium rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors"
                 >
                   Mark Completed
                 </button>
@@ -1045,7 +1045,7 @@ function ProposalCard({
               {(p.status === 'rejected' || p.status === 'completed') && (
                 <button
                   onClick={() => onStatusChange(p.id, 'open')}
-                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-gray-500/10 text-gray-400 border border-gray-500/20 hover:bg-gray-500/20 transition-colors"
+                  className="px-2.5 py-1 text-[13px] font-medium rounded-lg bg-gray-500/10 text-gray-400 border border-gray-500/20 hover:bg-gray-500/20 transition-colors"
                 >
                   Reopen
                 </button>
@@ -1082,10 +1082,10 @@ function VoteButton({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`flex-1 text-xs font-medium py-2 rounded-lg border transition-all ${
+      className={`flex-1 text-sm font-medium py-2 rounded-lg border transition-all ${
         isActive
           ? activeClass
-          : `bg-gray-800/50 text-gray-500 border-white/[0.08] ${disabled ? 'opacity-40 cursor-not-allowed' : hoverClass}`
+          : `bg-gray-800/50 text-gray-400 border-white/[0.08] ${disabled ? 'opacity-40 cursor-not-allowed' : hoverClass}`
       }`}
     >
       {isActive && (

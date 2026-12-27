@@ -59,12 +59,12 @@ function LevelIndicator({ currentLevel }: { currentLevel: number }) {
       {[6, 5, 4, 3, 2, 1].map((level) => (
         <div
           key={level}
-          className={`w-5 h-5 rounded flex items-center justify-center text-[9px] font-bold transition-colors ${
+          className={`w-5 h-5 rounded flex items-center justify-center text-[13px] font-bold transition-colors ${
             level === currentLevel
               ? `${LEVEL_COLORS[6 - level]} bg-white/10 ring-1 ring-current`
               : level > currentLevel
-                ? 'text-gray-700 bg-gray-800/50'
-                : 'text-gray-500 bg-gray-800/30'
+                ? 'text-gray-400 bg-gray-800/50'
+                : 'text-gray-400 bg-gray-800/30'
           }`}
         >
           {level}
@@ -82,7 +82,7 @@ function SessionCard({ session }: { session: LiveSession }) {
 
   return (
     <div
-      className={`bg-[#0d1b2a] rounded-xl border overflow-hidden ${
+      className={`bg-[#13243a] rounded-xl border overflow-hidden ${
         session.status === 'active' ? 'border-green-500/30' : 'border-white/[0.08]'
       }`}
     >
@@ -94,7 +94,7 @@ function SessionCard({ session }: { session: LiveSession }) {
               {session.name || session.group_name || 'Fractal Session'}
             </h3>
             <span
-              className={`shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${status.bg} ${status.text}`}
+              className={`shrink-0 text-[13px] font-bold px-1.5 py-0.5 rounded ${status.bg} ${status.text}`}
             >
               {status.label}
             </span>
@@ -107,10 +107,10 @@ function SessionCard({ session }: { session: LiveSession }) {
         </div>
 
         {/* Facilitator + time */}
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="text-sm text-gray-400 mt-1">
           {session.facilitator_name && <span>Facilitated by {session.facilitator_name}</span>}
           {startedAt && (
-            <span className="text-gray-600">
+            <span className="text-gray-400">
               {session.facilitator_name ? ' · ' : ''}
               Started{' '}
               {startedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
@@ -121,7 +121,7 @@ function SessionCard({ session }: { session: LiveSession }) {
         {/* Level indicator */}
         {(session.status === 'active' || session.status === 'paused') && (
           <div className="mt-3">
-            <p className="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Current Level</p>
+            <p className="text-[13px] text-gray-400 mb-1">Current Level</p>
             <LevelIndicator currentLevel={currentLevel} />
           </div>
         )}
@@ -129,14 +129,14 @@ function SessionCard({ session }: { session: LiveSession }) {
         {/* Participants */}
         {participants.length > 0 && (
           <div className="mt-3">
-            <p className="text-[10px] text-gray-600 uppercase tracking-wider mb-1">
+            <p className="text-[13px] text-gray-400 mb-1">
               Participants ({participants.length})
             </p>
             <div className="flex flex-wrap gap-1">
               {participants.map((p, i) => (
                 <span
                   key={p.user_id || i}
-                  className="text-[10px] text-gray-300 bg-white/5 px-2 py-0.5 rounded-full"
+                  className="text-[13px] text-gray-300 bg-white/5 px-2 py-0.5 rounded-full"
                 >
                   {p.display_name}
                   {p.level != null && <span className="text-[#f5a623] ml-1">L{p.level}</span>}
@@ -149,16 +149,16 @@ function SessionCard({ session }: { session: LiveSession }) {
         {/* Last vote result */}
         {session.last_vote && session.last_vote.winner && (
           <div className="mt-3 pt-2 border-t border-white/[0.08]">
-            <p className="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Last Vote</p>
+            <p className="text-[13px] text-gray-400 mb-1">Last Vote</p>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-white font-medium">{session.last_vote.winner}</span>
+              <span className="text-sm text-white font-medium">{session.last_vote.winner}</span>
               {session.last_vote.level != null && (
-                <span className="text-[10px] text-[#f5a623] bg-[#f5a623]/10 px-1.5 py-0.5 rounded">
+                <span className="text-[13px] text-[#f5a623] bg-[#f5a623]/10 px-1.5 py-0.5 rounded">
                   Level {session.last_vote.level}
                 </span>
               )}
               {session.last_vote.respect != null && (
-                <span className="text-[10px] text-gray-400 font-mono">
+                <span className="text-[13px] text-gray-400 tabular-nums">
                   {session.last_vote.respect}R
                 </span>
               )}
@@ -175,12 +175,12 @@ function CompletedSessionRow({ session }: { session: LiveSession }) {
   const participants = session.participants || [];
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2 bg-[#0d1b2a] rounded-lg border border-white/[0.08]">
+    <div className="flex items-center gap-3 px-3 py-2 bg-[#13243a] rounded-lg border border-white/[0.08]">
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-gray-300 font-medium truncate">
+        <p className="text-sm text-gray-300 font-medium truncate">
           {session.name || session.group_name || 'Session'}
         </p>
-        <p className="text-[10px] text-gray-600">
+        <p className="text-[13px] text-gray-400">
           {completedAt
             ? completedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
             : ''}
@@ -188,7 +188,7 @@ function CompletedSessionRow({ session }: { session: LiveSession }) {
           {session.facilitator_name && ` · ${session.facilitator_name}`}
         </p>
       </div>
-      <span className="text-[9px] text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded uppercase">
+      <span className="text-[13px] text-gray-400 bg-gray-800/50 px-1.5 py-0.5 rounded uppercase">
         Done
       </span>
     </div>
@@ -224,8 +224,8 @@ export function LiveFractalDashboard() {
   if (loading) {
     return (
       <div className="space-y-2 pt-2">
-        <div className="h-28 bg-[#0d1b2a] rounded-xl animate-pulse" />
-        <div className="h-16 bg-[#0d1b2a] rounded-xl animate-pulse" />
+        <div className="h-28 bg-[#13243a] rounded-xl animate-pulse" />
+        <div className="h-16 bg-[#13243a] rounded-xl animate-pulse" />
       </div>
     );
   }
@@ -234,7 +234,7 @@ export function LiveFractalDashboard() {
     return (
       <div className="text-center py-12">
         <p className="text-red-400 text-sm">Failed to load live sessions</p>
-        <p className="text-xs text-gray-600 mt-1">{error}</p>
+        <p className="text-sm text-gray-400 mt-1">{error}</p>
       </div>
     );
   }
@@ -258,7 +258,7 @@ export function LiveFractalDashboard() {
       {/* Paused sessions */}
       {paused.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[10px] text-gray-600 uppercase tracking-wider">Paused</p>
+          <p className="text-[13px] text-gray-400">Paused</p>
           {paused.map((session) => (
             <SessionCard key={session.id} session={session} />
           ))}
@@ -270,7 +270,7 @@ export function LiveFractalDashboard() {
         <div className="text-center py-10">
           <div className="mb-3">
             <svg
-              className="w-10 h-10 mx-auto text-gray-600"
+              className="w-10 h-10 mx-auto text-gray-400"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -284,17 +284,17 @@ export function LiveFractalDashboard() {
             </svg>
           </div>
           <p className="text-gray-400 text-sm font-medium">No active fractals</p>
-          <p className="text-xs text-gray-600 mt-1">
+          <p className="text-sm text-gray-400 mt-1">
             Live sessions will appear here when a fractal is in progress.
           </p>
-          <p className="text-[10px] text-gray-700 mt-0.5">Auto-refreshes every 10s</p>
+          <p className="text-[13px] text-gray-400 mt-0.5">This page checks again every minute.</p>
         </div>
       )}
 
       {/* Recent completed sessions */}
       {recent.length > 0 && (
         <div>
-          <p className="text-[10px] text-gray-600 uppercase tracking-wider mb-2">Recent Sessions</p>
+          <p className="text-[13px] text-gray-400 mb-2">Recent Sessions</p>
           <div className="space-y-1">
             {recent.map((session) => (
               <CompletedSessionRow key={session.id} session={session} />

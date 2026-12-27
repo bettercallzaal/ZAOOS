@@ -1,9 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { FractalsHome } from './FractalsHome';
+import { GROUPS, inside, VIEWS, type ViewId, viewFrom } from './views';
 
 const SessionsTab = dynamic(
   () => import('./SessionsTab').then((m) => ({ default: m.SessionsTab })),
@@ -32,10 +32,9 @@ const RunAwardsTab = dynamic(
   () => import('./RunAwardsTab').then((m) => ({ default: m.RunAwardsTab })),
   { ssr: false },
 );
-const WeeksTab = dynamic(
-  () => import('./WeeksTab').then((m) => ({ default: m.WeeksTab })),
-  { ssr: false },
-);
+const WeeksTab = dynamic(() => import('./WeeksTab').then((m) => ({ default: m.WeeksTab })), {
+  ssr: false,
+});
 const EventsCalendar = dynamic(
   () =>
     import('@/components/governance/EventsCalendar').then((m) => ({ default: m.EventsCalendar })),
@@ -49,19 +48,8 @@ const LiveFractalDashboard = dynamic(
   { ssr: false },
 );
 
-type Tab = 'mine' | 'awards' | 'sessions' | 'leaderboard' | 'analytics' | 'weeks' | 'proposals' | 'events' | 'live' | 'about';
-const VALID_TABS: Tab[] = [
-  'mine',
-  'awards',
-  'sessions',
-  'leaderboard',
-  'analytics',
-  'weeks',
-  'proposals',
-  'events',
-  'live',
-  'about',
-];
+/** Charts, tables and the first screen use the full width. The rest reads better narrower. */
+const WIDE: ViewId[] = ['fractals', 'leaderboard', 'analytics', 'weeks'];
 
 interface Props {
   currentFid: number;
@@ -69,100 +57,121 @@ interface Props {
 }
 
 export function FractalsClient({ currentFid, isAdmin }: Props) {
-  const searchParams = useSearchParams();
-  const tabParam = searchParams.get('tab') as Tab | null;
-  const initialTab = tabParam && VALID_TABS.includes(tabParam) ? tabParam : 'proposals';
-  const [activeTab, setActiveTab] = useState<Tab>(initialTab);
-  // Member the "My Respect" tab is focused on. Set by clicking a leaderboard row;
-  // null means auto-resolve the logged-in user.
-  const [viewMember, setViewMember] = useState<string | null>(null);
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const view = viewFrom(params.get('tab'));
+  // The member "My Respect" is showing. None means the person signed in.
+  const member = params.get('member');
+  const { group, title, about } = VIEWS[view];
+  const first = GROUPS.find((g) => g.id === group) ?? GROUPS[0];
+  const isFirst = first.opens === view;
 
-  const viewMemberInTab = (name: string) => {
-    setViewMember(name);
-    setActiveTab('mine');
+  // The address holds the place, so Back works and any view can be shared.
+  const open = (next: ViewId, name?: string) => {
+    const query = new URLSearchParams({ tab: next, ...(name && { member: name }) });
+    window.history.pushState(null, '', `${pathname}?${query}`);
+    window.scrollTo(0, 0);
   };
 
-  const TABS: { id: Tab; label: string }[] = [
-    { id: 'mine', label: 'My Respect' },
-    { id: 'proposals', label: 'Proposals' },
-    { id: 'awards', label: 'Run Awards' },
-    { id: 'live', label: 'Live' },
-    { id: 'events', label: 'Events' },
-    { id: 'sessions', label: 'Sessions' },
-    { id: 'leaderboard', label: 'Leaderboard' },
-    { id: 'analytics', label: 'Analytics' },
-    { id: 'weeks', label: 'Weeks' },
-    { id: 'about', label: 'About' },
-  ];
-
   return (
-    <div className="min-h-[100dvh] bg-[#0a1628] text-white pb-36">
-      <header className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.08] bg-[#0d1b2a]">
-        <Link href="/home" className="text-gray-400 hover:text-white">
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
+    <div className="min-h-[100dvh] bg-[#0a1628] pb-36 text-white">
+      <div className="mx-auto max-w-5xl px-4 pt-5 sm:px-6">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-[32px] font-bold leading-tight tracking-tight lg:text-[40px]">
+            Fractals
+          </h1>
+          <a
+            href="https://zao.frapps.xyz"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center text-base font-medium text-[#f5a623] hover:text-[#ffd700]"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-        </Link>
-        <div className="flex-1">
-          <h2 className="font-semibold text-sm text-white">Fractal Governance</h2>
-          <p className="text-[10px] text-gray-500">ZAO Respect Game</p>
+            frapps.xyz
+          </a>
         </div>
-        <a
-          href="https://zao.frapps.xyz"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[10px] text-[#f5a623]/70 hover:text-[#f5a623] transition-colors border border-[#f5a623]/20 rounded px-2 py-1"
+
+        <nav
+          aria-label="Fractals"
+          className="mt-3 grid grid-cols-[1fr_1fr_1.3fr] gap-1 rounded-2xl bg-[#13243a] p-1 sm:max-w-lg"
         >
-          frapps.xyz
-        </a>
-      </header>
+          {GROUPS.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              aria-current={g.id === group ? 'page' : undefined}
+              onClick={() => open(g.opens)}
+              className="min-h-[44px] rounded-xl px-1 text-sm font-semibold min-[380px]:text-[15px] text-gray-300 transition-colors hover:text-white aria-[current=page]:bg-[#f5a623] aria-[current=page]:text-[#0a1628] sm:text-base"
+            >
+              {g.label}
+            </button>
+          ))}
+        </nav>
 
-      <div className="flex border-b border-white/[0.08] bg-[#0d1b2a]">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => {
-              // Tapping "My Respect" directly returns to your own view, not the
-              // last member opened from a leaderboard click.
-              if (tab.id === 'mine') setViewMember(null);
-              setActiveTab(tab.id);
-            }}
-            className={`flex-1 py-2.5 text-xs font-medium transition-colors ${
-              activeTab === tab.id
-                ? 'text-[#f5a623] border-b-2 border-[#f5a623]'
-                : 'text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+        {!isFirst && (
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={() => open(first.opens)}
+              className="min-h-[44px] text-base font-medium text-[#f5a623] hover:text-[#ffd700]"
+            >
+              Back to {first.label}
+            </button>
+            <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+            <p className="text-base text-gray-400">{about}</p>
+          </div>
+        )}
 
-      <div className="max-w-lg mx-auto px-4 py-4">
-        {activeTab === 'mine' && (
-          <MyRespectTab
-            key={viewMember ?? 'self'}
-            currentFid={currentFid}
-            initialMember={viewMember}
-          />
+        <div className={`mt-4 ${WIDE.includes(view) ? '' : 'max-w-3xl'}`}>
+          {view === 'fractals' && <FractalsHome onOpen={open} />}
+          {view === 'mine' && (
+            <MyRespectTab key={member ?? 'self'} currentFid={currentFid} initialMember={member} />
+          )}
+          {view === 'sessions' && <SessionsTab isAdmin={isAdmin} />}
+          {view === 'leaderboard' && (
+            <FractalLeaderboardTab
+              currentFid={currentFid}
+              onViewMember={(name) => open('mine', name)}
+            />
+          )}
+          {view === 'analytics' && <AnalyticsTab />}
+          {view === 'weeks' && <WeeksTab />}
+          {view === 'proposals' && <ProposalsTab isAdmin={isAdmin} currentFid={currentFid} />}
+          {view === 'awards' && <RunAwardsTab />}
+          {view === 'events' && <EventsCalendar />}
+          {view === 'live' && <LiveFractalDashboard />}
+          {view === 'about' && <AboutTab />}
+        </div>
+
+        {isFirst && (
+          <ul className={`mt-7 ${group === 'fractals' ? 'sm:grid sm:grid-cols-2 sm:gap-x-8' : ''}`}>
+            {inside(group).map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => open(id)}
+                  className="group flex w-full items-center justify-between gap-4 border-t border-white/10 py-4 text-left"
+                >
+                  <span>
+                    <span className="block text-lg font-semibold group-hover:text-[#f5a623]">
+                      {VIEWS[id].title}
+                    </span>
+                    <span className="block text-base text-gray-400">{VIEWS[id].about}</span>
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    className="h-5 w-5 flex-none text-gray-400 transition-transform group-hover:translate-x-1 group-hover:text-[#f5a623]"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
-        {activeTab === 'sessions' && <SessionsTab isAdmin={isAdmin} />}
-        {activeTab === 'leaderboard' && (
-          <FractalLeaderboardTab currentFid={currentFid} onViewMember={viewMemberInTab} />
-        )}
-        {activeTab === 'analytics' && <AnalyticsTab />}
-        {activeTab === 'weeks' && <WeeksTab />}
-        {activeTab === 'proposals' && <ProposalsTab isAdmin={isAdmin} currentFid={currentFid} />}
-        {activeTab === 'awards' && <RunAwardsTab />}
-        {activeTab === 'events' && <EventsCalendar />}
-        {activeTab === 'live' && <LiveFractalDashboard />}
-        {activeTab === 'about' && <AboutTab />}
       </div>
     </div>
   );

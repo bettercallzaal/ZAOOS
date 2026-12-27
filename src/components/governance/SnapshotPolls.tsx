@@ -70,7 +70,7 @@ export function SnapshotPolls() {
     return (
       <div className="space-y-2">
         {[1, 2].map((i) => (
-          <div key={i} className="h-28 bg-[#0d1b2a] rounded-xl animate-pulse" />
+          <div key={i} className="h-28 bg-[#13243a] rounded-xl animate-pulse" />
         ))}
       </div>
     );
@@ -81,9 +81,9 @@ export function SnapshotPolls() {
 
   if (allPolls.length === 0 && closedPolls.length === 0) {
     return (
-      <div className="text-center py-6 bg-[#0d1b2a] rounded-xl border border-white/[0.08]">
+      <div className="text-center py-6 bg-[#13243a] rounded-2xl">
         <p className="text-gray-400 text-sm">No Snapshot polls yet.</p>
-        <p className="text-xs text-gray-600 mt-1">
+        <p className="text-sm text-gray-400 mt-1">
           Polls will appear here once created on Snapshot.
         </p>
       </div>
@@ -95,7 +95,7 @@ export function SnapshotPolls() {
       {/* Active polls */}
       {allPolls.length > 0 && (
         <>
-          <p className="text-xs text-green-400 uppercase tracking-wider px-1">
+          <p className="text-sm text-green-400 px-1">
             Active ({allPolls.length})
           </p>
           {allPolls.map((p) => (
@@ -113,7 +113,7 @@ export function SnapshotPolls() {
       {/* Recent closed polls */}
       {closedPolls.length > 0 && (
         <>
-          <p className="text-xs text-gray-500 uppercase tracking-wider px-1 mt-2">
+          <p className="text-sm text-gray-400 px-1 mt-2">
             Recent ({closedPolls.length})
           </p>
           {closedPolls.slice(0, 5).map((p) => (
@@ -158,7 +158,7 @@ function PollCard({
 
   return (
     <div
-      className={`bg-[#0d1b2a] rounded-xl overflow-hidden transition-colors ${
+      className={`bg-[#13243a] rounded-xl overflow-hidden transition-colors ${
         isActive
           ? 'border border-[#f5a623]/30 hover:border-[#f5a623]/50'
           : 'border border-white/[0.08] hover:border-white/[0.08] opacity-80'
@@ -170,10 +170,10 @@ function PollCard({
           <div className="flex-1 min-w-0">
             <p className="text-sm text-white font-medium truncate">{poll.title}</p>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className="text-[10px] text-gray-500">
+              <span className="text-[13px] text-gray-400">
                 {formatDate(poll.start)} &rarr; {formatDate(poll.end)}
               </span>
-              <span className="text-[10px] text-gray-600">
+              <span className="text-[13px] text-gray-400">
                 {poll.votes} vote{poll.votes !== 1 ? 's' : ''}
               </span>
             </div>
@@ -185,12 +185,12 @@ function PollCard({
               }`}
             />
             <span
-              className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${badge.classes}`}
+              className={`text-[13px] px-2 py-0.5 rounded-full border font-medium ${badge.classes}`}
             >
               {badge.label}
             </span>
             <svg
-              className={`w-3.5 h-3.5 text-gray-600 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+              className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -210,7 +210,7 @@ function PollCard({
                 style={{ width: `${sortedChoices[0].pct}%` }}
               />
             </div>
-            <div className="flex justify-between mt-1 text-[10px] text-gray-600">
+            <div className="flex justify-between mt-1 text-[13px] text-gray-400">
               <span className="truncate max-w-[60%]">{sortedChoices[0].choice}</span>
               <span>{sortedChoices[0].pct}%</span>
             </div>
@@ -226,8 +226,8 @@ function PollCard({
             {sortedChoices.map(({ choice, score, pct }, i) => (
               <div key={i}>
                 <div className="flex justify-between items-baseline mb-0.5">
-                  <span className="text-xs text-gray-300 truncate max-w-[70%]">{choice}</span>
-                  <span className="text-[10px] text-gray-500 shrink-0 ml-2">
+                  <span className="text-sm text-gray-300 truncate max-w-[70%]">{choice}</span>
+                  <span className="text-[13px] text-gray-400 shrink-0 ml-2">
                     {pct}% ({Math.round(score).toLocaleString()})
                   </span>
                 </div>
@@ -245,12 +245,12 @@ function PollCard({
 
           {/* Body preview */}
           {poll.body && (
-            <p className="text-xs text-gray-500 line-clamp-3 whitespace-pre-line">{poll.body}</p>
+            <p className="text-sm text-gray-400 line-clamp-3 whitespace-pre-line">{poll.body}</p>
           )}
 
           {/* Total votes + Vote button */}
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[10px] text-gray-600">
+            <span className="text-[13px] text-gray-400">
               {poll.votes} total vote{poll.votes !== 1 ? 's' : ''}
               {' / '}
               Type: {poll.type}
@@ -259,7 +259,7 @@ function PollCard({
               href={`https://snapshot.box/#/s:${SPACE}/proposal/${poll.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${
+              className={`text-sm font-medium px-3 py-1.5 rounded-lg transition-colors ${
                 isActive
                   ? 'bg-[#f5a623]/15 text-[#f5a623] hover:bg-[#f5a623]/25 border border-[#f5a623]/30'
                   : 'bg-gray-800 text-gray-400 hover:text-gray-300 border border-white/[0.08]'

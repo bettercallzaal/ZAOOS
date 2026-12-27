@@ -196,6 +196,23 @@ body {
   }
 }
 
+/* Fractals: the turn to speak goes round the table, and last week's bars grow */
+@keyframes seat-turn {
+  0%,
+  33%,
+  100% {
+    opacity: 0.25;
+  }
+  12% {
+    opacity: 0.9;
+  }
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   .animate-slide-in,

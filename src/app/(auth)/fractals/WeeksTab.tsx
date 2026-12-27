@@ -49,14 +49,14 @@ export function WeeksTab() {
     return (
       <div className="space-y-3 pt-2">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-20 bg-[#0d1b2a] rounded-xl animate-pulse" />
+          <div key={i} className="h-20 bg-[#13243a] rounded-xl animate-pulse" />
         ))}
       </div>
     );
   }
 
   if (!data) {
-    return <p className="text-gray-500 text-center py-8">Failed to load weeks data.</p>;
+    return <p className="text-gray-400 text-center py-8">The weeks could not be loaded. Try again in a minute.</p>;
   }
 
   const { sessions, members, cells, stats } = data;
@@ -95,10 +95,10 @@ export function WeeksTab() {
   };
 
   // Render growth chart as SVG
-  const chartWidth = 300;
-  const chartHeight = 120;
-  const paddingX = 40;
-  const paddingY = 20;
+  const chartWidth = 640;
+  const chartHeight = 220;
+  const paddingX = 8;
+  const paddingY = 12;
   const plotWidth = chartWidth - paddingX * 2;
   const plotHeight = chartHeight - paddingY * 2;
 
@@ -113,7 +113,7 @@ export function WeeksTab() {
   return (
     <div className="pt-2 space-y-5">
       {/* Overview Stats */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
           {
             label: 'Total Respect',
@@ -139,20 +139,20 @@ export function WeeksTab() {
             sub: 'Respect per session',
           },
         ].map((stat) => (
-          <div key={stat.label} className="bg-[#0d1b2a] rounded-xl p-3">
-            <p className="text-lg font-bold text-[#f5a623]">{stat.value}</p>
-            <p className="text-[10px] text-gray-500 uppercase tracking-wider">{stat.label}</p>
-            <p className="text-[10px] text-gray-600">{stat.sub}</p>
+          <div key={stat.label} className="bg-[#13243a] rounded-xl p-3">
+            <p className="text-2xl font-bold text-[#f5a623]">{stat.value}</p>
+            <p className="text-[13px] text-gray-400">{stat.label}</p>
+            <p className="text-[13px] text-gray-400">{stat.sub}</p>
           </div>
         ))}
       </div>
 
       {/* Cumulative Growth Chart */}
-      <div className="bg-[#0d1b2a] rounded-xl p-4">
-        <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-3">
+      <div className="bg-[#13243a] rounded-3xl p-5">
+        <h3 className="text-xl font-semibold tracking-tight text-white mb-3">
           Community Respect Growth
         </h3>
-        <svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
+        <svg width="100%" viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
           {/* Grid lines */}
           {[0, 0.25, 0.5, 0.75, 1].map((pct, i) => {
             const y = paddingY + plotHeight * (1 - pct);
@@ -170,7 +170,7 @@ export function WeeksTab() {
           })}
 
           {/* Line chart */}
-          <path d={pathData} stroke="#f5a623" strokeWidth={2} fill="none" />
+          <path d={pathData} stroke="#f5a623" strokeWidth={3} strokeLinejoin="round" fill="none" />
 
           {/* Area under curve */}
           <path
@@ -178,34 +178,39 @@ export function WeeksTab() {
             fill="rgba(245, 166, 35, 0.1)"
           />
 
-          {/* Data points */}
-          {points.map((p, i) => (
-            <circle key={`point-${i}`} cx={p.x} cy={p.y} r={3} fill="#f5a623" />
-          ))}
+          {/* Where it stands today */}
+          {points.length > 0 && (
+            <circle
+              cx={points[points.length - 1].x}
+              cy={points[points.length - 1].y}
+              r={6}
+              fill="#f5a623"
+            />
+          )}
         </svg>
-        <div className="flex justify-between mt-1 text-[10px] text-gray-600">
+        <div className="flex justify-between mt-1 text-[13px] text-gray-400">
           <span>Week 1</span>
           <span>Latest</span>
         </div>
       </div>
 
       {/* People x Weeks Heatmap */}
-      <div className="bg-[#0d1b2a] rounded-xl p-4">
-        <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-3">
+      <div className="bg-[#13243a] rounded-3xl p-5">
+        <h3 className="text-xl font-semibold tracking-tight text-white mb-3">
           Respect by Person & Week ({members.length} people, {sessions.length} weeks)
         </h3>
         <div className="overflow-x-auto">
           <div className="inline-block min-w-full">
             {/* Header row with week labels */}
             <div className="flex mb-1">
-              <div className="w-32 flex-shrink-0" />
+              <div className="sticky left-0 z-10 w-24 flex-shrink-0 bg-[#13243a] sm:w-36" />
               {sessions.map((session, i) => (
                 <div
                   key={session.id}
                   className="flex-shrink-0 w-8 text-center"
                   title={session.session_date ? new Date(session.session_date).toLocaleDateString() : 'Unknown'}
                 >
-                  <span className="text-[9px] text-gray-600">{i + 1}</span>
+                  <span className="text-[13px] text-gray-400">{i + 1}</span>
                 </div>
               ))}
             </div>
@@ -214,14 +219,14 @@ export function WeeksTab() {
             {members.map((member) => (
               <div key={member.name} className="flex mb-px">
                 {/* Member name - sticky column */}
-                <div className="w-32 flex-shrink-0 pr-2 text-left">
+                <div className="sticky left-0 z-10 w-24 flex-shrink-0 bg-[#13243a] sm:w-36 pr-2 text-left">
                   <span
-                    className="text-[10px] text-gray-300 truncate block hover:text-white transition-colors"
+                    className="text-[13px] text-gray-300 truncate block hover:text-white transition-colors"
                     title={member.name}
                   >
                     {member.name}
                   </span>
-                  <span className="text-[8px] text-gray-600">
+                  <span className="text-[13px] text-gray-400">
                     {member.totalRespect.toLocaleString()}
                   </span>
                 </div>
@@ -249,12 +254,12 @@ export function WeeksTab() {
         </div>
 
         {/* Legend */}
-        <div className="mt-3 text-[10px] text-gray-600">
-          <p>Cell color intensity = respect earned that week. Darker = higher.</p>
+        <div className="mt-3 text-[13px] text-gray-400">
+          <p>Cell color intensity = respect earned that week. Brighter = higher.</p>
         </div>
       </div>
 
-      <p className="text-[10px] text-gray-600 text-center">
+      <p className="text-[13px] text-gray-400 text-center">
         Data from Fractal sessions. Updated weekly.
       </p>
     </div>

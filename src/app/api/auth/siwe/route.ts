@@ -113,15 +113,6 @@ export async function POST(req: NextRequest) {
 
     const walletAddress = siweMessage.address.toLowerCase();
 
-    // Check allowlist by wallet address
-    const gateResult = await checkAllowlist(undefined, walletAddress);
-    if (!gateResult.allowed) {
-      return NextResponse.json(
-        { error: 'Not on allowlist', redirect: '/not-allowed' },
-        { status: 403 },
-      );
-    }
-
     // Try to resolve Farcaster identity from wallet address
     let fid: number | undefined;
     let username: string | undefined;
@@ -138,6 +129,15 @@ export async function POST(req: NextRequest) {
       }
     } catch {
       // Non-critical: wallet user may not have Farcaster account
+    }
+
+    // A member can sign in with any wallet verified on their Farcaster account
+    const gateResult = await checkAllowlist(fid, walletAddress);
+    if (!gateResult.allowed) {
+      return NextResponse.json(
+        { error: 'Not on allowlist', redirect: '/not-allowed' },
+        { status: 403 },
+      );
     }
 
     // Create session

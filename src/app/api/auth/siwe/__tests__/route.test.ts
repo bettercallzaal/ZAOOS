@@ -567,6 +567,11 @@ describe('POST /api/auth/siwe', () => {
       expect(mockGetUserByAddress).toHaveBeenCalledWith(
         '0x1234567890abcdef1234567890abcdef12345678',
       );
+      // The Farcaster account decides membership, so a wallet verified there gets in too
+      expect(mockCheckAllowlist).toHaveBeenCalledWith(
+        12345,
+        '0x1234567890abcdef1234567890abcdef12345678',
+      );
     });
 
     it('handles getUserByAddress returning null (non-Farcaster user)', async () => {

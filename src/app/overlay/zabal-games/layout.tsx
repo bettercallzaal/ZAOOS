@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'ZABAL Games — Stream Overlay',
+  title: 'ZABAL Games · Stream Overlay',
   description: 'Generic OBS / Restream browser-source overlay for ZABAL Games workshops',
   robots: 'noindex, nofollow',
 };

@@ -13,7 +13,7 @@ const miniAppEmbed = JSON.stringify({
 });
 
 export const metadata: Metadata = {
-  title: 'ZAO Nexus | ZAO OS',
+  title: 'ZAO Nexus',
   description:
     'Community resources — ZAO Nexus links to the member directory, calendar, and Respect leaderboard.',
   other: { 'fc:miniapp': miniAppEmbed },

@@ -7,7 +7,7 @@ export const dynamic = 'force-static';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Research Library · ZAO OS',
+  title: 'Research Library',
   description:
     'ZAO ecosystem research documents — architecture, integrations, and technical decisions.',
 };

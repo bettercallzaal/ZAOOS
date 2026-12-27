@@ -8,11 +8,11 @@ export async function generateMetadata({
   const { id } = await params;
 
   return {
-    title: `Room ${id} — ZAO OS Spaces`,
+    title: `Room ${id} · ZAO OS Spaces`,
     description:
       'Join this live audio room on ZAO OS. Listen, speak, and connect with the ZAO music community in real time.',
     openGraph: {
-      title: `Room ${id} — ZAO OS Spaces`,
+      title: `Room ${id} · ZAO OS Spaces`,
       description:
         'Join this live audio room on ZAO OS. Listen, speak, and connect with the ZAO music community.',
       url: `https://zaoos.com/spaces/${id}`,

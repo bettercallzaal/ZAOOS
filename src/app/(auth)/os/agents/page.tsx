@@ -3,7 +3,7 @@ import Link from 'next/link';
 import AgentDashboard from '@/components/admin/agents/AgentDashboard';
 
 export const metadata: Metadata = {
-  title: 'Agent Fleet | ZAO OS',
+  title: 'Agent Fleet',
   description: 'Autonomous machine execution plane & ZOE community orchestrator',
 };
 

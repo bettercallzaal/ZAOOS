@@ -11,7 +11,7 @@ const miniAppEmbed = JSON.stringify({
 });
 
 export const metadata: Metadata = {
-  title: 'Stake ZABAL | ZAO OS',
+  title: 'Stake ZABAL',
   description: 'Stake ZABAL to earn conviction. More tokens + more time = more governance weight.',
   other: { 'fc:miniapp': miniAppEmbed },
 };

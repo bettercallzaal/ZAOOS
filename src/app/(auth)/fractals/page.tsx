@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getSessionData } from '@/lib/auth/session';
 import { FractalsClient } from './FractalsClient';
 
-export const metadata = { title: 'Fractals — ZAO OS' };
+export const metadata = { title: 'Fractals' };
 
 export default async function FractalsPage() {
   const session = await getSessionData();

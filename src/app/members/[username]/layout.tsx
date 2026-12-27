@@ -9,10 +9,10 @@ export async function generateMetadata({
   const displayName = decodeURIComponent(username);
 
   return {
-    title: `${displayName} — ZAO OS Member`,
+    title: `${displayName} · ZAO OS Member`,
     description: `View ${displayName}'s profile on ZAO OS. Part of the decentralized music community building onchain together.`,
     openGraph: {
-      title: `${displayName} — ZAO OS Member`,
+      title: `${displayName} · ZAO OS Member`,
       description: `View ${displayName}'s profile on ZAO OS.`,
       url: `https://zaoos.com/members/${username}`,
     },

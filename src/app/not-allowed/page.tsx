@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { RequestAccessButton } from './RequestAccessButton';
 
 export const metadata: Metadata = {
-  title: 'Access Restricted — ZAO OS',
+  title: 'Access Restricted',
   description:
     'ZAO OS is currently invite-only for ZAO community members. Request access to join the decentralized music community.',
   robots: { index: false, follow: false },

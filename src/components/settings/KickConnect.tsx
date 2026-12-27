@@ -127,7 +127,7 @@ export function KickConnect() {
                 }`}
               />
               <span
-                className={`text-xs ${connection.connected ? 'text-gray-400' : 'text-gray-600'}`}
+                className={`text-[13px] ${connection.connected ? 'text-gray-400' : 'text-gray-400'}`}
               >
                 {connection.connected
                   ? `Connected as ${connection.displayName || connection.username}`
@@ -141,26 +141,26 @@ export function KickConnect() {
           <button
             onClick={handleDisconnect}
             disabled={disconnecting}
-            className="text-xs px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+            className="text-[13px] px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
           >
             {disconnecting ? 'Disconnecting...' : 'Disconnect'}
           </button>
         ) : process.env.NEXT_PUBLIC_KICK_CLIENT_ID ? (
           <a
             href="/api/auth/kick"
-            className="text-xs px-3 py-1.5 rounded-lg font-semibold text-[#0a1628] bg-[#f5a623] hover:bg-[#ffd700] transition-colors"
+            className="text-[13px] px-3 py-1.5 rounded-lg font-semibold text-[#0a1628] bg-[#f5a623] hover:bg-[#ffd700] transition-colors"
           >
             Connect
           </a>
         ) : (
-          <span className="text-xs text-gray-600">Coming soon</span>
+          <span className="text-[13px] text-gray-400">Coming soon</span>
         )}
       </div>
 
       {/* Stream credentials (only when connected) */}
       {connection.connected && (connection.streamKey || connection.rtmpUrl) && (
         <div className="px-4 pb-4 space-y-2 border-t border-white/[0.08] pt-3">
-          <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-2">
+          <p className="text-[13px] text-gray-400 uppercase tracking-wider mb-2">
             Stream Credentials
           </p>
 
@@ -168,16 +168,16 @@ export function KickConnect() {
           {connection.rtmpUrl && (
             <div className="flex items-center gap-2 bg-[#0a1628] rounded-lg px-3 py-2 border border-white/[0.08]">
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] text-gray-600 mb-0.5">RTMP URL</p>
-                <p className="text-xs text-gray-300 font-mono truncate">{connection.rtmpUrl}</p>
+                <p className="text-[13px] text-gray-400 mb-0.5">RTMP URL</p>
+                <p className="text-[13px] text-gray-300 font-mono truncate">{connection.rtmpUrl}</p>
               </div>
               <button
                 onClick={() => handleCopy(connection.rtmpUrl!, 'rtmp')}
-                className="shrink-0 text-gray-500 hover:text-gray-300 transition-colors"
+                className="shrink-0 text-gray-400 hover:text-gray-300 transition-colors"
                 title="Copy RTMP URL"
               >
                 {copied === 'rtmp' ? (
-                  <span className="text-[10px] text-green-400">Copied</span>
+                  <span className="text-[13px] text-green-400">Copied</span>
                 ) : (
                   <CopyIcon className="w-3.5 h-3.5" />
                 )}
@@ -189,15 +189,15 @@ export function KickConnect() {
           {connection.streamKey && (
             <div className="flex items-center gap-2 bg-[#0a1628] rounded-lg px-3 py-2 border border-white/[0.08]">
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] text-gray-600 mb-0.5">Stream Key</p>
-                <p className="text-xs text-gray-300 font-mono truncate">
+                <p className="text-[13px] text-gray-400 mb-0.5">Stream Key</p>
+                <p className="text-[13px] text-gray-300 font-mono truncate">
                   {showKey ? connection.streamKey : '••••••••••••••••••••'}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => setShowKey((v) => !v)}
-                  className="text-gray-500 hover:text-gray-300 transition-colors"
+                  className="text-gray-400 hover:text-gray-300 transition-colors"
                   title={showKey ? 'Hide stream key' : 'Show stream key'}
                 >
                   {showKey ? (
@@ -208,11 +208,11 @@ export function KickConnect() {
                 </button>
                 <button
                   onClick={() => handleCopy(connection.streamKey!, 'key')}
-                  className="text-gray-500 hover:text-gray-300 transition-colors"
+                  className="text-gray-400 hover:text-gray-300 transition-colors"
                   title="Copy stream key"
                 >
                   {copied === 'key' ? (
-                    <span className="text-[10px] text-green-400">Copied</span>
+                    <span className="text-[13px] text-green-400">Copied</span>
                   ) : (
                     <CopyIcon className="w-3.5 h-3.5" />
                   )}
@@ -221,8 +221,8 @@ export function KickConnect() {
             </div>
           )}
 
-          <p className="text-[10px] text-gray-600 mt-1">
-            These are auto-filled when you go live — no manual copy needed.
+          <p className="text-[13px] text-gray-400 mt-1">
+            These are auto-filled when you go live, no manual copy needed.
           </p>
         </div>
       )}

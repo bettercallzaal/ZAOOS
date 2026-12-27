@@ -102,7 +102,7 @@ export const repoMap: { group: string; areas: RepoArea[] }[] = [
         path: 'bot/src/hermes/',
         desc: 'Autonomous fix-PR pipeline (coder Opus + critic Sonnet)',
       },
-      { area: 'ZAO Devz', path: 'bot/src/devz/', desc: 'Group /fix dispatch + dual-bot narration' },
+      { area: 'ZAO CreatorZ', path: 'bot/src/devz/', desc: 'Group /fix dispatch + dual-bot narration' },
       {
         area: 'Control plane',
         path: 'bot/src/lib/cowork.ts · bot/src/fleet-agent/',
@@ -168,7 +168,7 @@ export const botFleet: BotRow[] = [
     coworkId: 'zoe',
   },
   {
-    name: 'ZAO Devz',
+    name: 'ZAO CreatorZ',
     handle: '@zaodevz_bot',
     source: 'bot/src/devz/',
     status: 'live',

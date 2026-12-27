@@ -89,40 +89,40 @@ export function SocialsSection({ profile }: { profile: Profile }) {
   return (
     <section>
       <div className="flex items-center justify-between px-1 mb-3">
-        <p className="text-xs text-gray-500 uppercase tracking-wider">Socials</p>
-        <span className="text-[10px] text-gray-600">
+        <p className="text-xl font-semibold tracking-tight text-white">Socials</p>
+        <span className="text-[13px] text-gray-400">
           {connectedCount} of {fields.length} linked
         </span>
       </div>
       <div className="bg-[#0d1b2a] rounded-xl p-4 border border-white/[0.08] space-y-3">
         {profile.x_handle && (
-          <p className="text-[10px] text-emerald-400">
+          <p className="text-[13px] text-emerald-400">
             X handle auto-imported from your Farcaster profile
           </p>
         )}
         {fields.map((f) => (
           <div key={f.label} className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs text-gray-400">{f.label}</label>
+              <label className="text-[13px] text-gray-400">{f.label}</label>
               {f.link && (
                 <a
                   href={f.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[10px] text-[#f5a623] hover:text-[#ffd700]"
+                  className="text-[13px] text-[#f5a623] hover:text-[#ffd700]"
                 >
                   View
                 </a>
               )}
             </div>
             <div className="flex items-center gap-1">
-              {f.prefix && <span className="text-xs text-gray-600">{f.prefix}</span>}
+              {f.prefix && <span className="text-[13px] text-gray-400">{f.prefix}</span>}
               <input
                 type="text"
                 value={f.value}
                 onChange={(e) => f.set(e.target.value)}
                 placeholder={f.placeholder}
-                className="flex-1 bg-[#0a1628] text-sm text-white rounded-lg px-3 py-2 border border-white/[0.08] focus:border-[#f5a623] outline-none placeholder:text-gray-600"
+                className="flex-1 bg-[#0a1628] text-sm text-white rounded-lg px-3 py-2 border border-white/[0.08] focus:border-[#f5a623] outline-none placeholder:text-gray-500"
               />
             </div>
           </div>
@@ -130,7 +130,7 @@ export function SocialsSection({ profile }: { profile: Profile }) {
         <button
           onClick={saveSocials}
           disabled={saving}
-          className="w-full text-xs font-medium py-2 rounded-lg bg-[#f5a623] text-[#0a1628] hover:bg-[#ffd700] disabled:opacity-50 transition-colors"
+          className="w-full text-[13px] font-medium py-2 rounded-lg bg-[#f5a623] text-[#0a1628] hover:bg-[#ffd700] disabled:opacity-50 transition-colors"
         >
           {saving ? 'Saving...' : saved ? 'Saved' : 'Save Socials'}
         </button>

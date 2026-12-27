@@ -195,7 +195,7 @@ export function PublicProfileSection({
       <div className="mb-3 flex items-center justify-between px-1">
         <h2
           id="public-profile-heading"
-          className="text-xs font-normal uppercase tracking-wider text-gray-500"
+          className="text-xl font-semibold tracking-tight text-white"
         >
           Public Profile
         </h2>
@@ -203,17 +203,17 @@ export function PublicProfileSection({
           <button
             type="button"
             onClick={copyLink}
-            className="ml-auto mr-2 min-h-8 px-1 text-[11px] text-[#f5a623] transition-colors hover:text-[#ffd700]"
+            className="ml-auto mr-2 min-h-8 px-1 text-[13px] text-[#f5a623] transition-colors hover:text-[#ffd700]"
           >
             {copied ? 'Link copied' : 'Copy public link'}
           </button>
         )}
         {status === 'ready' && (
           <span
-            className={`rounded-full border px-2 py-0.5 text-[10px] ${
+            className={`rounded-full border px-2 py-0.5 text-[13px] ${
               isPublic
                 ? 'border-[#10b981]/20 bg-[#10b981]/10 text-[#10b981]'
-                : 'border-white/[0.08] text-gray-500'
+                : 'border-white/[0.08] text-gray-400'
             }`}
           >
             {isPublic ? 'Public' : 'Not public'}
@@ -229,7 +229,7 @@ export function PublicProfileSection({
         )}
 
         {status === 'unavailable' && (
-          <p className="px-4 py-8 text-center text-sm text-gray-500">
+          <p className="px-4 py-8 text-center text-sm text-gray-400">
             Public profiles are not available yet.
           </p>
         )}
@@ -240,7 +240,7 @@ export function PublicProfileSection({
               <label htmlFor="public-name" className="text-sm font-medium text-white">
                 Public name <span className="font-normal text-[#f5a623]">Required</span>
               </label>
-              <p id="public-name-help" className="mb-2 mt-0.5 text-xs text-gray-400">
+              <p id="public-name-help" className="mb-2 mt-0.5 text-[13px] text-gray-400">
                 Your real name or a handle. Everything below is off until you turn it on.
               </p>
               <input
@@ -255,7 +255,7 @@ export function PublicProfileSection({
                   setName(e.target.value);
                 }}
                 placeholder="How you want to be listed"
-                className="w-full rounded-lg border border-white/[0.08] bg-[#0a1628] px-3 py-2.5 text-base text-white outline-none placeholder:text-gray-600 focus:border-[#f5a623] sm:text-sm"
+                className="w-full rounded-lg border border-white/[0.08] bg-[#0a1628] px-3 py-2.5 text-base text-white outline-none placeholder:text-gray-500 focus:border-[#f5a623] sm:text-sm"
               />
             </div>
 
@@ -263,7 +263,7 @@ export function PublicProfileSection({
               <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-2">
                 <div className="min-w-0">
                   <p className="text-sm text-white">Wallet</p>
-                  <p className="truncate font-mono text-xs text-gray-400">
+                  <p className="truncate font-mono text-[13px] text-gray-400">
                     {wallet.slice(0, 6)}...{wallet.slice(-4)}
                   </p>
                 </div>
@@ -284,7 +284,7 @@ export function PublicProfileSection({
                     group.title === 'In The ZAO' ? 'sm:col-span-2' : ''
                   }`}
                 >
-                  <legend className="float-left mb-1 w-full text-[11px] font-medium uppercase tracking-wider text-gray-500">
+                  <legend className="float-left mb-1 w-full text-[13px] font-medium uppercase tracking-wider text-gray-400">
                     {group.title}
                   </legend>
                   <div
@@ -300,7 +300,7 @@ export function PublicProfileSection({
                           <div className="min-w-0 py-1">
                             <p className="text-sm text-white">{field.label}</p>
                             {(isEmpty || field.hint) && (
-                              <p className="text-xs text-gray-400">
+                              <p className="text-[13px] text-gray-400">
                                 {isEmpty ? 'Nothing added yet' : field.hint}
                               </p>
                             )}
@@ -321,7 +321,7 @@ export function PublicProfileSection({
             <div className="flex flex-col gap-3 border-t border-white/[0.08] p-4 sm:flex-row sm:items-center sm:justify-between">
               <p
                 role="status"
-                className={`text-xs empty:hidden sm:empty:block ${
+                className={`text-[13px] empty:hidden sm:empty:block ${
                   notice?.tone === 'error' ? 'text-red-400' : 'text-[#10b981]'
                 }`}
               >

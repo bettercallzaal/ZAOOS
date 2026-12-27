@@ -29,19 +29,19 @@ const PROVIDERS: { id: AudioProvider; label: string; description: string; badge:
     id: 'juke',
     label: 'Juke',
     description:
-      'Farcaster-native audio. Anyone with the link listens, SIWF to speak. Best for public ZAO events.',
+      'Anyone with the link can listen. Sign in with Farcaster to speak. Best for public ZAO events.',
     badge: 'FC',
   },
   {
     id: 'stream',
     label: 'Stream.io',
-    description: 'HiFi music mode, native RTMP multistream. ZAO-side video room option.',
+    description: 'Best sound for music, with video rooms and streaming out to other platforms.',
     badge: 'MUSIC',
   },
   {
     id: '100ms',
     label: '100ms',
-    description: 'Live transcription, best for fractal meetings.',
+    description: 'Writes down what is said. Best for fractal meetings.',
     badge: 'CALL',
   },
 ];
@@ -185,7 +185,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
       <div className="bg-[#0d1b2a] border border-white/[0.08] rounded-t-2xl sm:rounded-2xl p-6 w-full max-w-md max-h-[90dvh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-white text-lg font-bold">
+          <h2 className="text-white text-xl font-bold">
             {provider === 'juke'
               ? 'Create a Juke space'
               : roomMode === 'voice_channel'
@@ -194,7 +194,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
           </h2>
           <button
             onClick={onClose}
-            className="p-1.5 text-gray-500 hover:text-white rounded-lg hover:bg-gray-800 transition-colors"
+            className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-gray-800 transition-colors"
             aria-label="Close"
           >
             <svg
@@ -232,7 +232,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
           {/* Room mode selector — hidden for Juke (Juke is audio-only Clubhouse). */}
           {provider !== 'juke' && (
             <div className="mb-5">
-              <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-2.5 block">
+              <label className="text-white text-base font-semibold mb-2.5 block">
                 Mode
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -248,11 +248,11 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                         : 'border-white/[0.08] bg-[#0a1628] text-gray-400 hover:border-gray-600'
                     }`}
                   >
-                    <span className="text-[10px] font-bold tracking-wider text-[#f5a623]">
+                    <span className="text-[13px] font-bold tracking-wider text-[#f5a623]">
                       {m.badge}
                     </span>
                     <span className="font-semibold text-white">{m.label}</span>
-                    <span className="text-xs text-gray-500 leading-tight">{m.description}</span>
+                    <span className="text-[13px] text-gray-400 leading-tight">{m.description}</span>
                   </button>
                 ))}
               </div>
@@ -262,10 +262,10 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
           {/* Theme selector — hidden for Juke (theme is a ZAO-side rendering concept). */}
           {provider !== 'juke' && (
             <div className="mb-5">
-              <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-2.5 block">
+              <label className="text-white text-base font-semibold mb-2.5 block">
                 Theme
               </label>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5">
                 {THEMES.map((t) => (
                   <button
                     key={t.id}
@@ -273,10 +273,10 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                     onClick={() => setTheme(t.id)}
                     disabled={loading}
                     title={t.description}
-                    className={`flex flex-col items-center gap-2 px-1.5 py-3 rounded-xl border text-xs font-medium transition-all ${
+                    className={`flex flex-col items-center gap-2 px-1.5 py-3 rounded-xl border text-[13px] font-medium transition-all ${
                       theme === t.id
                         ? `${t.active} shadow-sm`
-                        : 'bg-[#0a1628] border-white/[0.08] text-gray-500 hover:border-gray-600 hover:text-gray-400'
+                        : 'bg-[#0a1628] border-white/[0.08] text-gray-400 hover:border-gray-600 hover:text-gray-400'
                     }`}
                   >
                     <span
@@ -291,7 +291,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
 
           {/* Title */}
           <div className="mb-4">
-            <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1.5 block">
+            <label className="text-white text-base font-semibold mb-1.5 block">
               Title <span className="text-red-400">*</span>
             </label>
             <input
@@ -309,14 +309,14 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
               disabled={loading}
             />
             <div className="flex items-center justify-between mt-1.5">
-              {titleError ? <span className="text-red-400 text-xs">{titleError}</span> : <span />}
-              <span className="text-gray-600 text-xs">{title.length}/100</span>
+              {titleError ? <span className="text-red-400 text-[13px]">{titleError}</span> : <span />}
+              <span className="text-gray-400 text-[13px]">{title.length}/100</span>
             </div>
           </div>
 
           {/* Description */}
           <div className="mb-5">
-            <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1.5 block">
+            <label className="text-white text-base font-semibold mb-1.5 block">
               Description
             </label>
             <textarea
@@ -328,7 +328,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
               className="w-full bg-[#0a1628] border border-white/[0.08] rounded-xl px-4 py-2.5 text-white text-sm focus:border-[#f5a623] focus:outline-none transition-colors resize-none"
               disabled={loading}
             />
-            <div className="text-gray-600 text-xs mt-1 text-right">{description.length}/500</div>
+            <div className="text-gray-400 text-[13px] mt-1 text-right">{description.length}/500</div>
           </div>
 
           {/* Token Gate — gating is enforced ZAO-side at room-join; Juke is
@@ -339,7 +339,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
 
           {/* Audio Provider */}
           <div className="mb-5">
-            <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-2.5 block">
+            <label className="text-white text-base font-semibold mb-2.5 block">
               Audio Provider
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -356,20 +356,20 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                       : 'border-white/[0.08] bg-[#0a1628] text-gray-400 hover:border-gray-600'
                   }`}
                 >
-                  <span className="text-[10px] font-bold tracking-wider text-[#f5a623]">
+                  <span className="text-[13px] font-bold tracking-wider text-[#f5a623]">
                     {p.badge}
                   </span>
                   <span className="font-semibold text-white">{p.label}</span>
-                  <span className="text-xs text-gray-500 leading-tight">{p.description}</span>
+                  <span className="text-[13px] text-gray-400 leading-tight">{p.description}</span>
                 </button>
               ))}
             </div>
-            <p className="text-gray-600 text-xs mt-1.5">
+            <p className="text-gray-400 text-[13px] mt-1.5">
               {provider === 'stream'
-                ? 'Best for music rooms - HiFi stereo, native multistream.'
+                ? 'Best for music rooms, in high quality stereo.'
                 : provider === '100ms'
-                  ? 'Best for fractal meetings - live transcription included.'
-                  : 'Best for public Farcaster events - lands on /live/{id} with the Juke iframe.'}
+                  ? 'Best for fractal meetings. It writes down what is said.'
+                  : 'Best for public Farcaster events. Your room opens on its own page.'}
             </p>
           </div>
 
@@ -377,10 +377,10 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
               has no ZAO-side multistream surface. */}
           {provider !== 'juke' ? (
             <div className="mb-6">
-              <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-2.5 block">
+              <label className="text-white text-base font-semibold mb-2.5 block">
                 Multistream
               </label>
-              <p className="text-gray-500 text-xs leading-relaxed">
+              <p className="text-gray-400 text-sm leading-relaxed">
                 After creating, use the <span className="text-[#f5a623]">Broadcast</span> button in
                 the room controls to stream to Twitch, YouTube, Kick, or Facebook. Connect your
                 accounts in Settings first.
@@ -389,14 +389,14 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
           ) : (
             <>
               <div className="mb-5">
-                <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-2.5 block">
+                <label className="text-white text-base font-semibold mb-2.5 block">
                   Juke options
                 </label>
                 <div className="space-y-2">
                   <JukeToggle
                     id="juke-record"
                     label="Record the space"
-                    hint="Drops a Juke recording into /live/recordings + auto-casts the listen-back."
+                    hint="Saves it under Recordings, so people can listen back."
                     checked={jukeRecord}
                     disabled={loading}
                     onChange={setJukeRecord}
@@ -404,7 +404,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                   <JukeToggle
                     id="juke-allow-agents"
                     label="Allow agents (ZOE)"
-                    hint="Lets ZOE join silently for note-taking. Activated when ZAO_AUTO_AGENT_JOIN flips on."
+                    hint="Lets ZOE join quietly to take notes."
                     checked={jukeAllowAgents}
                     disabled={loading}
                     onChange={setJukeAllowAgents}
@@ -412,7 +412,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                   <JukeToggle
                     id="juke-announce-cast"
                     label="Announce on Farcaster"
-                    hint="Asks Juke to post a kickoff cast when the space opens."
+                    hint="Posts there when your room opens."
                     checked={jukeAnnounceCast}
                     disabled={loading}
                     onChange={setJukeAnnounceCast}
@@ -420,14 +420,12 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
                 </div>
               </div>
               <div className="mb-6">
-                <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-2.5 block">
-                  Juke notes
+                <label className="text-white text-base font-semibold mb-2.5 block">
+                  Good to know
                 </label>
-                <p className="text-gray-500 text-xs leading-relaxed">
-                  The room lives on Juke. After creating you land on{' '}
-                  <span className="text-[#f5a623]">/live/&#123;id&#125;</span> with the keyless
-                  iframe. Listening is anonymous; speaking prompts Sign In With Farcaster inside the
-                  embed. To create from a non-admin account use{' '}
+                <p className="text-gray-400 text-sm leading-relaxed">
+                  Your room opens on Juke, inside ZAO OS. Anyone can listen without signing in. To
+                  host without an admin account, use{' '}
                   <span className="text-[#f5a623]">/live/create</span> with the team password.
                 </p>
               </div>
@@ -439,7 +437,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2.5 bg-gray-800/50 text-gray-300 rounded-xl text-sm hover:bg-gray-800 transition-colors border border-white/[0.08]"
+              className="flex-1 min-h-[52px] px-4 py-2.5 bg-gray-800/50 text-gray-300 rounded-xl text-base hover:bg-gray-800 transition-colors border border-white/[0.08]"
               disabled={loading}
             >
               Cancel
@@ -447,7 +445,7 @@ export function HostRoomModal({ isOpen, onClose, onCreateRoom }: HostRoomModalPr
             <button
               type="submit"
               disabled={!title.trim() || loading}
-              className="flex-1 px-4 py-2.5 bg-[#f5a623] text-[#0a1628] rounded-xl text-sm font-bold hover:bg-[#ffd700] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-[#f5a623]/20"
+              className="flex-1 min-h-[52px] px-4 py-2.5 bg-[#f5a623] text-[#0a1628] rounded-xl text-base font-bold hover:bg-[#ffd700] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-[#f5a623]/20"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -521,7 +519,7 @@ function JukeToggle({
       />
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-medium text-white">{label}</span>
-        <span className="block text-[11px] text-gray-500 leading-snug mt-0.5">{hint}</span>
+        <span className="block text-sm text-gray-400 leading-snug mt-0.5">{hint}</span>
       </span>
     </label>
   );

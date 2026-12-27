@@ -4,8 +4,8 @@ export function CrossPostingSection() {
   return (
     <section>
       <div className="flex items-center justify-between px-1 mb-3">
-        <p className="text-xs text-gray-500 uppercase tracking-wider">Cross-Posting Channels</p>
-        <span className="text-[10px] text-gray-600">Community broadcasts</span>
+        <p className="text-xl font-semibold tracking-tight text-white">Cross-Posting Channels</p>
+        <span className="text-[13px] text-gray-400">Community broadcasts</span>
       </div>
       <div className="bg-[#0d1b2a] rounded-xl border border-white/[0.08] divide-y divide-gray-800/50">
         {/* Telegram */}
@@ -18,11 +18,11 @@ export function CrossPostingSection() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium text-white">Telegram</p>
-              <span className="px-1.5 py-0.5 rounded-full bg-sky-500/10 text-sky-400 text-[10px] font-medium">
+              <span className="px-1.5 py-0.5 rounded-full bg-sky-500/10 text-sky-400 text-[13px] font-medium">
                 Channel
               </span>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-[13px] text-gray-400 mt-0.5">
               Community posts are automatically shared to the ZAO Telegram channel
             </p>
           </div>
@@ -30,7 +30,7 @@ export function CrossPostingSection() {
             href="https://t.me/thezao"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[10px] text-[#f5a623] hover:text-[#ffd700] transition-colors flex-shrink-0"
+            className="text-[13px] text-[#f5a623] hover:text-[#ffd700] transition-colors flex-shrink-0"
           >
             Join
           </a>
@@ -46,11 +46,11 @@ export function CrossPostingSection() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium text-white">Discord</p>
-              <span className="px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 text-[10px] font-medium">
+              <span className="px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 text-[13px] font-medium">
                 Server
               </span>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-[13px] text-gray-400 mt-0.5">
               Community posts are automatically shared to the ZAO Discord
             </p>
           </div>
@@ -58,7 +58,7 @@ export function CrossPostingSection() {
             href="https://discord.gg/thezao"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[10px] text-[#f5a623] hover:text-[#ffd700] transition-colors flex-shrink-0"
+            className="text-[13px] text-[#f5a623] hover:text-[#ffd700] transition-colors flex-shrink-0"
           >
             Join
           </a>
@@ -74,11 +74,11 @@ export function CrossPostingSection() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium text-white">Farcaster</p>
-              <span className="px-1.5 py-0.5 rounded-full bg-green-500/10 text-green-400 text-[10px] font-medium">
+              <span className="px-1.5 py-0.5 rounded-full bg-green-500/10 text-green-400 text-[13px] font-medium">
                 Connected
               </span>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-[13px] text-gray-400 mt-0.5">
               All approved proposals auto-publish to Farcaster
             </p>
           </div>
@@ -86,12 +86,12 @@ export function CrossPostingSection() {
 
         {/* Admin hint */}
         <div className="px-5 py-3">
-          <p className="text-[10px] text-gray-600">
+          <p className="text-[13px] text-gray-400">
             Approved community proposals with 1000+ Respect automatically cross-post to all
             connected platforms. Admins: configure{' '}
-            <span className="font-mono text-gray-500">TELEGRAM_BOT_TOKEN</span>,{' '}
-            <span className="font-mono text-gray-500">TELEGRAM_CHAT_ID</span>, and{' '}
-            <span className="font-mono text-gray-500">DISCORD_WEBHOOK_URL</span> in env vars.
+            <span className="font-mono text-gray-400">TELEGRAM_BOT_TOKEN</span>,{' '}
+            <span className="font-mono text-gray-400">TELEGRAM_CHAT_ID</span>, and{' '}
+            <span className="font-mono text-gray-400">DISCORD_WEBHOOK_URL</span> in env vars.
           </p>
         </div>
       </div>

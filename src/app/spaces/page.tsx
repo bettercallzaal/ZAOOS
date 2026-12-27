@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/navigation/PageHeader';
 import CategoryFilter from '@/components/spaces/CategoryFilter';
+import { EmptyStage } from '@/components/spaces/EmptyStage';
 import { HostRoomModal, type RoomMode, type RoomTheme } from '@/components/spaces/HostRoomModal';
 import PastRooms from '@/components/spaces/PastRooms';
 import ScheduledRooms from '@/components/spaces/ScheduledRooms';
@@ -302,7 +303,7 @@ function LiveTab({
   hmsRooms: HmsRoomCard[];
   myRooms: Room[];
   otherRooms: Room[];
-  user: { fid: number } | null;
+  user: { fid: number; pfpUrl?: string | null } | null;
   onHost: () => void;
   onJoin: (room: Room) => void;
 }) {
@@ -320,49 +321,7 @@ function LiveTab({
   }
 
   if (stages.length === 0 && jukeRooms.length === 0 && hmsRooms.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="w-16 h-16 rounded-full bg-[#f5a623]/10 flex items-center justify-center mb-5">
-          <svg
-            aria-hidden="true"
-            className="w-8 h-8 text-[#f5a623]"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={1.5}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"
-            />
-          </svg>
-        </div>
-        <h3 className="text-white text-lg font-semibold mb-1">No live stages yet</h3>
-        <p className="text-gray-500 text-sm mb-6 max-w-xs">
-          Start a stage to go live with your community. Listeners can join and request to speak.
-        </p>
-        {user && (
-          <button
-            type="button"
-            onClick={onHost}
-            className="flex items-center gap-2 px-6 py-2.5 bg-[#f5a623] hover:bg-[#ffd700] text-[#0a1628] font-bold rounded-xl transition-colors shadow-lg shadow-[#f5a623]/20"
-          >
-            <svg
-              aria-hidden="true"
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.5}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            Create a Stage
-          </button>
-        )}
-      </div>
-    );
+    return <EmptyStage user={user} onHost={onHost} />;
   }
 
   return (
@@ -372,7 +331,7 @@ function LiveTab({
 
       {myRooms.length > 0 && (
         <section>
-          <h3 className="text-xs font-semibold text-[#f5a623] uppercase tracking-wider mb-3 flex items-center gap-2">
+          <h3 className="text-xl font-semibold tracking-tight text-[#f5a623] mb-3 flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#f5a623] animate-pulse" />
             Your Active Rooms
           </h3>
@@ -385,7 +344,7 @@ function LiveTab({
       )}
       <section>
         {myRooms.length > 0 && (
-          <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+          <h3 className="text-xl font-semibold tracking-tight text-white mb-3">
             All Live Stages
           </h3>
         )}
@@ -436,7 +395,7 @@ function JukeLiveSection({ rooms }: { rooms: JukeRoomCard[] }) {
   });
   return (
     <section>
-      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3 flex items-center gap-2 text-[#855dcd]">
+      <h3 className="text-xl font-semibold tracking-tight mb-3 flex items-center gap-2 text-[#855dcd]">
         <span className="w-1.5 h-1.5 rounded-full bg-[#855dcd] animate-pulse" aria-hidden="true" />
         Live on Juke
       </h3>
@@ -460,7 +419,7 @@ function JukeLiveSection({ rooms }: { rooms: JukeRoomCard[] }) {
               />
               <div className="flex items-start justify-between gap-2 mb-3">
                 <h4
-                  className={`font-bold text-sm leading-tight line-clamp-2 transition-colors ${
+                  className={`font-bold text-lg leading-tight line-clamp-2 transition-colors ${
                     stale
                       ? 'text-gray-400 group-hover:text-gray-200'
                       : 'text-white group-hover:text-[#a78bfa]'
@@ -470,12 +429,12 @@ function JukeLiveSection({ rooms }: { rooms: JukeRoomCard[] }) {
                 </h4>
                 <div className="flex flex-col items-end gap-1 flex-shrink-0">
                   {stale ? (
-                    <span className="inline-flex items-center gap-1 text-amber-400 text-[10px] font-bold uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-1 text-amber-400 text-[13px] font-bold uppercase tracking-wide">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true" />
                       Stale
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-red-400 text-[10px] font-bold uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-1 text-red-400 text-[13px] font-bold uppercase tracking-wide">
                       <span
                         className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"
                         aria-hidden="true"
@@ -483,12 +442,12 @@ function JukeLiveSection({ rooms }: { rooms: JukeRoomCard[] }) {
                       Live
                     </span>
                   )}
-                  <span className="inline-flex items-center text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded-full border border-[#855dcd]/40 bg-[#855dcd]/10 text-[#a78bfa]">
+                  <span className="inline-flex items-center text-[13px] font-bold tracking-wider px-1.5 py-0.5 rounded-full border border-[#855dcd]/40 bg-[#855dcd]/10 text-[#a78bfa]">
                     FC Juke
                   </span>
                 </div>
               </div>
-              <div className="flex items-center justify-between text-xs text-gray-500">
+              <div className="flex items-center justify-between text-sm text-gray-400">
                 <span>
                   {stale
                     ? 'May have ended - tap to check'
@@ -522,7 +481,7 @@ function JukeLiveSection({ rooms }: { rooms: JukeRoomCard[] }) {
 function HmsLiveSection({ rooms }: { rooms: HmsRoomCard[] }) {
   return (
     <section>
-      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3 flex items-center gap-2 text-orange-400">
+      <h3 className="text-xl font-semibold tracking-tight mb-3 flex items-center gap-2 text-orange-400">
         <span className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" aria-hidden="true" />
         Live Video Rooms
       </h3>
@@ -539,23 +498,23 @@ function HmsLiveSection({ rooms }: { rooms: HmsRoomCard[] }) {
               aria-hidden="true"
             />
             <div className="flex items-start justify-between gap-2 mb-3">
-              <h4 className="font-bold text-sm leading-tight line-clamp-2 text-white group-hover:text-orange-300 transition-colors">
+              <h4 className="font-bold text-lg leading-tight line-clamp-2 text-white group-hover:text-orange-300 transition-colors">
                 {r.title || 'Untitled room'}
               </h4>
               <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                <span className="inline-flex items-center gap-1 text-red-400 text-[10px] font-bold uppercase tracking-wide">
+                <span className="inline-flex items-center gap-1 text-red-400 text-[13px] font-bold uppercase tracking-wide">
                   <span
                     className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"
                     aria-hidden="true"
                   />
                   Live
                 </span>
-                <span className="inline-flex items-center text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded-full border border-orange-400/40 bg-orange-400/10 text-orange-300">
+                <span className="inline-flex items-center text-[13px] font-bold tracking-wider px-1.5 py-0.5 rounded-full border border-orange-400/40 bg-orange-400/10 text-orange-300">
                   100ms
                 </span>
               </div>
             </div>
-            <div className="flex items-center justify-between text-xs text-gray-500">
+            <div className="flex items-center justify-between text-sm text-gray-400">
               <span>
                 Hosted by {r.host_name}
                 {r.participant_count > 1 ? ` · ${r.participant_count} in room` : ''}

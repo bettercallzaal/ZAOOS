@@ -82,8 +82,8 @@ describe('botFleet', () => {
     expect(zoe?.status).toBe('live');
   });
 
-  it('includes ZAO Devz', () => {
-    const devz = botFleet.find((b) => b.name === 'ZAO Devz');
+  it('includes ZAO CreatorZ', () => {
+    const devz = botFleet.find((b) => b.name === 'ZAO CreatorZ');
     expect(devz).toBeDefined();
   });
 

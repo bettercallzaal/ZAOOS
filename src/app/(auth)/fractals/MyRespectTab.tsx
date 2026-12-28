@@ -6,6 +6,8 @@
 // members with no linked fid (name<->wallet only) can look themselves up.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Face } from '@/components/members/Face';
+import { usePeople } from './usePeople';
 
 interface LeaderboardEntry {
   rank: number;
@@ -69,6 +71,7 @@ function fmtDate(d: string | null): string {
 }
 
 export function MyRespectTab({ currentFid, initialMember }: Props) {
+  const people = usePeople();
   const [board, setBoard] = useState<LeaderboardEntry[]>([]);
   const [member, setMember] = useState<MemberData | null>(null);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
@@ -212,9 +215,12 @@ export function MyRespectTab({ currentFid, initialMember }: Props) {
                   setMember(null);
                   void fetchMember({ entry: e, wallet: e.wallet || undefined, fid: e.fid || undefined });
                 }}
-                className="min-h-[40px] text-sm px-3 rounded-xl border border-[#f5a623]/30 text-[#f5a623] hover:bg-[#f5a623]/10 transition"
+                className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#f5a623]/30 py-1 pl-1 pr-3 text-sm text-[#f5a623] transition hover:bg-[#f5a623]/10"
               >
-                {e.name} · {fmt(e.totalRespect)}
+                <span className="relative h-9 w-9 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                  <Face src={people.picture(e)} />
+                </span>
+                {people.label(e)} · {fmt(e.totalRespect)}
               </button>
             ))}
           </div>
@@ -242,7 +248,14 @@ export function MyRespectTab({ currentFid, initialMember }: Props) {
         <>
           {/* Hero */}
           <div className="rounded-2xl border border-[#f5a623]/25 bg-gradient-to-b from-[#f5a623]/10 to-transparent p-5 text-center">
-            <p className="text-sm text-[#f5a623]/70">{member.name}</p>
+            <span className="relative mx-auto block h-36 w-36 motion-safe:animate-[drift_5s_ease-in-out_infinite] sm:h-44 sm:w-44">
+              <span className="face-in absolute inset-0 overflow-hidden rounded-full bg-[#0a1628] ring-4 ring-[#f5a623]">
+                <Face src={people.picture({ ...member, wallet: member.wallet_address })} />
+              </span>
+            </span>
+            <p className="mt-4 break-words text-2xl font-bold tracking-tight text-white">
+              {people.label({ ...member, wallet: member.wallet_address })}
+            </p>
             <p className="mt-1 text-5xl font-bold text-white tabular-nums">{fmt(member.total_respect)}</p>
             <p className="text-sm text-gray-400 mt-1">total Respect</p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm">

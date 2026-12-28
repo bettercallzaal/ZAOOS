@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Face } from '@/components/members/Face';
+import { usePeople } from './usePeople';
 
 interface Session {
   id: string;
@@ -33,6 +35,7 @@ interface MatrixData {
 }
 
 export function WeeksTab() {
+  const people = usePeople();
   const [data, setData] = useState<MatrixData | null>(null);
   const [loading, setLoading] = useState(true);
   const [hoveredCell, setHoveredCell] = useState<string | null>(null);
@@ -203,7 +206,7 @@ export function WeeksTab() {
           <div className="inline-block min-w-full">
             {/* Header row with week labels */}
             <div className="flex mb-1">
-              <div className="sticky left-0 z-10 w-24 flex-shrink-0 bg-[#13243a] sm:w-36" />
+              <div className="sticky left-0 z-10 w-32 flex-shrink-0 bg-[#13243a] sm:w-44" />
               {sessions.map((session, i) => (
                 <div
                   key={session.id}
@@ -217,17 +220,22 @@ export function WeeksTab() {
 
             {/* Heatmap rows */}
             {members.map((member) => (
-              <div key={member.name} className="flex mb-px">
+              <div key={member.name} className="mb-1 flex items-center">
                 {/* Member name - sticky column */}
-                <div className="sticky left-0 z-10 w-24 flex-shrink-0 bg-[#13243a] sm:w-36 pr-2 text-left">
+                <div className="sticky left-0 z-10 flex w-32 flex-shrink-0 items-center gap-2 bg-[#13243a] pr-2 text-left sm:w-44">
+                  <span className="relative h-8 w-8 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                    <Face src={people.picture({ name: member.name })} />
+                  </span>
+                  <span className="min-w-0">
                   <span
                     className="text-[13px] text-gray-300 truncate block hover:text-white transition-colors"
                     title={member.name}
                   >
-                    {member.name}
+                    {people.label({ name: member.name })}
                   </span>
                   <span className="text-[13px] text-gray-400">
                     {member.totalRespect.toLocaleString()}
+                  </span>
                   </span>
                 </div>
 

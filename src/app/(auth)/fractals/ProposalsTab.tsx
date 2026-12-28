@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
+import { Face } from '@/components/members/Face';
 import { useAuth } from '@/hooks/useAuth';
 import { formatTimeRemaining, isDeadlinePassed } from '@/lib/format/timeAgo';
 import type { ProposalCategory } from '@/lib/validation/schemas';
@@ -744,8 +745,11 @@ function ProposalCard({
                 </span>
               )}
               {/* Author */}
-              <span className="text-[13px] text-gray-400">
-                by {p.author?.display_name || p.author?.username || 'Unknown'}
+              <span className="flex items-center gap-2 text-sm text-gray-300">
+                <span className="relative h-8 w-8 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                  <Face src={p.author?.pfp_url} />
+                </span>
+                {p.author?.display_name || p.author?.username || 'Unknown'}
               </span>
               {/* Time remaining */}
               {p.closes_at && !expired && (

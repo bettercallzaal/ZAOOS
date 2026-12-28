@@ -196,15 +196,24 @@ body {
   }
 }
 
-/* Fractals: the turn to speak goes round the table, and last week's bars grow */
-@keyframes seat-turn {
-  0%,
-  33%,
-  100% {
-    opacity: 0.25;
+/* Fractals and Members: faces arrive, drift and pass by, and last week's bars grow */
+@keyframes face-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
   }
-  12% {
-    opacity: 0.9;
+}
+.face-in {
+  animation: face-in 0.5s ease-out backwards;
+}
+@keyframes drift {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes pass-by {
+  to {
+    transform: translateX(-50%);
   }
 }
 @keyframes bar-grow {
@@ -223,7 +232,8 @@ body {
   .animate-fade-in,
   .animate-toast-in,
   .animate-toast-out,
-  .animate-spin {
+  .animate-spin,
+  .face-in {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }

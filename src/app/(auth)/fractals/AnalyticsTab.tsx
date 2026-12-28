@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Face } from '@/components/members/Face';
+import { usePeople } from './usePeople';
 
 interface Overview {
   totalRespect: number;
@@ -85,6 +87,7 @@ interface AnalyticsData {
 }
 
 export function AnalyticsTab() {
+  const people = usePeople();
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -241,10 +244,17 @@ export function AnalyticsTab() {
                 className="w-full flex items-center gap-2 text-left hover:bg-white/5 rounded-lg px-1 py-0.5 transition-colors"
               >
                 <span className="w-5 text-[13px] text-gray-400 text-right">{i + 1}</span>
+                <span className="relative h-10 w-10 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                  <Face src={people.picture({ name: member.name })} />
+                </span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-white truncate">{member.name}</span>
-                    <span className="text-[13px] text-gray-400">{member.sessions}s</span>
+                    <span className="text-sm text-white truncate">
+                      {people.label({ name: member.name })}
+                    </span>
+                    <span className="hidden text-[13px] text-gray-400 min-[380px]:inline">
+                      {member.sessions}s
+                    </span>
                   </div>
                   <div className="h-1.5 bg-[#0a1628] rounded-full mt-0.5 overflow-hidden">
                     <div className="h-full rounded-full flex">
@@ -291,7 +301,12 @@ export function AnalyticsTab() {
             {topHosters.slice(0, 5).map((h, i) => (
               <div key={h.name} className="flex items-center gap-2 text-sm">
                 <span className="w-5 text-gray-400 text-right">{i + 1}</span>
-                <span className="flex-1 text-gray-300 truncate">{h.name}</span>
+                <span className="relative h-10 w-10 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                  <Face src={people.picture({ name: h.name })} />
+                </span>
+                <span className="flex-1 text-base text-gray-200 truncate">
+                  {people.label({ name: h.name })}
+                </span>
                 <span className="tabular-nums text-[#f5a623]">{h.value}</span>
               </div>
             ))}

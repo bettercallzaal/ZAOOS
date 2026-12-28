@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { usePeople } from '@/app/(auth)/fractals/usePeople';
+import { Face } from '@/components/members/Face';
 import { useVisibleInterval } from '@/hooks/useVisibleInterval';
 
 interface Participant {
@@ -75,6 +77,7 @@ function LevelIndicator({ currentLevel }: { currentLevel: number }) {
 }
 
 function SessionCard({ session }: { session: LiveSession }) {
+  const people = usePeople();
   const status = STATUS_STYLES[session.status] || STATUS_STYLES.active;
   const participants = session.participants || [];
   const currentLevel = session.current_level || 6;
@@ -132,12 +135,15 @@ function SessionCard({ session }: { session: LiveSession }) {
             <p className="text-[13px] text-gray-400 mb-1">
               Participants ({participants.length})
             </p>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-2">
               {participants.map((p, i) => (
                 <span
                   key={p.user_id || i}
-                  className="text-[13px] text-gray-300 bg-white/5 px-2 py-0.5 rounded-full"
+                  className="flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 text-sm text-gray-200"
                 >
+                  <span className="relative h-10 w-10 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                    <Face src={people.picture({ discord: p.user_id })} />
+                  </span>
                   {p.display_name}
                   {p.level != null && <span className="text-[#f5a623] ml-1">L{p.level}</span>}
                 </span>

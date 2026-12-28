@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { Face } from '@/components/members/Face';
+import { Podium } from './Podium';
+import { usePeople } from './usePeople';
 
 interface LeaderboardEntry {
   rank: number;
@@ -26,6 +29,7 @@ interface Props {
 }
 
 export function FractalLeaderboardTab({ currentFid, onViewMember }: Props) {
+  const people = usePeople();
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -91,11 +95,34 @@ export function FractalLeaderboardTab({ currentFid, onViewMember }: Props) {
     { key: 'fractalCount', label: 'Sessions' },
   ];
 
+  // The first three stand on the podium, unless someone is being looked up.
+  const podium = !search && filtered.length > 3 ? filtered.slice(0, 3) : [];
+  const unit = sortBy === 'fractalCount' ? 'sessions' : 'Respect';
+
   // Percentile (top X%)
   const percentile = me ? Math.round((me.rank / me.totalMembers) * 100) : 0;
 
   return (
     <div className="pt-2 space-y-3">
+      {podium.length > 0 && (
+        <div className="rounded-[28px] bg-[#13243a] px-4 pb-5 pt-6 sm:px-8">
+          <div className="mx-auto max-w-lg">
+          <Podium
+            top={podium.map((e) => ({
+              id: e.name,
+              name: e.name,
+              label: people.label(e),
+              picture: people.picture(e),
+              place: ['1st', '2nd', '3rd'][e.rank - 1],
+              value: (e[sortBy] ?? 0).toLocaleString(),
+              unit,
+            }))}
+            onOpen={(name) => onViewMember?.(name)}
+          />
+          </div>
+        </div>
+      )}
+
       {/* My Stats Card */}
       {!me && !loading && (
         <div className="bg-[#13243a] rounded-xl border border-white/10 p-4 text-center text-gray-400 text-sm">
@@ -105,11 +132,14 @@ export function FractalLeaderboardTab({ currentFid, onViewMember }: Props) {
       {me && (
         <div className="bg-gradient-to-br from-[#f5a623]/10 to-[#0d1b2a] rounded-xl border border-[#f5a623]/20 p-4">
           <div className="flex items-center justify-between mb-3">
-            <div>
-              <p className="text-sm text-[#f5a623] font-medium">
-                Your Stats
-              </p>
-              <p className="text-lg font-bold text-white">{me.name}</p>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="relative h-16 w-16 flex-none overflow-hidden rounded-full bg-[#0a1628] ring-2 ring-[#f5a623]">
+                <Face src={people.picture(me)} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[#f5a623]">You</p>
+                <p className="truncate text-xl font-bold text-white">{people.label(me)}</p>
+              </div>
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold text-[#f5a623]">#{me.rank}</p>
@@ -236,7 +266,7 @@ export function FractalLeaderboardTab({ currentFid, onViewMember }: Props) {
 
       {/* Entries */}
       <div className="space-y-1">
-        {filtered.map((entry) => {
+        {filtered.slice(podium.length).map((entry) => {
           const isMe = entry.fid === currentFid;
           return (
             <div
@@ -254,16 +284,19 @@ export function FractalLeaderboardTab({ currentFid, onViewMember }: Props) {
               }
               role={onViewMember ? 'button' : undefined}
               tabIndex={onViewMember ? 0 : undefined}
-              className={`flex items-center gap-2 min-h-[56px] px-3 py-2 rounded-2xl transition-colors ${
+              className={`flex items-center gap-2 min-h-[64px] px-3 py-2 rounded-2xl transition-colors ${
                 onViewMember ? 'cursor-pointer hover:bg-[#f5a623]/10' : ''
               } ${isMe ? 'bg-[#f5a623]/10 border border-[#f5a623]/20' : 'bg-[#13243a]'}`}
             >
               <span className="w-7 text-sm text-gray-400 text-center">
                 {entry.rank <= 3 ? ['1st', '2nd', '3rd'][entry.rank - 1] : `#${entry.rank}`}
               </span>
+              <span className="relative h-12 w-12 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                <Face src={people.picture(entry)} />
+              </span>
               <div className="flex-1 min-w-0">
                 <p className="text-base text-white truncate">
-                  {entry.name}
+                  {people.label(entry)}
                   {isMe && <span className="ml-1 text-[13px] text-[#f5a623]">you</span>}
                 </p>
                 <p className="text-[13px] text-gray-400">

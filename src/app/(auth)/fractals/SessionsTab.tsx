@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Face } from '@/components/members/Face';
+import { usePeople } from './usePeople';
 
 interface FractalScore {
   id: string;
@@ -36,6 +38,9 @@ interface Props {
 }
 
 export function SessionsTab({ isAdmin }: Props) {
+  const people = usePeople();
+  const picture = (sc: FractalScore) =>
+    people.picture({ name: sc.member_name, wallet: sc.wallet_address });
   const [sessions, setSessions] = useState<FractalSession[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -155,7 +160,25 @@ export function SessionsTab({ isAdmin }: Props) {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-400">{session.participant_count} members</span>
+                  <span className="text-right">
+                    <span className="hidden justify-end -space-x-2 min-[380px]:flex">
+                      {sorted
+                        .map((sc) => ({ id: sc.id, src: picture(sc) }))
+                        .filter((sc) => sc.src)
+                        .slice(0, 4)
+                        .map((sc) => (
+                          <span
+                            key={sc.id}
+                            className="relative h-9 w-9 overflow-hidden rounded-full bg-[#0a1628] ring-2 ring-[#13243a]"
+                          >
+                            <Face src={sc.src} />
+                          </span>
+                        ))}
+                    </span>
+                    <span className="text-sm text-gray-400">
+                      {session.participant_count} members
+                    </span>
+                  </span>
                   <svg
                     className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                     viewBox="0 0 24 24"
@@ -177,8 +200,11 @@ export function SessionsTab({ isAdmin }: Props) {
                       >
                         {RANK_LABELS[score.rank - 1] ?? `#${score.rank}`}
                       </span>
-                      <span className="flex-1 text-sm text-gray-200 truncate">
-                        {score.member_name}
+                      <span className="relative h-11 w-11 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                        <Face src={picture(score)} />
+                      </span>
+                      <span className="flex-1 text-base text-gray-200 truncate">
+                        {people.label({ name: score.member_name, wallet: score.wallet_address })}
                       </span>
                       <span className="text-sm tabular-nums text-[#f5a623]">{score.score} R</span>
                     </div>

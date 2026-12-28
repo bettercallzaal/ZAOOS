@@ -98,7 +98,7 @@ function timeRemaining(createdAt: string): string {
 
 function ProposalSkeleton() {
   return (
-    <div className="bg-[#0d1b2a] rounded-xl p-4 border border-white/[0.08] animate-pulse space-y-3">
+    <div className="bg-[#13243a] rounded-3xl p-5 border border-white/[0.08] animate-pulse space-y-3">
       <div className="flex items-center gap-2">
         <div className="h-5 w-16 bg-gray-700 rounded-full" />
         <div className="h-5 w-14 bg-gray-700 rounded-full" />
@@ -139,7 +139,7 @@ function VoteBar({ votes }: { votes: VoteAgg }) {
           <div className="h-full w-full bg-gray-700 rounded-full" />
         )}
       </div>
-      <div className="flex justify-between text-[10px]">
+      <div className="flex justify-between text-[13px]">
         <span className="text-green-400">
           Yes: {votes.yes_count} ({votes.yes_weight.toLocaleString()} R)
         </span>
@@ -171,7 +171,7 @@ function VoteButtons({
   // Not authenticated or no discord_id
   if (!userDiscordId) {
     return (
-      <p className="text-[10px] text-gray-500 italic">
+      <p className="text-[13px] text-gray-400 italic">
         Link your Discord account in Settings to vote
       </p>
     );
@@ -205,7 +205,7 @@ function VoteButtons({
               key={v}
               onClick={() => handleVote(v)}
               disabled={isDisabled}
-              className={`text-[11px] font-medium px-3 py-1 rounded-full border transition-all duration-200 capitalize ${
+              className={`text-[13px] font-medium px-3 py-1 rounded-full border transition-all duration-200 capitalize ${
                 isActive ? styles.active : styles.base
               } ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
@@ -249,7 +249,7 @@ function VoteButtons({
         })}
       </div>
       {proposal.userVote && (
-        <p className="text-[10px] text-gray-500">
+        <p className="text-[13px] text-gray-400">
           You voted:{' '}
           <span
             className={
@@ -264,7 +264,7 @@ function VoteButtons({
           </span>
         </p>
       )}
-      {error && <p className="text-[10px] text-red-400">{error}</p>}
+      {error && <p className="text-[13px] text-red-400">{error}</p>}
     </div>
   );
 }
@@ -289,32 +289,32 @@ function ProposalCard({
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
 
   return (
-    <div className="bg-[#0d1b2a] rounded-xl p-4 border border-white/[0.08] hover:border-white/[0.08] transition-colors space-y-3">
+    <div className="bg-[#13243a] rounded-3xl p-5 border border-white/[0.08] hover:border-white/[0.08] transition-colors space-y-3">
       {/* Header: badges */}
       <div className="flex items-center gap-2 flex-wrap">
         <span
-          className={`text-[10px] font-medium px-2 py-0.5 rounded-full border capitalize ${typeColor}`}
+          className={`text-[13px] font-medium px-2 py-0.5 rounded-full border capitalize ${typeColor}`}
         >
           {proposal.proposal_type}
         </span>
         <span
-          className={`text-[10px] font-medium px-2 py-0.5 rounded-full border capitalize ${statusColor}`}
+          className={`text-[13px] font-medium px-2 py-0.5 rounded-full border capitalize ${statusColor}`}
         >
           {proposal.status}
         </span>
         {proposal.funding_amount != null && (
-          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border bg-yellow-500/10 text-yellow-400 border-yellow-500/30">
+          <span className="text-[13px] font-medium px-2 py-0.5 rounded-full border bg-yellow-500/10 text-yellow-400 border-yellow-500/30">
             ${proposal.funding_amount.toLocaleString()}
           </span>
         )}
       </div>
 
       {/* Title */}
-      <h3 className="text-sm font-semibold text-white leading-snug">{proposal.title}</h3>
+      <h3 className="text-xl font-semibold tracking-tight text-white leading-snug">{proposal.title}</h3>
 
       {/* Description */}
       {cleanDesc && (
-        <p className="text-xs text-gray-400 leading-relaxed">{truncate(cleanDesc, 200)}</p>
+        <p className="text-sm text-gray-400 leading-relaxed">{truncate(cleanDesc, 200)}</p>
       )}
 
       {/* Project link for curate type */}
@@ -323,7 +323,7 @@ function ProposalCard({
           href={proposal.project_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-[11px] text-[#f5a623]/80 hover:text-[#f5a623] transition-colors"
+          className="inline-flex items-center gap-1.5 text-[13px] text-[#f5a623]/80 hover:text-[#f5a623] transition-colors"
         >
           <svg
             className="w-3.5 h-3.5"
@@ -349,7 +349,7 @@ function ProposalCard({
       <VoteButtons proposal={proposal} userDiscordId={userDiscordId} onVote={onVote} />
 
       {/* Footer: metadata */}
-      <div className="flex items-center justify-between text-[10px] text-gray-500 pt-1">
+      <div className="flex items-center justify-between text-[13px] text-gray-400 pt-1">
         <div className="flex items-center gap-3">
           <span>
             {proposal.votes.total_votes} vote{proposal.votes.total_votes !== 1 ? 's' : ''}
@@ -357,7 +357,7 @@ function ProposalCard({
           <span>{proposal.votes.total_weight.toLocaleString()} Respect</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="font-mono text-gray-600">{proposal.author_id.slice(0, 6)}...</span>
+          <span className="font-mono text-gray-400">{proposal.author_id.slice(0, 6)}...</span>
           {proposal.status === 'active' ? (
             <span className="text-green-400/70">{timeRemaining(proposal.created_at)}</span>
           ) : (
@@ -484,7 +484,7 @@ export function DiscordProposals() {
         <h2 className="text-sm font-bold text-indigo-400 uppercase tracking-wide">
           Discord Proposals
         </h2>
-        <span className="text-[10px] text-gray-500 bg-gray-800 px-2 py-0.5 rounded-full">
+        <span className="text-[13px] text-gray-400 bg-gray-800 px-2 py-0.5 rounded-full">
           Respect-Weighted
         </span>
       </div>
@@ -496,10 +496,10 @@ export function DiscordProposals() {
             <button
               key={f.id}
               onClick={() => setStatusFilter(f.id)}
-              className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${
+              className={`text-[13px] px-2.5 py-1 rounded-full border transition-colors ${
                 statusFilter === f.id
                   ? 'bg-[#f5a623]/15 text-[#f5a623] border-[#f5a623]/40'
-                  : 'bg-gray-800/50 text-gray-500 border-white/[0.08] hover:text-gray-300 hover:border-gray-600'
+                  : 'bg-gray-800/50 text-gray-400 border-white/[0.08] hover:text-gray-300 hover:border-gray-600'
               }`}
             >
               {f.label}
@@ -514,10 +514,10 @@ export function DiscordProposals() {
             <button
               key={s.id}
               onClick={() => setSortMode(s.id)}
-              className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${
+              className={`text-[13px] px-2.5 py-1 rounded-full border transition-colors ${
                 sortMode === s.id
                   ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/40'
-                  : 'bg-gray-800/50 text-gray-500 border-white/[0.08] hover:text-gray-300 hover:border-gray-600'
+                  : 'bg-gray-800/50 text-gray-400 border-white/[0.08] hover:text-gray-300 hover:border-gray-600'
               }`}
             >
               {s.label}
@@ -547,9 +547,9 @@ export function DiscordProposals() {
 
       {/* Empty state */}
       {!loading && !error && sorted.length === 0 && (
-        <div className="bg-[#0d1b2a] rounded-xl p-6 border border-white/[0.08] text-center">
-          <p className="text-sm text-gray-500">No Discord proposals found</p>
-          <p className="text-[11px] text-gray-600 mt-1">
+        <div className="bg-[#13243a] rounded-xl p-6 border border-white/[0.08] text-center">
+          <p className="text-sm text-gray-400">No Discord proposals found</p>
+          <p className="text-[13px] text-gray-400 mt-1">
             Proposals created via the Discord bot will appear here
           </p>
         </div>

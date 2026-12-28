@@ -187,7 +187,7 @@ export function CreateWeeklyPoll({ isAdmin }: { isAdmin: boolean }) {
 
       {/* Preview + create */}
       {showPreview && (
-        <div className="bg-[#0d1b2a] rounded-xl p-4 border border-[#f5a623]/20 space-y-3">
+        <div className="bg-[#13243a] rounded-3xl p-5 border border-[#f5a623]/20 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[#f5a623]">Weekly Poll Preview</h3>
             <button
@@ -196,7 +196,7 @@ export function CreateWeeklyPoll({ isAdmin }: { isAdmin: boolean }) {
                 setError(null);
                 setSuccess(null);
               }}
-              className="text-xs text-gray-500 hover:text-gray-300"
+              className="text-sm text-gray-400 hover:text-gray-300"
             >
               Cancel
             </button>
@@ -207,7 +207,7 @@ export function CreateWeeklyPoll({ isAdmin }: { isAdmin: boolean }) {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-[#f5a623]/50 focus:outline-none"
+            className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:border-[#f5a623]/50 focus:outline-none"
           />
 
           {/* Editable body */}
@@ -215,19 +215,19 @@ export function CreateWeeklyPoll({ isAdmin }: { isAdmin: boolean }) {
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={3}
-            className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-[#f5a623]/50 focus:outline-none resize-none"
+            className="w-full bg-[#0a1628] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:border-[#f5a623]/50 focus:outline-none resize-none"
           />
 
           {/* Choices preview */}
           <div className="space-y-1">
-            <p className="text-[10px] text-gray-500 uppercase tracking-wider">
+            <p className="text-[13px] text-gray-400">
               Choices ({choices.length})
             </p>
             <div className="grid gap-1">
               {choices.map((choice, i) => (
                 <div
                   key={i}
-                  className="text-xs text-gray-400 bg-[#0a1628] rounded-lg px-3 py-1.5 border border-white/[0.08]"
+                  className="text-sm text-gray-400 bg-[#0a1628] rounded-lg px-3 py-1.5 border border-white/[0.08]"
                 >
                   {choice}
                 </div>
@@ -236,16 +236,16 @@ export function CreateWeeklyPoll({ isAdmin }: { isAdmin: boolean }) {
           </div>
 
           {/* Duration */}
-          <div className="flex items-center gap-2 text-[10px] text-gray-500">
+          <div className="flex items-center gap-2 text-[13px] text-gray-400">
             <span>Start: {formatDateShort(startTime)}</span>
             <span>&rarr;</span>
             <span>End: {formatDateShort(endTime)}</span>
-            <span className="text-gray-600">({durationDays} days)</span>
+            <span className="text-gray-400">({durationDays} days)</span>
           </div>
 
           {/* Error / Success */}
-          {error && <p className="text-xs text-red-400">{error}</p>}
-          {success && <p className="text-xs text-green-400">{success}</p>}
+          {error && <p className="text-sm text-red-400">{error}</p>}
+          {success && <p className="text-sm text-green-400">{success}</p>}
 
           {/* Action buttons */}
           <div className="flex gap-2">
@@ -258,7 +258,7 @@ export function CreateWeeklyPoll({ isAdmin }: { isAdmin: boolean }) {
                 {creating ? 'Creating...' : 'Create on Snapshot'}
               </button>
             ) : (
-              <p className="flex-1 text-xs text-gray-500 self-center">
+              <p className="flex-1 text-sm text-gray-400 self-center">
                 Connect wallet to create directly
               </p>
             )}

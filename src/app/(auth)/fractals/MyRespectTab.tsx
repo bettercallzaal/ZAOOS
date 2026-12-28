@@ -6,6 +6,8 @@
 // members with no linked fid (name<->wallet only) can look themselves up.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Face } from '@/components/members/Face';
+import { usePeople } from './usePeople';
 
 interface LeaderboardEntry {
   rank: number;
@@ -69,6 +71,7 @@ function fmtDate(d: string | null): string {
 }
 
 export function MyRespectTab({ currentFid, initialMember }: Props) {
+  const people = usePeople();
   const [board, setBoard] = useState<LeaderboardEntry[]>([]);
   const [member, setMember] = useState<MemberData | null>(null);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
@@ -188,19 +191,19 @@ export function MyRespectTab({ currentFid, initialMember }: Props) {
   }, [lookup, ranked]);
 
   if (loading) {
-    return <div className="py-10 text-center text-gray-500 text-sm">Loading your Respect...</div>;
+    return <div className="py-10 text-center text-gray-400 text-sm">Loading your Respect...</div>;
   }
 
   return (
     <div className="space-y-4">
       {/* Lookup - always available so you can view any member, defaults to you */}
-      <div className="rounded-xl border border-white/[0.08] bg-[#0d1b2a] p-3">
+      <div>
         <input
           type="text"
           value={lookup}
           onChange={(e) => setLookup(e.target.value)}
-          placeholder={member ? `Viewing ${member.name} - search another member...` : 'Find yourself by name or wallet...'}
-          className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/40 outline-none focus:border-[#f5a623]/50"
+          placeholder={member ? 'Find another member' : 'Find yourself by name or wallet'}
+          className="w-full bg-[#13243a] border border-white/[0.08] rounded-xl h-12 px-4 text-base text-white placeholder-gray-400 outline-none focus:border-[#f5a623]/50"
         />
         {lookupMatches.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -212,9 +215,12 @@ export function MyRespectTab({ currentFid, initialMember }: Props) {
                   setMember(null);
                   void fetchMember({ entry: e, wallet: e.wallet || undefined, fid: e.fid || undefined });
                 }}
-                className="text-xs px-2 py-1 rounded border border-[#f5a623]/30 text-[#f5a623] hover:bg-[#f5a623]/10 transition"
+                className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#f5a623]/30 py-1 pl-1 pr-3 text-sm text-[#f5a623] transition hover:bg-[#f5a623]/10"
               >
-                {e.name} · {fmt(e.totalRespect)}
+                <span className="relative h-9 w-9 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                  <Face src={people.picture(e)} />
+                </span>
+                {people.label(e)} · {fmt(e.totalRespect)}
               </button>
             ))}
           </div>
@@ -222,17 +228,17 @@ export function MyRespectTab({ currentFid, initialMember }: Props) {
       </div>
 
       {loadingMember && (
-        <div className="py-8 text-center text-gray-500 text-sm">Loading member...</div>
+        <div className="py-8 text-center text-gray-400 text-sm">Loading member...</div>
       )}
 
       {!loadingMember && notFound && (
-        <div className="rounded-xl border border-white/[0.08] bg-[#0d1b2a] p-6 text-center">
+        <div className="rounded-xl border border-white/[0.08] bg-[#13243a] p-6 text-center">
           <p className="text-sm text-gray-300">
             {currentFid > 0
               ? "Your Farcaster account isn't linked to a Respect record yet."
               : 'No Respect record found.'}
           </p>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-sm text-gray-400 mt-2">
             Search by your name or wallet above to find your Respect, or ask an admin to link your fid.
           </p>
         </div>
@@ -242,10 +248,17 @@ export function MyRespectTab({ currentFid, initialMember }: Props) {
         <>
           {/* Hero */}
           <div className="rounded-2xl border border-[#f5a623]/25 bg-gradient-to-b from-[#f5a623]/10 to-transparent p-5 text-center">
-            <p className="text-xs uppercase tracking-wider text-[#f5a623]/70">{member.name}</p>
+            <span className="relative mx-auto block h-36 w-36 motion-safe:animate-[drift_5s_ease-in-out_infinite] sm:h-44 sm:w-44">
+              <span className="face-in absolute inset-0 overflow-hidden rounded-full bg-[#0a1628] ring-4 ring-[#f5a623]">
+                <Face src={people.picture({ ...member, wallet: member.wallet_address })} />
+              </span>
+            </span>
+            <p className="mt-4 break-words text-2xl font-bold tracking-tight text-white">
+              {people.label({ ...member, wallet: member.wallet_address })}
+            </p>
             <p className="mt-1 text-5xl font-bold text-white tabular-nums">{fmt(member.total_respect)}</p>
-            <p className="text-xs text-gray-400 mt-1">total Respect</p>
-            <div className="mt-3 flex items-center justify-center gap-3 text-xs">
+            <p className="text-sm text-gray-400 mt-1">total Respect</p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm">
               {rank !== null && (
                 <span className="px-2.5 py-1 rounded-full border border-[#f5a623]/40 text-[#f5a623]">
                   Rank #{rank}{totalMembers ? ` of ${totalMembers}` : ''}
@@ -257,13 +270,13 @@ export function MyRespectTab({ currentFid, initialMember }: Props) {
                 </span>
               )}
               {member.first_respect_at && (
-                <span className="text-gray-500">since {fmtDate(member.first_respect_at)}</span>
+                <span className="text-gray-400">since {fmtDate(member.first_respect_at)}</span>
               )}
             </div>
           </div>
 
           {/* Category breakdown */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Cat label="Fractal" value={member.fractal_respect} tone="gold" />
             <Cat label="Events" value={member.event_respect} tone="blue" />
             <Cat label="Hosting" value={member.hosting_respect} tone="blue" />
@@ -273,23 +286,23 @@ export function MyRespectTab({ currentFid, initialMember }: Props) {
           </div>
 
           {/* Ledger */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0d1b2a] overflow-hidden">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#13243a] overflow-hidden">
             <div className="px-4 py-2.5 border-b border-white/[0.06] flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-white">Respect history</h3>
-              <span className="text-[11px] text-gray-500">{ledger.length} entries</span>
+              <h3 className="text-xl font-semibold tracking-tight text-white">Respect history</h3>
+              <span className="text-[13px] text-gray-400">{ledger.length} entries</span>
             </div>
             {ledger.length === 0 ? (
-              <p className="px-4 py-6 text-center text-xs text-gray-500">No history yet.</p>
+              <p className="px-4 py-6 text-center text-sm text-gray-400">No history yet.</p>
             ) : (
               <div className="divide-y divide-white/[0.04] max-h-[60vh] overflow-y-auto">
                 {ledger.map((row, i) => (
                   <div key={`${row.date}-${i}`} className="px-4 py-2.5 flex items-center gap-3">
-                    <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded border flex-shrink-0 ${SOURCE_STYLE[row.source]}`}>
+                    <span className={`text-[13px] font-semibold px-1.5 py-0.5 rounded border flex-shrink-0 ${SOURCE_STYLE[row.source]}`}>
                       {row.source.toUpperCase()}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs text-white truncate">{row.detail}</p>
-                      <p className="text-[10px] text-gray-500">{row.type}{row.date ? ` · ${fmtDate(row.date)}` : ''}</p>
+                      <p className="text-sm text-white">{row.detail}</p>
+                      <p className="text-[13px] text-gray-400">{row.type}{row.date ? ` · ${fmtDate(row.date)}` : ''}</p>
                     </div>
                     <span className="text-sm font-semibold text-[#f5a623] tabular-nums flex-shrink-0">
                       +{fmt(row.amount)}
@@ -315,7 +328,7 @@ function Cat({ label, value, tone }: { label: string; value: number; tone: 'gold
   return (
     <div className={`rounded-xl border bg-black/20 px-3 py-2.5 text-center ${toneClass}`}>
       <div className="text-lg font-bold tabular-nums">{fmt(value)}</div>
-      <div className="text-[10px] text-gray-400 mt-0.5">{label}</div>
+      <div className="text-[13px] text-gray-400 mt-0.5">{label}</div>
     </div>
   );
 }

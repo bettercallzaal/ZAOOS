@@ -44,7 +44,7 @@ export function EventsCalendar() {
     return (
       <div className="space-y-2 pt-2">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-20 bg-[#0d1b2a] rounded-xl animate-pulse" />
+          <div key={i} className="h-20 bg-[#13243a] rounded-xl animate-pulse" />
         ))}
       </div>
     );
@@ -54,7 +54,7 @@ export function EventsCalendar() {
     return (
       <div className="text-center py-12">
         <p className="text-red-400 text-sm">Failed to load events</p>
-        <p className="text-xs text-gray-600 mt-1">{error}</p>
+        <p className="text-sm text-gray-400 mt-1">{error}</p>
       </div>
     );
   }
@@ -64,7 +64,7 @@ export function EventsCalendar() {
       <div className="text-center py-12">
         <div className="text-3xl mb-3 opacity-50">
           <svg
-            className="w-10 h-10 mx-auto text-gray-600"
+            className="w-10 h-10 mx-auto text-gray-400"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -78,8 +78,8 @@ export function EventsCalendar() {
           </svg>
         </div>
         <p className="text-gray-400 text-sm font-medium">No events scheduled</p>
-        <p className="text-xs text-gray-600 mt-1">
-          Check back later — events will appear here when scheduled via Discord.
+        <p className="text-sm text-gray-400 mt-1">
+          Check back later, events will appear here when scheduled via Discord.
         </p>
       </div>
     );
@@ -98,7 +98,7 @@ export function EventsCalendar() {
         return (
           <div
             key={evt.id}
-            className={`bg-[#0d1b2a] rounded-xl border overflow-hidden transition-colors ${
+            className={`bg-[#13243a] rounded-xl border overflow-hidden transition-colors ${
               evt.is_within_24h ? 'border-[#f5a623]/40 bg-[#f5a623]/5' : 'border-white/[0.08]'
             }`}
           >
@@ -106,26 +106,26 @@ export function EventsCalendar() {
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium text-white truncate">{evt.name}</h3>
+                    <h3 className="text-base font-semibold text-white truncate">{evt.name}</h3>
                     {evt.is_today && (
-                      <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider bg-[#f5a623]/20 text-[#f5a623] px-1.5 py-0.5 rounded">
+                      <span className="shrink-0 text-[13px] font-bold bg-[#f5a623]/20 text-[#f5a623] px-1.5 py-0.5 rounded">
                         Today
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-sm text-gray-400 mt-0.5">
                     {evt.day_of_week}s at {evt.time} {evt.timezone}
                     {evt.channel_name && (
-                      <span className="text-gray-600"> · #{evt.channel_name}</span>
+                      <span className="text-gray-400"> · #{evt.channel_name}</span>
                     )}
                   </p>
                   {evt.description && (
-                    <p className="text-xs text-gray-400 mt-1 line-clamp-2">{evt.description}</p>
+                    <p className="text-sm text-gray-400 mt-1 line-clamp-2">{evt.description}</p>
                   )}
                 </div>
                 <div className="text-right shrink-0">
                   <p
-                    className={`text-sm font-mono font-bold ${
+                    className={`text-sm tabular-nums font-bold ${
                       evt.reminders.within1h
                         ? 'text-red-400'
                         : evt.reminders.within6h
@@ -137,7 +137,7 @@ export function EventsCalendar() {
                   >
                     {evt.countdown}
                   </p>
-                  <p className="text-[10px] text-gray-600 mt-0.5">{dateStr}</p>
+                  <p className="text-[13px] text-gray-400 mt-0.5">{dateStr}</p>
                 </div>
               </div>
 
@@ -145,8 +145,8 @@ export function EventsCalendar() {
               {evt.is_within_24h && (
                 <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/[0.08]">
                   <div
-                    className={`flex items-center gap-1 text-[10px] ${
-                      evt.reminders.within24h ? 'text-[#f5a623]' : 'text-gray-700'
+                    className={`flex items-center gap-1 text-[13px] ${
+                      evt.reminders.within24h ? 'text-[#f5a623]' : 'text-gray-400'
                     }`}
                   >
                     <span
@@ -157,8 +157,8 @@ export function EventsCalendar() {
                     24h
                   </div>
                   <div
-                    className={`flex items-center gap-1 text-[10px] ${
-                      evt.reminders.within6h ? 'text-orange-400' : 'text-gray-700'
+                    className={`flex items-center gap-1 text-[13px] ${
+                      evt.reminders.within6h ? 'text-orange-400' : 'text-gray-400'
                     }`}
                   >
                     <span
@@ -169,8 +169,8 @@ export function EventsCalendar() {
                     6h
                   </div>
                   <div
-                    className={`flex items-center gap-1 text-[10px] ${
-                      evt.reminders.within1h ? 'text-red-400' : 'text-gray-700'
+                    className={`flex items-center gap-1 text-[13px] ${
+                      evt.reminders.within1h ? 'text-red-400' : 'text-gray-400'
                     }`}
                   >
                     <span

@@ -83,7 +83,7 @@ export default function ZounzProposals() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[#f5a623]/20 bg-[#0d1b2a] p-4 animate-pulse">
+      <div className="rounded-2xl border border-[#f5a623]/20 bg-[#13243a] p-4 animate-pulse">
         <div className="h-6 bg-gray-700 rounded w-48 mb-3" />
         <div className="h-4 bg-gray-700 rounded w-32 mb-2" />
         <div className="h-10 bg-gray-700 rounded w-full" />
@@ -93,7 +93,7 @@ export default function ZounzProposals() {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-500/20 bg-[#0d1b2a] p-4">
+      <div className="rounded-2xl border border-red-500/20 bg-[#13243a] p-4">
         <p className="text-red-400 text-sm">Failed to load ZOUNZ governance: {error}</p>
         <a
           href={VOTE_URL}
@@ -137,7 +137,7 @@ export default function ZounzProposals() {
   };
 
   return (
-    <div className="rounded-2xl border border-[#f5a623]/20 bg-[#0d1b2a] p-4 space-y-4">
+    <div className="rounded-2xl border border-[#f5a623]/20 bg-[#13243a] p-4 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -157,30 +157,30 @@ export default function ZounzProposals() {
           </svg>
           <h3 className="text-[#f5a623] font-bold text-base">ZOUNZ On-Chain Governance</h3>
         </div>
-        <span className="text-xs text-gray-500 bg-gray-800 px-2 py-1 rounded-full">Base</span>
+        <span className="text-sm text-gray-400 bg-gray-800 px-2 py-1 rounded-full">Base</span>
       </div>
 
       {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <div className="bg-[#1a2a3a] rounded-xl p-3">
-          <p className="text-xs text-gray-400">Proposals</p>
+          <p className="text-sm text-gray-400">Proposals</p>
           <p className="text-lg font-bold text-white">{govData?.proposalCount ?? 0}</p>
         </div>
         {govData?.quorum != null && (
           <div className="bg-[#1a2a3a] rounded-xl p-3">
-            <p className="text-xs text-gray-400">Quorum</p>
+            <p className="text-sm text-gray-400">Quorum</p>
             <p className="text-lg font-bold text-white">{govData.quorum}</p>
           </div>
         )}
         <div className="bg-[#1a2a3a] rounded-xl p-3">
-          <p className="text-xs text-gray-400">Your Votes</p>
-          <p className={`text-lg font-bold ${votes > 0 ? 'text-[#f5a623]' : 'text-gray-500'}`}>
+          <p className="text-sm text-gray-400">Your Votes</p>
+          <p className={`text-lg font-bold ${votes > 0 ? 'text-[#f5a623]' : 'text-gray-400'}`}>
             {isConnected ? votes : '--'}
           </p>
         </div>
         {govData?.proposalThreshold != null && (
           <div className="bg-[#1a2a3a] rounded-xl p-3">
-            <p className="text-xs text-gray-400">Threshold</p>
+            <p className="text-sm text-gray-400">Threshold</p>
             <p className="text-lg font-bold text-white">{govData.proposalThreshold}</p>
           </div>
         )}
@@ -252,10 +252,10 @@ export default function ZounzProposals() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`text-[10px] px-2 py-1 rounded-lg capitalize transition-colors ${
+            className={`text-[13px] px-2 py-1 rounded-lg capitalize transition-colors ${
               filter === f
                 ? 'bg-[#f5a623]/20 text-[#f5a623] border border-[#f5a623]/30'
-                : 'bg-[#0a1628] text-gray-500 border border-white/[0.08] hover:text-gray-300'
+                : 'bg-[#0a1628] text-gray-400 border border-white/[0.08] hover:text-gray-300'
             }`}
           >
             {f} ({countForFilter(f)})
@@ -277,7 +277,7 @@ export default function ZounzProposals() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-6 text-gray-500 text-sm">
+        <div className="text-center py-6 text-gray-400 text-sm">
           {proposals.length === 0 ? 'No proposals yet.' : `No ${filter} proposals.`}
         </div>
       ) : (
@@ -289,7 +289,7 @@ export default function ZounzProposals() {
       )}
 
       {/* Info footer */}
-      <p className="text-xs text-gray-500 text-center">
+      <p className="text-sm text-gray-400 text-center">
         ZOUNZ NFT holders vote on-chain. Proposals execute trustlessly via the Governor contract on
         Base.
       </p>

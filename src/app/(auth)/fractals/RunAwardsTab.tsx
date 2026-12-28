@@ -130,14 +130,13 @@ export function RunAwardsTab() {
     setTimeout(() => setCopied(''), 1500);
   }
 
-  const btn = 'rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white hover:bg-white/10 transition';
+  const btn = 'rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-sm text-white hover:bg-white/10 transition';
   const camCount = picks.filter((p) => p.cameraOn).length;
 
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h3 className="text-lg font-bold text-[#f5a623]">Run the weekly awards</h3>
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-gray-400">
           Pick members by name, mark camera-on (+{CAMERA_RESPECT}), choose even or ranked, then copy the submission. No raw wallets, no spreadsheet.
         </p>
       </div>
@@ -147,19 +146,19 @@ export function RunAwardsTab() {
         <label className="flex items-center gap-2 text-white/60">
           Meeting #
           <input value={meeting} onChange={(e) => setMeeting(e.target.value)} placeholder="107"
-            className="w-16 rounded-md border border-white/15 bg-[#0d1b2a] px-2 py-1 text-white" />
+            className="w-16 rounded-md border border-white/15 bg-[#13243a] px-2 py-1 text-white" />
         </label>
         <label className="flex items-center gap-2 text-white/60">
           Group
-          <input value={group} onChange={(e) => setGroup(e.target.value)} className="w-12 rounded-md border border-white/15 bg-[#0d1b2a] px-2 py-1 text-white" />
+          <input value={group} onChange={(e) => setGroup(e.target.value)} className="w-12 rounded-md border border-white/15 bg-[#13243a] px-2 py-1 text-white" />
         </label>
         <div className="flex rounded-md border border-white/15 overflow-hidden">
-          <button onClick={() => setMode('even')} className={`px-3 py-1 text-xs ${mode === 'even' ? 'bg-[#f5a623] text-black' : 'text-white/60'}`}>Even split</button>
-          <button onClick={() => setMode('ranked')} className={`px-3 py-1 text-xs ${mode === 'ranked' ? 'bg-[#f5a623] text-black' : 'text-white/60'}`}>Ranked</button>
+          <button onClick={() => setMode('even')} className={`px-3 py-1 text-sm ${mode === 'even' ? 'bg-[#f5a623] text-black' : 'text-white/60'}`}>Even split</button>
+          <button onClick={() => setMode('ranked')} className={`px-3 py-1 text-sm ${mode === 'ranked' ? 'bg-[#f5a623] text-black' : 'text-white/60'}`}>Ranked</button>
         </div>
         {mode === 'even' ? (
           <label className="flex items-center gap-2 text-white/60">Value each
-            <input value={evenValue} onChange={(e) => setEvenValue(e.target.value)} className="w-14 rounded-md border border-white/15 bg-[#0d1b2a] px-2 py-1 text-white" />
+            <input value={evenValue} onChange={(e) => setEvenValue(e.target.value)} className="w-14 rounded-md border border-white/15 bg-[#13243a] px-2 py-1 text-white" />
           </label>
         ) : (
           <label className="flex items-center gap-2 text-white/60">
@@ -170,26 +169,26 @@ export function RunAwardsTab() {
 
       {/* picked members */}
       <div>
-        <div className="mb-1 text-xs uppercase tracking-wider text-white/40">This group ({picks.length}){camCount > 0 ? ` · ${camCount} camera-on` : ''}</div>
+        <div className="mb-1 text-sm text-gray-400">This group ({picks.length}){camCount > 0 ? ` · ${camCount} camera-on` : ''}</div>
         {picks.length === 0 ? (
-          <p className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-sm text-white/30">Add members below.</p>
+          <p className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-sm text-gray-400">Add members below.</p>
         ) : (
           <div className="space-y-1">
             {picks.map((p, i) => (
               <div key={p.wallet} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2">
                 {mode === 'ranked' && (
                   <div className="flex flex-col">
-                    <button onClick={() => move(i, -1)} className="text-[10px] text-white/40 hover:text-white">▲</button>
-                    <button onClick={() => move(i, 1)} className="text-[10px] text-white/40 hover:text-white">▼</button>
+                    <button onClick={() => move(i, -1)} className="text-[13px] text-gray-400 hover:text-white">▲</button>
+                    <button onClick={() => move(i, 1)} className="text-[13px] text-gray-400 hover:text-white">▼</button>
                   </div>
                 )}
-                <span className="w-6 text-xs text-[#f5a623]">{mode === 'ranked' ? `${denom(i, x2)}` : evenValue}</span>
+                <span className="w-6 text-sm text-[#f5a623]">{mode === 'ranked' ? `${denom(i, x2)}` : evenValue}</span>
                 <span className="flex-1 text-sm text-white">{p.name}</span>
-                <span className="text-[10px] text-white/30">{p.wallet.slice(0, 6)}...{p.wallet.slice(-4)}</span>
-                <label className="flex items-center gap-1 text-[11px] text-white/50">
+                <span className="text-[13px] text-gray-400">{p.wallet.slice(0, 6)}...{p.wallet.slice(-4)}</span>
+                <label className="flex items-center gap-1 text-[13px] text-gray-400">
                   <input type="checkbox" checked={p.cameraOn} onChange={() => toggleCam(p.wallet)} /> cam
                 </label>
-                <button onClick={() => remove(p.wallet)} className="text-white/30 hover:text-red-400">×</button>
+                <button onClick={() => remove(p.wallet)} className="text-gray-400 hover:text-red-400">×</button>
               </div>
             ))}
           </div>
@@ -199,13 +198,13 @@ export function RunAwardsTab() {
       {/* member search */}
       <div>
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={loading ? 'Loading members...' : 'Search a member by name...'}
-          className="w-full rounded-lg border border-white/15 bg-[#0d1b2a] px-3 py-2 text-sm text-white" />
+          className="w-full rounded-lg border border-white/15 bg-[#13243a] px-3 py-2 text-sm text-white" />
         {results.length > 0 && (
           <div className="mt-1 space-y-1">
             {results.map((m) => (
               <button key={m.wallet} onClick={() => addPick(m)} className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-sm hover:bg-white/[0.06]">
                 <span className="text-white">{m.name}</span>
-                <span className="text-[10px] text-white/30">{m.totalRespect} R · {m.wallet.slice(0, 6)}...</span>
+                <span className="text-[13px] text-gray-400">{m.totalRespect} R · {m.wallet.slice(0, 6)}...</span>
               </button>
             ))}
           </div>
@@ -214,10 +213,10 @@ export function RunAwardsTab() {
 
       {/* newcomer */}
       <div className="rounded-lg border border-white/10 bg-white/[0.02] p-3">
-        <div className="mb-2 text-xs uppercase tracking-wider text-white/40">Newcomer (not in the registry yet)</div>
+        <div className="mb-2 text-sm text-gray-400">Newcomer (not in the registry yet)</div>
         <div className="flex flex-wrap gap-2">
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name" className="rounded-md border border-white/15 bg-[#0d1b2a] px-2 py-1 text-sm text-white" />
-          <input value={newWallet} onChange={(e) => setNewWallet(e.target.value)} placeholder="0x wallet" className="flex-1 rounded-md border border-white/15 bg-[#0d1b2a] px-2 py-1 text-sm text-white" />
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name" className="w-full rounded-md sm:w-40 border border-white/15 bg-[#13243a] px-2 py-1 text-sm text-white" />
+          <input value={newWallet} onChange={(e) => setNewWallet(e.target.value)} placeholder="0x wallet" className="min-w-0 flex-1 rounded-md border border-white/15 bg-[#13243a] px-2 py-1 text-sm text-white" />
           <button onClick={addNewcomer} className={btn}>Add</button>
         </div>
       </div>
@@ -228,26 +227,26 @@ export function RunAwardsTab() {
           {mode === 'ranked' && rankedUrl && (
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider text-white/40">Ranked submit URL (frapps auto-assigns values)</span>
+                <span className="text-sm text-gray-400">Ranked submit URL (frapps auto-assigns values)</span>
                 <button onClick={() => copy(rankedUrl, 'url')} className={btn}>{copied === 'url' ? 'Copied' : 'Copy'}</button>
               </div>
-              <code className="block break-all rounded-lg bg-black/40 p-2 text-[11px] text-white/70">{rankedUrl}</code>
+              <code className="block break-all rounded-lg bg-black/40 p-2 text-[13px] text-white/70">{rankedUrl}</code>
             </div>
           )}
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider text-white/40">Breakout CSV (Import as CSV on the batch form)</span>
+              <span className="text-sm text-gray-400">Breakout CSV (Import as CSV on the batch form)</span>
               <button onClick={() => copy(csv, 'csv')} className={btn}>{copied === 'csv' ? 'Copied' : 'Copy'}</button>
             </div>
-            <code className="block whitespace-pre-wrap rounded-lg bg-black/40 p-2 text-[11px] text-white/70">{csv}</code>
+            <code className="block whitespace-pre-wrap break-all rounded-lg bg-black/40 p-2 text-[13px] text-white/70">{csv}</code>
           </div>
           {cameraCsv && (
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider text-white/40">Camera-on CSV (+{CAMERA_RESPECT} each, {camCount} members)</span>
+                <span className="text-sm text-gray-400">Camera-on CSV (+{CAMERA_RESPECT} each, {camCount} members)</span>
                 <button onClick={() => copy(cameraCsv, 'cam')} className={btn}>{copied === 'cam' ? 'Copied' : 'Copy'}</button>
               </div>
-              <code className="block whitespace-pre-wrap rounded-lg bg-black/40 p-2 text-[11px] text-white/70">{cameraCsv}</code>
+              <code className="block whitespace-pre-wrap break-all rounded-lg bg-black/40 p-2 text-[13px] text-white/70">{cameraCsv}</code>
             </div>
           )}
         </div>

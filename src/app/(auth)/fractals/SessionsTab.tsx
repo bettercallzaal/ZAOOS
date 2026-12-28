@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Face } from '@/components/members/Face';
+import { usePeople } from './usePeople';
 
 interface FractalScore {
   id: string;
@@ -26,8 +28,8 @@ const RANK_COLORS = [
   'text-gray-300',
   'text-amber-600',
   'text-gray-400',
-  'text-gray-500',
-  'text-gray-600',
+  'text-gray-400',
+  'text-gray-400',
 ];
 const RANK_LABELS = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 
@@ -36,6 +38,9 @@ interface Props {
 }
 
 export function SessionsTab({ isAdmin }: Props) {
+  const people = usePeople();
+  const picture = (sc: FractalScore) =>
+    people.picture({ name: sc.member_name, wallet: sc.wallet_address });
   const [sessions, setSessions] = useState<FractalSession[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -58,7 +63,7 @@ export function SessionsTab({ isAdmin }: Props) {
     return (
       <div className="space-y-2 pt-2">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-16 bg-[#0d1b2a] rounded-xl animate-pulse" />
+          <div key={i} className="h-16 bg-[#13243a] rounded-xl animate-pulse" />
         ))}
       </div>
     );
@@ -69,7 +74,7 @@ export function SessionsTab({ isAdmin }: Props) {
       <div className="text-center py-12">
         <p className="text-gray-400 text-sm">No fractal sessions recorded yet.</p>
         {isAdmin && (
-          <p className="text-xs text-gray-600 mt-2">
+          <p className="text-sm text-gray-400 mt-2">
             Admins can record sessions via the admin panel.
           </p>
         )}
@@ -85,7 +90,7 @@ export function SessionsTab({ isAdmin }: Props) {
         placeholder="Search sessions or participants..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="w-full bg-[#0d1b2a] border border-white/[0.08] rounded-xl px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-[#f5a623]/50 focus:outline-none mb-2"
+        className="w-full bg-[#13243a] border border-white/[0.08] rounded-xl h-12 px-4 text-base text-white placeholder-gray-400 focus:border-[#f5a623]/50 focus:outline-none mb-2"
       />
       <div className="flex gap-1 mb-3">
         {(['all', 'og', 'ordao'] as const).map((era) => {
@@ -101,10 +106,10 @@ export function SessionsTab({ isAdmin }: Props) {
             <button
               key={era}
               onClick={() => setEraFilter(era)}
-              className={`flex-1 py-1.5 text-[10px] font-medium rounded-lg transition-colors ${
+              className={`flex-1 min-h-[44px] text-sm font-medium rounded-xl transition-colors ${
                 eraFilter === era
                   ? 'bg-[#f5a623]/20 text-[#f5a623]'
-                  : 'bg-[#0d1b2a] text-gray-500 hover:text-gray-300'
+                  : 'bg-[#13243a] text-gray-400 hover:text-gray-300'
               }`}
             >
               {label}
@@ -135,15 +140,15 @@ export function SessionsTab({ isAdmin }: Props) {
           return (
             <div
               key={session.id}
-              className="bg-[#0d1b2a] rounded-xl border border-white/[0.08] overflow-hidden"
+              className="bg-[#13243a] rounded-2xl overflow-hidden"
             >
               <button
                 onClick={() => setExpanded(isExpanded ? null : session.id)}
                 className="w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-white/5 transition-colors"
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">{session.name}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-base font-semibold text-white truncate">{session.name}</p>
+                  <p className="text-sm text-gray-400">
                     {new Date(session.session_date + 'T12:00:00').toLocaleDateString('en-US', {
                       month: 'short',
                       day: 'numeric',
@@ -155,9 +160,27 @@ export function SessionsTab({ isAdmin }: Props) {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-600">{session.participant_count} members</span>
+                  <span className="text-right">
+                    <span className="hidden justify-end -space-x-2 min-[380px]:flex">
+                      {sorted
+                        .map((sc) => ({ id: sc.id, src: picture(sc) }))
+                        .filter((sc) => sc.src)
+                        .slice(0, 4)
+                        .map((sc) => (
+                          <span
+                            key={sc.id}
+                            className="relative h-9 w-9 overflow-hidden rounded-full bg-[#0a1628] ring-2 ring-[#13243a]"
+                          >
+                            <Face src={sc.src} />
+                          </span>
+                        ))}
+                    </span>
+                    <span className="text-sm text-gray-400">
+                      {session.participant_count} members
+                    </span>
+                  </span>
                   <svg
-                    className={`w-4 h-4 text-gray-600 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                    className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -173,18 +196,21 @@ export function SessionsTab({ isAdmin }: Props) {
                   {sorted.map((score) => (
                     <div key={score.id} className="flex items-center gap-3">
                       <span
-                        className={`w-8 text-xs font-bold ${RANK_COLORS[score.rank - 1] ?? 'text-gray-500'}`}
+                        className={`w-8 text-sm font-bold ${RANK_COLORS[score.rank - 1] ?? 'text-gray-400'}`}
                       >
                         {RANK_LABELS[score.rank - 1] ?? `#${score.rank}`}
                       </span>
-                      <span className="flex-1 text-sm text-gray-200 truncate">
-                        {score.member_name}
+                      <span className="relative h-11 w-11 flex-none overflow-hidden rounded-full bg-[#0a1628]">
+                        <Face src={picture(score)} />
                       </span>
-                      <span className="text-xs font-mono text-[#f5a623]">{score.score} R</span>
+                      <span className="flex-1 text-base text-gray-200 truncate">
+                        {people.label({ name: score.member_name, wallet: score.wallet_address })}
+                      </span>
+                      <span className="text-sm tabular-nums text-[#f5a623]">{score.score} R</span>
                     </div>
                   ))}
                   {session.notes && (
-                    <p className="text-xs text-gray-600 pt-1 border-t border-white/[0.08] mt-2">
+                    <p className="text-sm text-gray-400 pt-1 border-t border-white/[0.08] mt-2">
                       {session.notes}
                     </p>
                   )}

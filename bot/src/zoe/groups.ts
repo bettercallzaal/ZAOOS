@@ -27,6 +27,8 @@ interface MessageEntity {
   offset: number;
   length: number;
   user?: { id: number };
+  /** Set on text_link entities only. */
+  url?: string;
 }
 
 export interface GateContext {
@@ -257,10 +259,20 @@ export function resetEngagedForTests(): void {
   engaged.clear();
 }
 
+/** True when a link is the bot's own Telegram address, e.g. https://t.me/zaoclaw_bot. */
+function linksToBot(url: string | undefined, botUsername: string | null): boolean {
+  if (!url || !botUsername) return false;
+  const m = /^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.me\/(\w+)\/?$/i.exec(url.trim());
+  return m?.[1].toLowerCase() === botUsername.toLowerCase();
+}
+
 export function isBotMentioned(gctx: GateContext): boolean {
   if (!gctx.botUsername) return false;
   const handle = `@${gctx.botUsername.toLowerCase()}`;
   return gctx.entities.some((e) => {
+    // The name can also arrive as a link to t.me/<bot> instead of a plain @mention
+    // (DevTopIA, 25 Dec 2026: two messages to ZOE were dropped this way).
+    if (e.type === 'text_link') return linksToBot(e.url, gctx.botUsername);
     if (e.type !== 'mention') return false;
     const slice = gctx.messageText.slice(e.offset, e.offset + e.length).toLowerCase();
     return slice === handle;

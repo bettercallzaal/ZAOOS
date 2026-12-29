@@ -279,6 +279,26 @@ describe('isBotMentioned', () => {
     });
     expect(isBotMentioned(ctx)).toBe(false);
   });
+
+  it('returns true when the name is a link to the bot, in any letter case', () => {
+    for (const url of ['https://t.me/zoebot', 'http://t.me/ZoeBot/', 't.me/zoebot', 'https://telegram.me/zoebot']) {
+      const ctx = makeCtx({
+        messageText: '@zoebot ...are you there?',
+        entities: [{ type: 'text_link', offset: 0, length: 7, url }],
+      });
+      expect(isBotMentioned(ctx)).toBe(true);
+    }
+  });
+
+  it('returns false when a link goes anywhere else, even if its text is the bot name', () => {
+    for (const url of ['https://t.me/otherbot', 'https://t.me/zoebot2', 'https://t.me/zoebot/42', 'https://evil.example/t.me/zoebot', undefined]) {
+      const ctx = makeCtx({
+        messageText: '@zoebot hi',
+        entities: [{ type: 'text_link', offset: 0, length: 7, url }],
+      });
+      expect(isBotMentioned(ctx)).toBe(false);
+    }
+  });
 });
 
 

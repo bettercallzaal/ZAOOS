@@ -121,7 +121,7 @@ import { runBotRelayOps, summarizeRelayResults } from './relay';
 import { runCrmOps, summarizeCrmResults } from './crm';
 import { getOpenTeamTasks, formatTeamTasks, teamTrackerConfigured, addTeamTask, mirrorCapturesToTracker, splitCapturesByQuality, runTeamDigest, getTeamMemberMap, formatOwnerDigest } from './team-tracker';
 import { looksLikeQuestion } from './looks-like-question';
-import { decomposeGoal, renderPlanForApproval, shouldDecompose, wrapQuotedReply } from './decompose';
+import { decomposeGoal, renderPlanForApproval, shouldDecompose, wrapGroupQuotedReply, wrapQuotedReply } from './decompose';
 import {
   buildMemoryBlocks,
   ensureZoeHome,
@@ -3734,7 +3734,12 @@ async function handleGroupMessage(
     }
   }
 
-  await dispatchConcierge(ctx, text, scope, label);
+  // Hand over the message this one replies to: the gate above drops every untagged
+  // message, so another member's words are nowhere in ZOE's memory (30 Dec 2026).
+  const replied = ctx.message?.reply_to_message;
+  const quoted = replied?.text ?? replied?.caption;
+  const author = replied?.from?.id === botIdHolder.value ? 'ZOE (you)' : (replied?.from?.first_name ?? 'a member');
+  await dispatchConcierge(ctx, quoted ? wrapGroupQuotedReply(quoted, author, text) : text, scope, label);
 }
 
 // A concierge turn can take 60s+ on Opus. Telegram clears the typing
@@ -4136,7 +4141,8 @@ async function dispatchConcierge(
     }
     if (budget.justCrossed) {
       console.error(`[zoe/index] ALERT daily LLM call cap exceeded (${budget.count}/${budget.cap}) — still answering (warn-only)`);
-      await ctx.reply(`Past today's ${budget.cap}-call budget (${budget.count}). Still answering, but worth a glance.`).catch(logSwallowed('reply'));
+      // An operator note: the log line above covers a group, where members cannot act on it.
+      if (scope === 'private') await ctx.reply(`Past today's ${budget.cap}-call budget (${budget.count}). Still answering, but worth a glance.`).catch(logSwallowed('reply'));
     }
 
     const chatTitle =

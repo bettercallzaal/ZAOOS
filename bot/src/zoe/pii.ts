@@ -133,9 +133,14 @@ const PLACEHOLDERS: Record<PiiKind, string> = {
  * caller would rather salvage a mostly-clean episode than drop it entirely.
  * The emit path defaults to SKIP-on-match (safer); redaction is opt-in.
  */
-export function redactPii(text: string): string {
+export function redactPii(text: string, alreadyInChat = ''): string {
   let out = text;
+  // A handle the chat itself already shows is not a leak: hiding it made ZOE call
+  // the people she was talking to "@<redacted-handle>". Handles only; every other
+  // kind is still replaced wherever it came from.
+  const shown = new Set((alreadyInChat.match(TG_HANDLE_RE) ?? []).map((h) => h.toLowerCase()));
   for (const { kind, value } of scanPii(text)) {
+    if (kind === 'telegram-handle' && shown.has(value.toLowerCase())) continue;
     out = out.split(value).join(PLACEHOLDERS[kind]);
   }
   return out;

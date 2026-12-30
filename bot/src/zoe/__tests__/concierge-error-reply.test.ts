@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CliAuthError, CliError } from '../../hermes/claude-cli';
-import { AUTH_FAIL_DM_LINE, AUTH_FAIL_GROUP_LINE, conciergeErrorReply, isAuthFailure } from '../concierge-error-reply';
+import { AUTH_FAIL_DM_LINE, AUTH_FAIL_GROUP_LINE, FAIL_GROUP_LINE, conciergeErrorReply, isAuthFailure } from '../concierge-error-reply';
 
 // The verbatim shape that reached ZAO Devz General on 2026-11-10 (journal,
 // 13:37 UTC), truncated as claude-cli.ts truncates it.
@@ -28,10 +28,15 @@ describe('conciergeErrorReply', () => {
 
   it.each([
     ['rate limit', new CliError('claude CLI exited 1 [rate_limit: rate-limited/overloaded]', 'rate_limit')],
+    [
+      'empty result',
+      new CliError('claude CLI returned empty result. duration=2339ms turns=1. session=1be7387e', 'unknown'),
+    ],
     ['plain Error', new Error('boom')],
-  ])('leaves a non-auth failure (%s) on the old raw line', (_name, err) => {
+  ])('keeps a non-auth failure (%s) plain in a group and raw in the DM', (_name, err) => {
     expect(isAuthFailure(err)).toBe(false);
-    expect(conciergeErrorReply(err, '-1001234')).toBe(`(concierge error - ${(err as Error).message.slice(0, 200)})`);
+    expect(conciergeErrorReply(err, '-1001234')).toBe(FAIL_GROUP_LINE);
+    expect(conciergeErrorReply(err, 'private')).toBe(`(concierge error - ${(err as Error).message.slice(0, 200)})`);
   });
 
   it('handles a thrown non-Error value', () => {

@@ -13,7 +13,10 @@
  * reads as a crash. So an auth failure becomes one plain sentence:
  *   - in a group: says ZOE cannot answer and that Zaal has to sign her back in;
  *   - in Zaal's DM: names his fix step (run `claude`, then /login, on the host).
- * Every other failure keeps the old raw line, unchanged, so nothing else moves.
+ * Every other failure: one plain sentence in a group, the raw line in the DM.
+ * On 2026-12-30 at 08:11 UTC the raw "claude CLI returned empty result" line,
+ * session id included, was posted into Zabal's DevTopIA. index.ts still logs
+ * the full message before it calls this, so nothing is lost for debugging.
  *
  * Pure, so it is tested without importing index.ts (agent-loops.md rule 21).
  */
@@ -26,6 +29,8 @@ export const AUTH_FAIL_GROUP_LINE =
 export const AUTH_FAIL_DM_LINE =
   "I can't reach Claude: my login on the server has expired. Fix: open a terminal on the VPS, run `claude`, then /login.";
 
+export const FAIL_GROUP_LINE = "Something went wrong and I couldn't answer that one. Please ask me again.";
+
 export function isAuthFailure(err: unknown): boolean {
   if (err instanceof CliAuthError) return true;
   return err instanceof CliError && err.kind === 'auth';
@@ -33,6 +38,7 @@ export function isAuthFailure(err: unknown): boolean {
 
 export function conciergeErrorReply(err: unknown, scope: 'private' | string): string {
   if (isAuthFailure(err)) return scope === 'private' ? AUTH_FAIL_DM_LINE : AUTH_FAIL_GROUP_LINE;
+  if (scope !== 'private') return FAIL_GROUP_LINE;
   const msg = err instanceof Error ? err.message : String(err);
   return `(concierge error - ${msg.slice(0, 200)})`;
 }

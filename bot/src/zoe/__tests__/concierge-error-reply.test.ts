@@ -28,15 +28,17 @@ describe('conciergeErrorReply', () => {
 
   it.each([
     ['rate limit', new CliError('claude CLI exited 1 [rate_limit: rate-limited/overloaded]', 'rate_limit')],
-    [
-      'empty result',
-      new CliError('claude CLI returned empty result. duration=2339ms turns=1. session=1be7387e', 'unknown'),
-    ],
     ['plain Error', new Error('boom')],
   ])('keeps a non-auth failure (%s) plain in a group and raw in the DM', (_name, err) => {
     expect(isAuthFailure(err)).toBe(false);
     expect(conciergeErrorReply(err, '-1001234')).toBe(FAIL_GROUP_LINE);
     expect(conciergeErrorReply(err, 'private')).toBe(`(concierge error - ${(err as Error).message.slice(0, 200)})`);
+  });
+
+  it('sends nothing in a group when ZOE answered empty on purpose, and says so in the DM', () => {
+    const err = new CliError('claude CLI returned empty result. duration=2339ms turns=1. session=1be7387e', 'empty');
+    expect(conciergeErrorReply(err, '-1001234')).toBeNull();
+    expect(conciergeErrorReply(err, 'private')).toBe(`(concierge error - ${err.message})`);
   });
 
   it('handles a thrown non-Error value', () => {

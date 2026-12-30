@@ -390,7 +390,11 @@ async function runConciergeTurnIn(
   if (process.env.ZOE_GUARDRAILS === '1') {
     const post = runConciergeGuardrails({ output: reply }, 'output');
     if (!post.passed) {
-      if (post.trips.some((t) => t.name === 'pii')) reply = redactPii(reply);
+      if (post.trips.some((t) => t.name === 'pii')) {
+        // In a group, handles already on screen there may be repeated back to it.
+        const inChat = isTelegramGroupScope(opts.blocks.chat_scope) ? `${opts.blocks.working}\n${opts.message}` : '';
+        reply = redactPii(reply, inChat);
+      }
       const others = post.trips.filter((t) => t.name !== 'pii');
       if (others.length > 0) {
         reply = `${reply}\n\n[guardrails] ${others.map((t) => t.reason).join('; ')}`;

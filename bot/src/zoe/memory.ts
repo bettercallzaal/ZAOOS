@@ -52,6 +52,17 @@ function nsPath(fullPath: string, namespace?: string): string {
 }
 
 const RECENT_MAX = 8;
+/**
+ * A group shares one window between everybody in it, so eight turns were gone in
+ * two or three people's back-and-forth: on 24, 25 and 30 Dec 2026 members of a
+ * group had to paste messages back to ZOE that she had just answered. Only turns
+ * ZOE took part in are kept here, exactly as before; the window is just longer.
+ */
+const GROUP_RECENT_MAX = 40;
+
+export function recentMaxFor(scope: ChatScope): number {
+  return scope === 'private' ? RECENT_MAX : GROUP_RECENT_MAX;
+}
 
 export type ChatScope = 'private' | string;
 
@@ -587,10 +598,10 @@ export async function pushRecent(
   // ring-buffer write below fails.
   await appendArchive(stamped, scope);
 
-  // Ring buffer: last RECENT_MAX turns, the prompt window.
+  // Ring buffer: the last turns, the prompt window (longer in a group).
   const recent = await readRecent(scope);
   recent.push(stamped);
-  while (recent.length > RECENT_MAX) recent.shift();
+  while (recent.length > recentMaxFor(scope)) recent.shift();
   await fs.writeFile(recentPathFor(scope), JSON.stringify(recent, null, 2), 'utf8');
 }
 

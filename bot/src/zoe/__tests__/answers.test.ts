@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 const TEST_HOME = vi.hoisted(() => {
   const home = `${process.env.TMPDIR ?? '/tmp'}/zoe-answers-test-${process.pid}-${Date.now()}`;
   process.env.ZOE_HOME = home;
+  process.env.ZAAL_BOTZ_GROUP_ID = '-1003813973176'; // GROUP below, which keeps the short window
   return home;
 });
 
@@ -152,6 +153,7 @@ describe('reply-to-question answers (handleReplyRoute) use the same durable inde
   // alone, so an answer given by replying to the question still rolled off.
   it('33 replies to 33 questions are all findable and all returned by the tick', async () => {
     const group = -1003813973177;
+    vi.stubEnv('ZAAL_BOTZ_GROUP_ID', String(group));
     const map = new Map<number, { qid?: string }>();
     for (const [i, qid] of QIDS.entries()) map.set(5000 + i, { qid });
     for (const [i, qid] of QIDS.entries()) {
@@ -172,6 +174,7 @@ describe('reply-to-question answers (handleReplyRoute) use the same durable inde
     expect(found.filter((a) => a.qid.startsWith('g1008-')).length).toBe(33);
     // And the ring buffer for that group still holds only the last 8.
     expect(await readRecent(String(group))).toHaveLength(8);
+    vi.unstubAllEnvs();
   });
 
   it('ignores a reply from someone who is not Zaal, and a reply to an unknown message', async () => {

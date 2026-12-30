@@ -24,6 +24,7 @@ import { buildQuestsBlock } from './sidequests';
 import { getTeamContextBlock } from './team-tracker';
 import { commitMemoryWrite } from './memory-git';
 import { readLearnings } from './learning-store';
+import { groupIds } from './env';
 
 const ZOE_HOME = process.env.ZOE_HOME ?? join(homedir(), '.zao', 'zoe');
 const PERSONA_PATH = join(ZOE_HOME, 'persona.md');
@@ -57,11 +58,14 @@ const RECENT_MAX = 8;
  * two or three people's back-and-forth: on 24, 25 and 30 Dec 2026 members of a
  * group had to paste messages back to ZOE that she had just answered. Only turns
  * ZOE took part in are kept here, exactly as before; the window is just longer.
+ * ZAAL BOTZ stays at eight: it is Zaal's own control group, where long automated
+ * posts and answer lines would crowd every reply.
  */
 const GROUP_RECENT_MAX = 40;
 
 export function recentMaxFor(scope: ChatScope): number {
-  return scope === 'private' ? RECENT_MAX : GROUP_RECENT_MAX;
+  if (!/^-\d+$/.test(scope) || scope === String(groupIds().zaalBotzGroup)) return RECENT_MAX;
+  return GROUP_RECENT_MAX;
 }
 
 export type ChatScope = 'private' | string;

@@ -19,6 +19,8 @@ describe('what ZOE keeps of a group (DevTopIA, Dec 2026)', () => {
     expect(group.at(-1)?.text).toBe('m44');
     expect(await readRecent('private')).toHaveLength(8);
     expect(recentMaxFor('private')).toBe(8);
+    process.env.ZAAL_BOTZ_GROUP_ID = '-100999';
+    expect(recentMaxFor('-100999')).toBe(8);
   });
 });
 

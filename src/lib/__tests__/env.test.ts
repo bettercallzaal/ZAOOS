@@ -74,6 +74,28 @@ describe('optionalSecretEnv validation', () => {
     delete process.env.CRM_CAPTURE_TOKEN;
   });
 
+  it.each([
+    '   ',
+    '\n',
+    ' '.repeat(16),
+    '\t\r\n',
+  ])('treats a blank CRM_CAPTURE_TOKEN (%j) as unset', async (blank) => {
+    process.env.CRM_CAPTURE_TOKEN = blank;
+    const { ENV } = await import('../env');
+    expect(ENV.CRM_CAPTURE_TOKEN).toBeUndefined();
+  });
+
+  it('trims whitespace around CRM_CAPTURE_TOKEN', async () => {
+    process.env.CRM_CAPTURE_TOKEN = '  0123456789abcdef\n';
+    const { ENV } = await import('../env');
+    expect(ENV.CRM_CAPTURE_TOKEN).toBe('0123456789abcdef');
+  });
+
+  it('measures the minimum length after trimming', async () => {
+    process.env.CRM_CAPTURE_TOKEN = `short${' '.repeat(16)}`;
+    await expect(import('../env')).rejects.toThrow('CRM_CAPTURE_TOKEN is set but too short');
+  });
+
   it('throws when CRM_BOT_SECRET is set but shorter than 32 chars', async () => {
     process.env.CRM_BOT_SECRET = 'tooshort';
     await expect(import('../env')).rejects.toThrow('CRM_BOT_SECRET is set but too short');

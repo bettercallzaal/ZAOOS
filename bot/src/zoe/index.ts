@@ -4488,7 +4488,9 @@ async function dispatchConcierge(
     console.error('[zoe/index] concierge turn failed:', msg);
     // An auth failure is one plain sentence, not raw CLI JSON in a group
     // (concierge-error-reply.ts, 2026-11-10). Every other error is unchanged.
-    await ctx.reply(conciergeErrorReply(err, scope));
+    // null: ZOE chose to stay silent in a group, so nothing is sent.
+    const line = conciergeErrorReply(err, scope);
+    if (line) await ctx.reply(line);
   } finally {
     progress.stop();
   }

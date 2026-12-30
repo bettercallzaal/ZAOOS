@@ -122,6 +122,9 @@ export type ClaudeErrorKind =
   | 'budget'
   | 'max_turns'
   | 'execution'
+  // A clean run whose answer was an empty string. In a group ZOE is told to do
+  // exactly this when a message is not for it (concierge.ts community block).
+  | 'empty'
   | 'unknown';
 
 /**
@@ -453,7 +456,7 @@ function callClaudeCliInner(opts: ClaudeCliOptions): Promise<ClaudeCliResult> {
           }
           if (!parsed.result || !parsed.result.trim()) {
             console.error('[hermes/claude-cli] empty result. full payload:', JSON.stringify(parsed).slice(0, 1200));
-            reject(new CliError(`claude CLI returned empty result. duration=${parsed.duration_ms}ms turns=${parsed.num_turns}. session=${parsed.session_id}`, 'unknown'));
+            reject(new CliError(`claude CLI returned empty result. duration=${parsed.duration_ms}ms turns=${parsed.num_turns}. session=${parsed.session_id}`, 'empty'));
             return;
           }
           const usage = parsed.usage ?? { input_tokens: 0, output_tokens: 0 };

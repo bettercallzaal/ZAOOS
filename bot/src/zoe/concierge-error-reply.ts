@@ -18,6 +18,11 @@
  * session id included, was posted into Zabal's DevTopIA. index.ts still logs
  * the full message before it calls this, so nothing is lost for debugging.
  *
+ * One case is not a failure at all: the prompt tells ZOE to answer with an empty
+ * message when a group message is not for it, and claude-cli.ts raises that as a
+ * CliError of kind 'empty'. In a group that means send nothing (null). The
+ * 08:11 line above was this case: the message was for another bot.
+ *
  * Pure, so it is tested without importing index.ts (agent-loops.md rule 21).
  */
 
@@ -36,9 +41,11 @@ export function isAuthFailure(err: unknown): boolean {
   return err instanceof CliError && err.kind === 'auth';
 }
 
-export function conciergeErrorReply(err: unknown, scope: 'private' | string): string {
+export function conciergeErrorReply(err: unknown, scope: 'private' | string): string | null {
   if (isAuthFailure(err)) return scope === 'private' ? AUTH_FAIL_DM_LINE : AUTH_FAIL_GROUP_LINE;
-  if (scope !== 'private') return FAIL_GROUP_LINE;
+  if (scope !== 'private') {
+    return err instanceof CliError && err.kind === 'empty' ? null : FAIL_GROUP_LINE;
+  }
   const msg = err instanceof Error ? err.message : String(err);
   return `(concierge error - ${msg.slice(0, 200)})`;
 }

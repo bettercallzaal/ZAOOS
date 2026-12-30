@@ -41,6 +41,6 @@ describe('handles', () => {
     expect(redactPii('ask @Ana_builds')).toBe('ask @<redacted-handle>');
   });
   it('still hides an email the chat shows', () => {
-    expect(redactPii('mail a@b.com', 'a@b.com')).toBe('mail <redacted-email>');
+    expect(redactPii('mail ana@example.com', 'ana@example.com')).toBe('mail <redacted-email>');
   });
 });

@@ -17,7 +17,7 @@ vi.mock('node:fs', () => ({
   },
 }));
 
-import { surfaceGrill, readGrillState, type GrillEvent } from '../grill';
+import { surfaceGrill, grillIdleText, readGrillState, type GrillEvent } from '../grill';
 
 const NOW = Date.parse('2026-09-11T14:00:00Z');
 const EVENT: GrillEvent = { key: 'evt-1', title: '5:30pm - Promotions Committee' };
@@ -79,5 +79,29 @@ describe('readGrillState hands out a fresh default', () => {
     const second = await readGrillState();
     expect(second.items).toEqual({});
     expect(second.activeKey).toBeNull();
+  });
+});
+
+describe('surfaceGrill when a board row was skipped', () => {
+  beforeEach(() => files.clear());
+
+  it('reports the skipped count with nothing to send, so /grill cannot say the queue is clear', async () => {
+    vi.stubEnv('COWORK_TRACKER_URL', 'https://tracker.invalid');
+    vi.stubEnv('COWORK_TRACKER_KEY', 'test');
+    vi.stubGlobal('fetch', async () => Response.json([{ id: 'blank', status: 'todo', title: ' ', metadata: { next_owner: 'me' } }]));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const send = vi.fn(async () => ({ message_id: 1 }));
+      const r = await surfaceGrill({ sendDM: send, now: NOW, bypassCap: true, fetchPRs: async () => [], fetchEvents: async () => [] });
+      expect(r).toEqual({ sent: false, skipped: 1 });
+      expect(send).not.toHaveBeenCalled();
+      expect(grillIdleText(r.skipped)).toContain('not fully read');
+      expect(grillIdleText(r.skipped)).not.toContain('queue is clear');
+      expect(grillIdleText(undefined)).toContain('queue is clear');
+    } finally {
+      warn.mockRestore();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

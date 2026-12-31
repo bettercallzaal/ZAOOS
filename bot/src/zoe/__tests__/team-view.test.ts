@@ -92,8 +92,9 @@ describe('handleTeamView', () => {
     expect(d.getTasks).not.toHaveBeenCalled();
   });
 
-  it('a failed board read says so', async () => {
-    const d = deps({ getTasks: vi.fn(async () => Promise.reject(new Error('down'))) });
+  it.each(['tasks', 'members'])('a failed %s read says so', async source => {
+    const d = deps(source === 'members' ? { getMembers: async () => null }
+      : { getTasks: vi.fn(async () => Promise.reject(new Error('down'))) });
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const ctx = ctxIn(CHAT, MEMBER);
     await handleTeamView(ctx as never, '', cfg, d);

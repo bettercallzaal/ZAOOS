@@ -153,14 +153,23 @@ export function notionOrdersClient(opts: { token: string; fetchImpl?: FetchLike 
   };
   return {
     async queryRows(status) {
+      const unavailable = `Agent Orders ${status} unavailable`;
       const res = await doFetch(`${NOTION_API}/data_sources/${AGENT_ORDERS_DATA_SOURCE_ID}/query`, {
         method: 'POST',
         headers,
         body: JSON.stringify(buildQueryBody(status)),
-      });
-      if (!res.ok) throw new Error(`notion query (${status}) failed: HTTP ${res.status}`);
-      const json = (await res.json()) as { results?: unknown[] };
-      return (json.results ?? []).map(rowFromPage);
+      }).catch(() => { throw new Error(unavailable); });
+      if (!res.ok) throw new Error(`${unavailable}: HTTP ${res.status}`);
+      try {
+        const json = await res.json();
+        if (Array.isArray(json?.results)) {
+          const rows: OrderRow[] = json.results.map(rowFromPage);
+          if (rows.every(row => row.pageId && row.status === status)) return rows;
+        }
+      } catch {
+        // Do not include response bodies or parsing details in scheduler logs.
+      }
+      throw new Error(unavailable);
     },
     async patchRow(pageId, properties) {
       const res = await doFetch(`${NOTION_API}/pages/${encodeURIComponent(pageId)}`, {

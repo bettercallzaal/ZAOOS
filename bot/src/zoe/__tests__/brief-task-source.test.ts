@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { formatTaskSource } from '../brief';
+import { formatTaskSource, readBriefBoard } from '../brief';
 import type { ZoeTask } from '../types';
+
+it('keeps focus unavailable on failed reads, distinct from no dated tasks', async () => {
+  expect((await readBriefBoard(async () => [])).focus).toBeNull();
+  for (const read of [async () => null, async () => { throw new Error('timeout'); }]) {
+    expect(await readBriefBoard(read)).toMatchObject({ team: 'Team tracker unavailable.', focus: 'Focus unavailable.' });
+  }
+});
 
 describe('formatTaskSource', () => {
   const makeTask = (source: string): ZoeTask => ({

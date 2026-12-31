@@ -77,7 +77,7 @@ Complete audit of all live/staging/paused/dead domains, social handles, Telegram
 | X | `@bettercallzaal` | https://x.com/bettercallzaal | LIVE |
 | YouTube | @bettercallzaal | https://youtube.com/@bettercallzaal | LIVE |
 | LinkedIn | (zaalp) | (Verify with Zaal) | LIVE |
-| Email | zaalp99@gmail.com | - | LIVE |
+| Email | Personal address (not printed here) | - | LIVE |
 
 ### The ZAO Brand
 
@@ -298,8 +298,8 @@ Per research roadmap + PRs:
 
 ### Email
 
-- Contact: zaal@thezao.com (preferred for outreach per project_zao_contact_email)
-- Founder: zaalp99@gmail.com (personal)
+- Contact: info@thezao.com (preferred for outreach per project_zao_contact_email)
+- Founder: personal address (not printed here) (personal)
 
 ### Calendly
 

@@ -90,7 +90,7 @@ CONTEXT: [Why this matters, what happens if we don't decide]
 **Where to submit:**
 1. DM Zaal on Telegram with your proposal
 2. OR post in ZAO main Telegram with subject: `[GOV PROPOSAL]`
-3. OR email zaal@thezao.com with subject: "ZAOstock Oct 3 Governance Proposal"
+3. OR email info@thezao.com with subject: "ZAOstock Oct 3 Governance Proposal"
 
 **What makes a good proposal:**
 - One clear question the group can answer with A, B, or No action
@@ -220,7 +220,7 @@ Full facilitator guide: doc 1565 (Fractal Democracy Facilitator Guide).
 | Snapshot space | snapshot.org/#/zaofractal.eth (verify with Zaal) |
 | OREC contract | optimism.blockscout.com/address/0xcB05F9254765CA521F7698e61E0A6CA6456Be532 |
 | ZOR token | optimism.blockscout.com/token/0x9885CCeEf7E8371Bf8d6f2413723D25917E7445c |
-| Proposal submission | DM @zaoclaw_bot in Telegram OR email zaal@thezao.com |
+| Proposal submission | DM @zaoclaw_bot in Telegram OR email info@thezao.com |
 | ZAOstock tickets | [Eventbrite — see ZAO Telegram for link] |
 
 ---

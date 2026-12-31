@@ -20,7 +20,7 @@
 
 **Contact:**  
 Zaal Panthaki, Co-Founder, The ZAO  
-zaalp99@gmail.com  
+info@thezao.com  
 @bettercallzaal (X) | @zaal.eth (Farcaster)
 
 ---
@@ -63,7 +63,7 @@ ZAO governance operates on the Optimism blockchain using the Optimism Fractal mo
 
 **###**
 
-*Media inquiries: zaalp99@gmail.com*
+*Media inquiries: info@thezao.com*
 
 ---
 
@@ -79,7 +79,7 @@ ZAO governance operates on the Optimism blockchain using the Optimism Fractal mo
 
 **Contact:**  
 Zaal Panthaki, Co-Founder, The ZAO  
-zaalp99@gmail.com
+info@thezao.com
 
 ---
 

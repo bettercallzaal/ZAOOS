@@ -127,7 +127,7 @@ All on Optimism Mainnet:
 ## Section 7: Team
 
 **Zaal Panthaki** — Co-founder, Director of Ecosystem Strategy & Partnerships
-- X: @bettercallzaal | Email: zaalp99@gmail.com
+- X: @bettercallzaal | Email: info@thezao.com
 - 4+ years in web3 (ETH Denver, Farcaster, Optimism ecosystem)
 - Built and maintains wwtracker, ZAOOS, ZOE bot, ZAO Fractal governance stack
 

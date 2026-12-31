@@ -70,7 +70,7 @@ For Ellsworth, that argues for us-ashburn-1 and a retry loop, not us-phoenix-1.
 - **Public IPv4 may not be stable.** An HN commenter (pm2222) reports: "my nodes lost public v4 IP and I have to go into portal and add v4 IP back. Since it's free tier the public IP changes. V6 IP was not affected." UNVERIFIED against Oracle docs. Before wiring any DNS or SSH config to an Oracle box, confirm whether a *reserved* public IP is inside the Always Free allowance, or use IPv6 / a dynamic-DNS updater.
 - **Storage is tight and shared.** 200GB total covers boot and block volumes combined, with a 50GB minimum boot volume per instance. One ARM box at 100GB plus two micros at 50GB each consumes the entire allowance exactly.
 - **One free account per person**, per Oracle's FAQ. There is no scaling this by making more accounts, and attempting it is the documented route to termination.
-- **The account carries a relationship, not just a server.** HN, on whether the tier can be trusted: "You're agreeing to get audited by Oracle's lawyers and contacted by their sales just by having an account" (Someone1234). Expect sales contact at zaalp99@gmail.com.
+- **The account carries a relationship, not just a server.** HN, on whether the tier can be trusted: "You're agreeing to get audited by Oracle's lawyers and contacted by their sales just by having an account" (Someone1234). Expect sales contact at the account owner's personal address.
 - **The $300 / 30-day trial credit is a trap for planning.** Anything built on it dies at day 30. Build only on Always Free resources.
 
 ### 5. What this means against the current ZAO estate

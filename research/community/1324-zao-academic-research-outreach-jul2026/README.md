@@ -87,7 +87,7 @@ I'd love to share more if this fits your research direction — happy to do an i
 
 Zaal Panthaki
 Co-founder, The ZAO
-@bettercallzaal | zaalp99@gmail.com
+@bettercallzaal | info@thezao.com
 ```
 
 ### Template B — For DAO governance researchers (Optimystics, BlockScience, Metagov):
@@ -113,7 +113,7 @@ I've written a technical explainer on how Fractal Respect works in practice: [li
 Are you doing any work on longitudinal DAO governance case studies? I think our dataset is unusual in the space — most DAO research covers Compound/Uniswap (plutocratic) or Eden Fractal (inactive). ZAO = actively running small-cohort fractal DAO.
 
 Zaal Panthaki
-@bettercallzaal | zaalp99@gmail.com
+@bettercallzaal | info@thezao.com
 The ZAO: thezao.xyz
 Governance: Optimism Mainnet (see above)
 ```
@@ -140,7 +140,7 @@ The ZAO has run consecutive weekly on-chain governance sessions for 103+ weeks w
 Would this be a fit for [CONFERENCE]? Happy to send a full abstract or join a planning call.
 
 Zaal Panthaki, Co-founder, The ZAO
-@bettercallzaal | zaalp99@gmail.com
+@bettercallzaal | info@thezao.com
 thezao.xyz
 ```
 

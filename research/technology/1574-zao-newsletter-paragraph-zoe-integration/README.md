@@ -45,7 +45,7 @@ ZOE handles 70% of each issue. Zaal handles 30%: the personal intro, any exclusi
 **ZOE tasks (1 hour before send):**
 1. Copy final content into Paragraph draft
 2. Set subject line and preview text
-3. Send test email to zaalp99@gmail.com
+3. Send test email to info@thezao.com
 4. Wait for Zaal "send it" reply
 5. Publish + send via Paragraph
 

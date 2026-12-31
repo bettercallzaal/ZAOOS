@@ -69,7 +69,7 @@ I'm happy to get on a call, provide on-chain proof of any claim, or write a gues
 in whatever format works for you.
 
 — Zaal Panthaki
-zaalp99@gmail.com
+info@thezao.com
 @bettercallzaal (X + Farcaster)
 ```
 
@@ -137,7 +137,7 @@ Governance contracts: on Optimism Mainnet at 0xcB05F9254765CA521F7698e61E0A6CA64
 Happy to provide on-chain transaction records, do a call, or set up a live demo.
 
 — Zaal Panthaki
-zaalp99@gmail.com
+info@thezao.com
 @bettercallzaal
 wavewarz.info
 ```

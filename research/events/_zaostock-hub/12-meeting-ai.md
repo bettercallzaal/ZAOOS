@@ -138,7 +138,7 @@ All three ship by May 5. All three together reduce meeting friction (no note-tak
 - Claude prompt: "Generate a 5-item agenda for a 30-min festival planning meeting. Start with the hottest 2 items (things that block other work), add 1 timeline item, add 1 decision to lock, end with team updates. Format as numbered list. Make it scannable."
 - Response: `{ agenda: string, hot_items_count: int, timeline_items: string[], decisions_to_lock: string[] }`.
 - Auto-update Google Calendar event description (via Calendar API PATCH).
-- Auto-send email to zaalp99@gmail.com Monday 6pm (via SendGrid or Telegram).
+- Auto-send email to info@thezao.com Monday 6pm (via SendGrid or Telegram).
 
 **Timeline:** Wire by May 8. Manual agenda generation until May 1, then test auto-generation with Zaal feedback.
 

@@ -78,7 +78,7 @@ describe('inbound-media', () => {
         filename: 'contact.png',
         mimeType: 'image/png',
         buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
-        caption: 'Reach out to zaal@thezao.com if needed',
+        caption: 'Reach out to info@thezao.com if needed',
       };
       const result = screenInboundMedia(input);
       expect(result.ok).toBe(true);

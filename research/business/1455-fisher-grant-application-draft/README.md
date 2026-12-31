@@ -57,7 +57,7 @@ The ZAO / ZAOstock 2026 (fiscal sponsor: Fractured Atlas Project #[FA PROJECT ID
 ### Field 3: Contact Person
 ```
 Zaal Panthaki, Co-Founder, The ZAO
-Email: zaalp99@gmail.com
+Email: info@thezao.com
 Phone: [ZAAL: your phone number]
 ```
 

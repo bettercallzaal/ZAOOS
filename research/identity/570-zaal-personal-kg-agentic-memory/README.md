@@ -164,7 +164,7 @@ Instead of a monolithic "Zaal" node, use **role composition**:
     twitter: "@bettercallzaal",
     github: "zaalpanthaki",
     ethereum: "0x...",
-    email: "zaalp99@gmail.com"
+    email: "info@thezao.com"
   }
 }
 

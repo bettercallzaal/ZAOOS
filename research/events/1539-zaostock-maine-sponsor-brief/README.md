@@ -110,7 +110,7 @@ Would you be open to a quick call this week?
 
 Best,
 Zaal Panthaki
-zaalp99@gmail.com | wavewarz.info
+info@thezao.com | wavewarz.info
 ```
 
 ### Template B: Local Business (Catering/In-Kind)

@@ -243,7 +243,7 @@ export default function StockPage() {
           </div>
           <p className="text-center mt-4">
             <a
-              href="mailto:zaal@thezao.com?subject=ZAO%20Stock%20Sponsorship"
+              href="mailto:info@thezao.com?subject=ZAO%20Stock%20Sponsorship"
               className="text-[#f5a623] text-sm hover:underline"
             >
               Contact us about sponsorship &rarr;
@@ -516,7 +516,7 @@ export default function FestivalsPage() {
             We&apos;re building a multi-city festival network. Get in touch.
           </p>
           <a
-            href="mailto:zaal@thezao.com?subject=ZAO%20Festival%20In%20My%20City"
+            href="mailto:info@thezao.com?subject=ZAO%20Festival%20In%20My%20City"
             className="inline-flex px-4 py-2 rounded-lg bg-[#f5a623]/10 border border-[#f5a623]/20 text-[#f5a623] text-sm font-medium hover:bg-[#f5a623]/15 transition-colors"
           >
             Get in touch &rarr;

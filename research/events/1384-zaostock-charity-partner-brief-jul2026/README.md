@@ -105,7 +105,7 @@ owner: Zaal (decision) + ZOE (announcement + on-stage script)
 >
 > Best,
 > Zaal Panthaki
-> zaalp99@gmail.com | thezao.xyz
+> info@thezao.com | thezao.xyz
 
 ---
 

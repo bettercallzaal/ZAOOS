@@ -42,7 +42,7 @@ Wikipedia's notability threshold for organizations: "significant coverage in rel
 ## Step 1 — Create a Wikipedia Account (5 Min)
 
 1. Go to en.wikipedia.org/wiki/Special:CreateAccount
-2. Create with email (zaalp99@gmail.com)
+2. Create with email (info@thezao.com)
 3. Username suggestion: `ZaalPanthaki` or similar (avoid ZAO branding to reduce COI concerns)
 4. Make 10 small edits to other articles before creating ZAO article — this establishes your account as not promotional
 

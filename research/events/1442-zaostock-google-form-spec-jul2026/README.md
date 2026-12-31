@@ -38,7 +38,7 @@ WaveWarZ battles. Live music. Community-governed festival.
 
 Free entry. This form is for planning purposes only — we'll use your email to send day-of logistics.
 
-Questions? zaalp99@gmail.com
+Questions? info@thezao.com
 ```
 
 ---

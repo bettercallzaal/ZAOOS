@@ -59,7 +59,7 @@ owner: Zaal (sends welcome email) + ZOE (social amplification after artist posts
 >
 > Zaal Panthaki
 > ZAOstock / The ZAO
-> zaalp99@gmail.com | @wavewarz
+> info@thezao.com | @wavewarz
 
 ---
 

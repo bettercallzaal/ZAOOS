@@ -8,7 +8,7 @@
 
 ## Send Checklist
 
-- [ ] Paste content into Paragraph (paragraph.xyz — if not set up, create account first with zaalp99@gmail.com)
+- [ ] Paste content into Paragraph (paragraph.xyz — if not set up, create account first with info@thezao.com)
 - [ ] Title: `ZAO Newsletter #1 — ZAOstock Is Happening`
 - [ ] Scheduled send: Jul 21 at 12PM EST
 - [ ] Subscriber list imported (if not yet, see below)
@@ -18,7 +18,7 @@
 
 ## Paragraph Setup (One-Time, If Not Done)
 
-1. Go to paragraph.xyz → connect wallet or sign in with email (zaalp99@gmail.com)
+1. Go to paragraph.xyz → connect wallet or sign in with email (info@thezao.com)
 2. Create publication: `ZAO` — description: "Community updates from ZAO: the DAO behind WaveWarZ, ZABAL, and ZAOstock."
 3. Import subscriber list from existing Typeform/Google Form responses (if any); or start fresh — the first issue builds the list
 4. Set URL slug: `zao` → publication will be at `paragraph.xyz/@zao`

@@ -130,7 +130,7 @@ ZOR earned in the Fractal gives voting rights across all of these surfaces.
 - ZOR token visualization (on-chain leaderboard screenshot from `zao.frapps.xyz`)
 - Africa Battle Week press materials (contact Zaal directly)
 
-**Contact:** zaal@thezao.com | Telegram: @zaoclaw_bot | Farcaster: @zaal
+**Contact:** info@thezao.com | Telegram: @zaoclaw_bot | Farcaster: @zaal
 
 ---
 

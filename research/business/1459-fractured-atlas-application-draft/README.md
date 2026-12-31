@@ -89,7 +89,7 @@ We are building a sustainable community arts model. Fractured Atlas fiscal spons
 ```
 Name: Zaal Panthaki
 Title: Co-Founder, The ZAO
-Email: zaalp99@gmail.com
+Email: info@thezao.com
 Phone: [ZAAL: your phone number]
 ```
 

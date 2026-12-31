@@ -207,7 +207,7 @@ Zaal Panthaki (@zaal on Farcaster) is the founder of The ZAO, a decentralized im
 
 ## Reach Zaal
 - Farcaster: @zaal (messages, threads, or cast replies)
-- Email: zaal@thezao.com (slower, used for formal things)
+- Email: info@thezao.com (slower, used for formal things)
 - Telegram: direct message for urgent escalations only
 - GitHub: issues or PRs on bettercallzaal/ZAOOS repo
 

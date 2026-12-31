@@ -48,7 +48,7 @@ the 670-doc research-library ingest is the failure mode we avoid.
 |---|---|---|
 | HIGH | formatted phone `(555) 123-4567`, US SSN, Luhn-valid credit card, context-labeled DOB | BLOCK (don't post) |
 | MED | non-allowlisted email, non-allowlisted personal Telegram handle (`@GCvlcnti`), street address | Log + post |
-| (skip) | allowlisted emails (`zaal@thezao.com`, role emails) + bot handles (`@zabal_bonfire_bot`, `*_bot`) | ignored |
+| (skip) | allowlisted emails (`info@thezao.com`, role emails) + bot handles (`@zabal_bonfire_bot`, `*_bot`) | ignored |
 
 `--sanitize` redacts PII HIGH hits to `<redacted-phone>` / `<redacted-ssn>` /
 `<redacted-cc>` and posts the cleaned body, same as the secret gate.

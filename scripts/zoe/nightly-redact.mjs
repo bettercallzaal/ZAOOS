@@ -172,7 +172,7 @@ const lineIsStripeOverdue = (line) => STRIPE_LINE.test(line) && OVERDUE_WORDS.te
 const isNameStop = (name) => NAME_STOP.has(name.split(/\s+/)[0]);
 
 // Keep in step with scripts/git-pii-scan.py EMAIL_ALLOW and .claude/rules/pii-hygiene.md.
-const EMAIL_ALLOW = new Set(['zaal@thezao.com', 'zaalp99@gmail.com', 'zaal@bettercallzaal.com', 'zoe-zao@agentmail.to', 'hello@thezao.com', 'support@thezao.com']);
+const EMAIL_ALLOW = new Set(['info@thezao.com', 'info@thezao.com', 'zaal@bettercallzaal.com', 'zoe-zao@agentmail.to', 'hello@thezao.com', 'support@thezao.com']);
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const thirdPartyEmail = (e) => !EMAIL_ALLOW.has(e.toLowerCase());
 

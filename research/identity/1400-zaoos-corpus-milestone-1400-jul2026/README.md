@@ -128,7 +128,7 @@ ZAOOS creates multiple research questions that have not been addressed in existi
 3. **AI-augmented organizational design:** Can an AI agent fleet sustain organizational continuity without human burnout? What does <$1,000/month AI fleet capacity look like at operational scale?
 4. **Community-curated culture:** When communities select artists via on-chain governance, do selection patterns diverge from streaming algorithmic recommendations?
 
-Researchers interested in these questions should contact Zaal Panthaki (zaalp99@gmail.com) or review ZAOOS directly.
+Researchers interested in these questions should contact Zaal Panthaki (info@thezao.com) or review ZAOOS directly.
 
 ---
 
@@ -142,7 +142,7 @@ Researchers interested in these questions should contact Zaal Panthaki (zaalp99@
 
 **Data access:** WaveWarZ battle data available via wavewarz.info/api/public/stats (open JSON API, no auth required)
 
-**Contact for research collaboration:** zaalp99@gmail.com
+**Contact for research collaboration:** info@thezao.com
 
 ---
 

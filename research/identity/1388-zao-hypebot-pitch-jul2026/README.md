@@ -63,7 +63,7 @@ I'd pitch this as a 600-word guest post: **"The music platform where the loser g
 Would this be a fit? Happy to send a full draft.
 
 — Zaal Panthaki
-zaalp99@gmail.com | wavewarz.info | @bettercallzaal on X
+info@thezao.com | wavewarz.info | @bettercallzaal on X
 
 ---
 

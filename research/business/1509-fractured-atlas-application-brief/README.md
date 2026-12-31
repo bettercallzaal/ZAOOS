@@ -120,7 +120,7 @@ Farcaster: /wavewarz
 ### Primary Contact
 ```
 Zaal Panthaki
-zaalp99@gmail.com
+info@thezao.com
 ```
 
 ---

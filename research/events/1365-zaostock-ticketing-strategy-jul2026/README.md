@@ -134,7 +134,7 @@ If Eventbrite is chosen, here's the exact setup:
 >
 > Artist lineup announced progressively starting August 2026.
 >
-> Questions? Email zaalp99@gmail.com
+> Questions? Email info@thezao.com
 
 **Ticket types to create:**
 

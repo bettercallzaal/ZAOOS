@@ -116,7 +116,7 @@ No other organization at the intersection of music and DAO governance has matche
 
 | Channel | Address/URL |
 |---------|------------|
-| Email | zaalp99@gmail.com |
+| Email | info@thezao.com |
 | X (Twitter) | @bettercallzaal |
 | Farcaster | @bettercallzaal |
 | Newsletter | paragraph.com/@thezao |

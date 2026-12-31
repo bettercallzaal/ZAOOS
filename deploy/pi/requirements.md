@@ -269,6 +269,7 @@ All of these live ONLY in `~/.zao/zoe.env` on the Pi, mode 600, written by Zaal
 | `ZOE_HERMES_SUBTASK_ESTIMATE_USD` | no | zoe/dispatch.ts |
 | `ZOE_HOME` | no | hermes/critic.ts, zoe/always-open-topics.ts, zoe/cost-ledger.ts, zoe/curator.ts, zoe/extractors.ts, zoe/fleet-health.ts, zoe/handoffs-surface.ts, zoe/memory-git.ts, zoe/memory.ts, zoe/message-context.ts, zoe/nudge-ladder.ts, zoe/nudge.ts, zoe/orchestrator-tick.ts, zoe/outbox.ts, zoe/sidequests.ts, zoe/task-mention-notify.ts, zoe/task-teammate-ack.ts, zoe/topics.ts, zoe/work-loop.ts, zoe/work-park.ts, zoe/zaostock-approvals-surface.ts |
 | `ZOE_IDENTITIES_PATH` | no | zoe/identities.ts |
+| `ZOE_INBOX_SENDERS` | no | zoe/brief.ts |
 | `ZOE_LOOP_LEASES` | no | zoe/scheduler.ts |
 | `ZOE_LOW_SCORE` | no | zoe/watcher.ts |
 | `ZOE_MAX_LEARNING_CHARS` | no | zoe/learn.ts |

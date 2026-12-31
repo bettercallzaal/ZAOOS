@@ -100,7 +100,7 @@ If you're interested, I can send a 1-pager on the cohort. Happy to adjust
 timing to fit your schedule.
 
 — Zaal
-zaalp99@gmail.com
+info@thezao.com
 ```
 
 ### Template B — Async Advisor (Any tier)
@@ -121,7 +121,7 @@ when they come up. We'd credit you in cohort materials and share @wavewarz
 social post.
 
 — Zaal
-zaalp99@gmail.com
+info@thezao.com
 ```
 
 ### Template C — Academic / Researcher (Cold)

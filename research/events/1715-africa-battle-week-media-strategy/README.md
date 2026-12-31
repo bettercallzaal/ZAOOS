@@ -129,7 +129,7 @@ Live governance: snapshot.org/[thezao.eth or bettercallzaal.eth]
 
 About The ZAO: The ZAO (ZAO Decentralized Autonomous Organization) has run 1,289+ WaveWarZ battles since launch, with 13.40 SOL paid to artists — including losing artists — automatically on Solana. 100+ consecutive governance sessions with zero quorum failures.
 
-Contact: Zaal Panthaki, co-founder — zaalp99@gmail.com
+Contact: Zaal Panthaki, co-founder — info@thezao.com
 ```
 
 ---
@@ -154,7 +154,7 @@ Quick update on the Africa Battle Week story I sent you [date]:
 
 TX: [Solscan link]
 
-If the "DAO runs music event, charity payment lands on-chain" angle works for you now that there's a concrete outcome, I'm happy to brief you. Zaal Panthaki, co-founder — zaalp99@gmail.com
+If the "DAO runs music event, charity payment lands on-chain" angle works for you now that there's a concrete outcome, I'm happy to brief you. Zaal Panthaki, co-founder — info@thezao.com
 ```
 
 ---

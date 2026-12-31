@@ -63,7 +63,7 @@ In October, we're bringing this live to an IRL music festival in Ellsworth, Main
 Would love to do a data briefing or share docs if you're working on anything covering on-chain music economics, DAO governance in music, or prediction markets. Happy to make this easy — just let me know the format that works best.
 
 Zaal
-zaalp99@gmail.com | wavewarz.info | @WaveWarZ
+info@thezao.com | wavewarz.info | @WaveWarZ
 ```
 
 ---

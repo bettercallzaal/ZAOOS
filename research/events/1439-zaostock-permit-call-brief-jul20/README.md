@@ -67,7 +67,7 @@ The call serves two purposes:
 | Nature | Outdoor music festival, live bands, live WaveWarZ music battle |
 | Admission | Free general admission + optional paid tiers (Eventbrite) |
 | Organizer | Zaal Panthaki / The ZAO DAO |
-| Contact email | zaalp99@gmail.com |
+| Contact email | info@thezao.com |
 | Charity component | Yes — portion of WaveWarZ battle proceeds to local charity |
 
 ---

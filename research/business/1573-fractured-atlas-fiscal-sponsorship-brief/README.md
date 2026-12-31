@@ -39,7 +39,7 @@ ZAO has completed 1,289 music battles paying $1,820 to artists, raised $1,497 fo
 and runs ZABAL — a 12-week artist/builder accelerator now in its second season.
 ```
 
-**Primary contact:** Zaal Panthaki (zaalp99@gmail.com)  
+**Primary contact:** Zaal Panthaki (info@thezao.com)  
 **Location:** Maine (primary IRL activity) / Online (primary operations)  
 **Anticipated revenue for this year:** $3,000–$8,000 (Eventbrite sales + grants if approved)  
 **Anticipated expenses:** $3,525–$4,800 for ZAOstock Oct 3 (doc 1547 budget)

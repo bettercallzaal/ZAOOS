@@ -67,7 +67,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
 
 /** Owners that are us. Our own repos are the inward scout's job (repo-improver.ts). */
-const OUR_OWNERS: ReadonlySet<string> = new Set(['bettercallzaal', 'zaodevz', 'zao-devz']);
+const OUR_OWNERS: ReadonlySet<string> = new Set([
+  'bettercallzaal',
+  'zaodevz',
+  'zao-devz',
+  'zaocreatorz',
+]);
 
 /**
  * Licences we could take code from with credit (SPDX ids, GitHub's licence

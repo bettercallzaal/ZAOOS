@@ -23,7 +23,7 @@ export const STALE_DAYS = 14;
 export const CAPTURE_STALE_DAYS = 7;
 
 /** GitHub users/orgs whose open PRs land in Zaal's review lane. */
-const REVIEW_OWNERS = ['bettercallzaal', 'ZAODEVZ'];
+const REVIEW_OWNERS = ['bettercallzaal', 'ZAODEVZ', 'ZAOCreatorZ'];
 
 const MAX_TASKS = 200;
 const REQUEST_TIMEOUT_MS = 8000;

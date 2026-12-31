@@ -79,6 +79,7 @@ import { answerLoopEnabled, runAnswerLoopTick } from './answer-loop';
 import { sendTerminalsDigest } from './terminals-digest';
 import { WAITING_PUSH_ZONE, sendNextTerminalCard, waitingPushCronAllowed, waitingPushEnabled } from './terminal-grill';
 import { inboxNudgeEnabled, runInboxNudgeTick } from './inbox-nudge';
+import { runOpenQuestionsPass } from './open-questions-run';
 import { sendThezaoDaily } from './thezao-daily';
 import { runSleepCheckinTick } from './sleep-checkin';
 import { runBacklogGrillBatch, runReconcileOnly } from './backlog-grill-runner';
@@ -299,7 +300,7 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
   // The once-a-day sentinel is keyed on the UTC date; 05:00 Eastern is 09:00 or
   // 10:00 UTC, the same UTC day as before, so the claim is unaffected.
   // Class `morning`, not `digest`: this job DRAINS the deferred queue, so it
-  // must never be deferred into it (see send-budget.ts, the seven classes).
+  // must never be deferred into it (see send-budget.ts, the eight classes).
   tasks.push(
     cron.schedule(
       '0 5 * * *',
@@ -950,6 +951,17 @@ export function startScheduler(opts: SchedulerOptions): { stop: () => void } {
           }
         });
       },
+      { timezone: 'UTC' },
+    ),
+  );
+
+  // Open questions (open-questions.ts, ORD-2552). Every minute: keep up to 5
+  // questions open in ZAAL BOTZ, refill after a tap, one reminder for the set.
+  // Off unless ZOE_OPEN_QUESTIONS=1. Class `gated`: each one needs his answer.
+  tasks.push(
+    cron.schedule(
+      '* * * * *',
+      () => runOpenQuestionsPass(opts.bot),
       { timezone: 'UTC' },
     ),
   );

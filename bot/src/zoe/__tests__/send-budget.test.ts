@@ -148,6 +148,13 @@ describe('decide - the policy', () => {
 // The two classes the 9,627-message corpus forced (alarm + noise)
 // ---------------------------------------------------------------------------
 
+describe('reminder - the open questions', () => {
+  it('always passes and does not count, cap spent or not', () => {
+    for (const count of [0, 500]) expect(decide('reminder', count, 20)).toMatchObject({ allow: true, outcome: 'sent', counts: false });
+    expect(resolveSendClass({ zoeSendClass: 'reminder' })).toBe('reminder'); // a held one keeps its class in the morning
+  });
+});
+
 describe('alarm - the class Zaal reliably answers', () => {
   it('always passes, cap spent or not', () => {
     expect(decide('alarm', 0, 20).allow).toBe(true);

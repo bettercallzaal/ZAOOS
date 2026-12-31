@@ -1,6 +1,6 @@
 # zao-ops - phone-first operator toolkit for the ZAO team
 
-Four small CLIs that turn ZOE (your Telegram bot) into a control surface: you
+Five small CLIs that turn ZOE (your Telegram bot) into a control surface: you
 conduct from your phone, terminals do the work, and every decision comes back to
 you as a button in one place.
 
@@ -14,6 +14,7 @@ driven - point them at your own bot + group and they work.
 | Tool | What it does |
 |------|--------------|
 | `zao-ask` | Fire a button-question into your Telegram General topic. Any terminal/worker calls it when it needs a decision; the answer routes back by question id. |
+| `zao-question-add` | Put a question in ZOE's queue instead of sending it now. With `ZOE_OPEN_QUESTIONS=1` ZOE keeps up to 5 open, most important first, refills after each tap and sends one reminder for the set. |
 | `zao-cockpit` | Print your operator brief in the terminal (do-first, needs-you, PRs to review, idea inbox, stale items) - reads the shared cowork tracker. |
 | `zao-sweep` | Post that same brief into General so your morning is one place: read the digest, click the waiting buttons. Cron it for an auto-morning sweep. |
 | `zao-notify` | DM a specific team member by name (looked up in `team_members`). No Telegram contact on file, or the DM fails? Falls back to a clearly-flagged note in General so you can relay it yourself - never silently drops the message. |

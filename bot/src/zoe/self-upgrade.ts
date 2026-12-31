@@ -165,7 +165,7 @@ Goal: decide what ZOE (bot/src/zoe in bettercallzaal/ZAOOS) should take from thi
 Do, in order:
 1. Read the repo itself: README, the LICENSE FILE (gh api repos/<owner>/<repo>/contents/LICENSE, never the API licence field), stars, last push, and the files that implement what the README claims.
 2. List the repo's capabilities that could matter to ZOE (at most 8).
-3. For each, search OUR code before judging: gh search code "<term>" --owner=bettercallzaal --owner=ZAODEVZ, and read the matching files at origin/main (gh api, not a local clone). Search synonyms, not only the name.
+3. For each, search OUR code before judging: gh search code "<term>" --owner=bettercallzaal --owner=ZAODEVZ --owner=ZAOCreatorZ, and read the matching files at origin/main (gh api, not a local clone). Search synonyms, not only the name.
 4. Give one verdict per capability: EXTEND <exact file we already have>, NEW (nothing of ours does it; say what you searched), or SKIP (why).
 
 REAL FETCHES ONLY. Every claim cites a file:line or a URL you fetched in this run; anything you could not fetch is marked UNVERIFIED. Do not write or change any code. Nothing outbound.

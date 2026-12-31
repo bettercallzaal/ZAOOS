@@ -108,6 +108,7 @@ describe('dropReason', () => {
   it.each([
     ['our own owner', item('bettercallzaal/ZAOOS'), 'ours'],
     ['our other owner, any case', item('ZAODEVZ/ZAOcowork'), 'ours'],
+    ['our other owner under its new name', item('ZAOCreatorZ/ZAOcowork'), 'ours'],
     ['archived', item('a/b', { archived: true }), 'archived'],
     ['a fork', item('a/b', { fork: true }), 'fork'],
     ['not pushed in the window', item('a/b', { pushedAt: daysAgo(FRESH_DAYS + 1) }), 'stale'],

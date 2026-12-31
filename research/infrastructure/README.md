@@ -4,6 +4,7 @@
 
 | # | Title | Type | Summary |
 |---|-------|------|---------|
+| 2747 | [Baraza streaming inside Sparkz: what it is, where it fits, smallest first test](./2747-baraza-streaming-sparkz/) | DECISION | What Baraza streaming is, where it fits in Sparkz, smallest first test behind an off switch (ORD-2318) |
 | 012 | [Gating Access to ZAO OS](./012-gating/) | STANDALONE | Methods for restricting who can use the client |
 | 016 | [UI Reference: CG / Commonwealth](./016-ui-reference/) | STANDALONE | UI patterns and reference from the Commonwealth (CG) platform |
 | 035 | [Notifications Complete Guide](./035-notifications-complete-guide/) | CANONICAL | Single source of truth for everything notification-related in ZAO OS |

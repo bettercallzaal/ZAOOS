@@ -133,7 +133,7 @@ Mirror Article 6 (doc 1397, publish Dec 15-20) should cite COC Season 3 show #11
 
 S3's capstone is ZAOstock 2027. Seeds to plant now:
 
-**Date hypothesis:** First weekend of October 2027 (same annual slot as ZAOstock 2026 Oct 3). Announce from stage on Oct 3, 2026.
+**Date hypothesis:** Fall 2027. Announce from stage on Oct 3, 2026.
 
 **Scale hypothesis (what would change):**
 - 2026: 8 artists, 1 day, Ellsworth ME
@@ -191,7 +191,7 @@ This doc demonstrates operational continuity — ZAO isn't event-to-event, it's 
 | Action | Owner | Date | Gate |
 |--------|-------|------|------|
 | Finalize show #11 date (target Jan 15-31, 2027) | Zaal + Iman | After Oct 3 | ZAOstock complete |
-| Lock ZAOstock 2027 date hypothesis (Oct 2027 window) | Zaal | Oct 4 | ZAOstock complete |
+| Lock ZAOstock 2027 date hypothesis (Fall 2027 window) | Zaal | Oct 4 | ZAOstock complete |
 | Update this doc with S2 actual outcomes (attendance, artists, battles) | ZOE | Oct 5-7 | ZAOstock complete |
 | Add "Season 3 starts January" to Mirror Article 6 (doc 1397) | ZOE | Dec 15 | Article 6 draft |
 | Announce show #11 via ZOE automation | ZOE | Dec 20 | S3 date locked |

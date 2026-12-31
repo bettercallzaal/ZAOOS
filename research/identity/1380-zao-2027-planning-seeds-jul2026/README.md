@@ -40,7 +40,7 @@ By Dec 31, 2026, The ZAO should have:
 
 ## 2027 Pillars
 
-### Pillar 1: ZAOstock Year 2 (Target: Oct 2027)
+### Pillar 1: ZAOstock Year 2 (Target: Fall 2027)
 
 **Core decision:** Is ZAOstock an annual event?
 

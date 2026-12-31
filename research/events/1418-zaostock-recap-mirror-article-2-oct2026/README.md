@@ -166,7 +166,7 @@ For anyone who prefers data:
 
 We announced ZAOstock 2027 from the stage.
 
-[TENTATIVE DATE: October 2027. Location: TBD — could be Baltimore again or a new city.]
+[TENTATIVE DATE: Fall 2027. Place to be announced.]
 
 The DAO will vote on the lineup. The vote will happen during COC Season 3 (January–September 2027), documented openly in the ZAO Operating System.
 

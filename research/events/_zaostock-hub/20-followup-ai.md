@@ -489,7 +489,7 @@ One-word descriptions (top 10):
 | Nov 21 | "1 month later" reflection | Zaal's written thoughts on impact | Blog post + FC |
 | Nov 28 | Artist 3 highlight | 30-sec video | FC + Twitter |
 | Dec 5 | Media coverage roundup | "Here's what people are saying about ZAOstock" | FC + LinkedIn |
-| Dec 12 | Holiday thank-you | Photo collage + "See you in Oct 2027" | All platforms |
+| Dec 12 | Holiday thank-you | Photo collage + "See you in Fall 2027" | All platforms |
 | Dec 19 | Early-bird announcement | "Tickets for Year 2 go live Dec 1. Link in bio." | Frames on FC |
 | Dec 26 | Year-in-review | Zaal's annual wrap-up (ZAO + ZAOstock highlights) | Blog + newsletter |
 

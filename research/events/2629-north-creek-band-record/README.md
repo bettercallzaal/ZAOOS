@@ -114,7 +114,7 @@ What may exist: Zaal's phone content and "everything from maceo" (his words, 4 O
 
 - [governance/2591-downeast-zao-decile-governance](../../governance/2591-downeast-zao-decile-governance/) - the chapter North Creek is the first artist of
 - [governance/2589-ellsworth-chapter-in-person-vote](../../governance/2589-ellsworth-chapter-in-person-vote/) - the 14 Nov governance pilot the draft show pairs with
-- [governance/2590-ellsworth-zaostock-2027-assembly](../../governance/2590-ellsworth-zaostock-2027-assembly/) - ZAOstock 2027, Sat 18 Sep 2027
+- [governance/2590-ellsworth-zaostock-2027-assembly](../../governance/2590-ellsworth-zaostock-2027-assembly/) - ZAOstock 2027, Fall 2027
 - [events/2588-zaostock-post-festival-reach](../2588-zaostock-post-festival-reach/) - post-festival reach, where act content gets seen
 - [events/2326-zaostock-sponsor-leads-tiers](../2326-zaostock-sponsor-leads-tiers/) - Black Moon as a HOT partner
 - Repos: [bettercallzaal/north-creek](https://github.com/bettercallzaal/north-creek), [bettercallzaal/downeast-zao](https://github.com/bettercallzaal/downeast-zao), [ZAODEVZ/ZAOstock](https://github.com/ZAODEVZ/ZAOstock)

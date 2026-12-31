@@ -30,13 +30,12 @@ const UPCOMING: FestivalEvent[] = [
   },
   {
     name: 'ZAOstock 2027',
-    date: 'Autumn 2027',
-    location: 'Franklin Street Parklet, Ellsworth, Maine',
+    date: 'Fall 2027',
+    location: 'Place to be announced',
     description:
       'Annual outdoor music festival celebrating independent creators, Web3 music, and live sound.',
     href: '/stock',
     highlight: true,
-    badge: 'Confirmed',
   },
   {
     name: 'MCW 2027',

@@ -23,6 +23,18 @@ import {
   shouldSendOwnerOnlyLine,
   voiceGate,
 } from './owner-only';
+import {
+  ZOEBOT_NOT_PRIVATE,
+  ZOEBOT_MAX_PER_MINUTE,
+  ZOEBOT_NOT_SAVED,
+  ZOEBOT_SAVED,
+  isZoebotChat,
+  saveZoebotAnswer,
+  openQuestionFor,
+  zoebotIsPrivate,
+  telegramMessageId,
+  zoebotSendGate,
+} from './zoebot-group';
 import { config as loadEnv } from 'dotenv';
 import { sendChunkedToTelegram } from './tg-chunk';
 import { conciergeErrorReply } from './concierge-error-reply';
@@ -487,9 +499,11 @@ installUpdateGuards(bot, { exemptIds: () => [zaalId] });
 // it mutes the chat for 10 minutes and posts one line to ZAAL BOTZ (the ops chat is
 // exempt from the cap). Private chats are untouched. In-memory: a restart clears it.
 const groupSendCap = createGroupSendCap({
+  // ZOEBOT is a chat with Zaal: a voice note alone takes two messages.
+  maxFor: (chat) => (isZoebotChat(Number(chat)) ? ZOEBOT_MAX_PER_MINUTE : undefined),
   opsChatId: () => groupIds().zaalBotzGroup,
   onTrip: (chatId) => {
-    const line = `ZOE loop guard: chat ${chatId} hit 3 messages in 60s, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
+    const line = `ZOE loop guard: chat ${chatId} hit its limit for one minute, muted for 10 min. Likely a bot-to-bot loop; look at the chat.`;
     console.error(`[zoe/loop-guard] ${line}`);
     const opsChat = groupIds().zaalBotzGroup;
     if (opsChat) {
@@ -500,6 +514,10 @@ const groupSendCap = createGroupSendCap({
   },
 });
 bot.api.config.use(groupSendCap.transformer);
+// Runs before the cap: a private line for ZOEBOT goes to Zaal's DM when anyone else is in there.
+bot.api.config.use(
+  zoebotSendGate({ dmChatId: () => zaalId, memberCount: (id) => bot.api.getChatMemberCount(id) }),
+);
 
 const usernameHolder: { value: string | null } = { value: null };
 const botIdHolder: { value: number | null } = { value: null };
@@ -1063,7 +1081,7 @@ bot.callbackQuery(/^tw:([0-9a-z]+):([A-Za-z0-9_-]+):([A-D]|done|skip|type)$/, as
       const ask = await ctx.reply(`Type your answer to ${id} as a reply to this message. It goes to the seat word for word.`, {
         reply_markup: { force_reply: true, selective: true },
       });
-      await setPendingType(ask.message_id, id, page.stamp);
+      await setPendingType(telegramMessageId(ask.message_id), id, page.stamp);
       await ctx.answerCallbackQuery().catch(logSwallowed('answerCallbackQuery'));
       return;
     }
@@ -1420,9 +1438,11 @@ bot.on('callback_query:data', async (ctx, next) => {
       await recordMessageContext(pinnedMid, { chatId: ctx.callbackQuery.message?.chat.id ?? gid, qid: q.qid }).catch((err) => {
         console.error('[zoe/index] failed to record question message context:', err);
       });
-      await ctx.api.unpinChatMessage(gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
     }
     if (q.isType) {
+      if (pinnedMid) {
+        await ctx.api.unpinChatMessage(ctx.callbackQuery.message?.chat.id ?? gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
+      }
       const cbChat = ctx.callbackQuery.message?.chat?.id;
       if (cbChat) pendingTypeAnswers.open(cbChat, topicOf(ctx.callbackQuery.message), q.qid);
       await ctx.answerCallbackQuery({ text: 'Reply with your answer.' });
@@ -1447,18 +1467,23 @@ bot.on('callback_query:data', async (ctx, next) => {
         });
       }
     } else {
+      // answers.jsonl first (durable, findable by qid), then the recent/ bridge line.
+      // 2026-10-08: 33 answers in ten minutes left eight readable in the ring buffer.
+      // Saved before anything says "got it"; on a failure the buttons and the pin stay.
+      const saved = await saveZoebotAnswer(() =>
+        recordAnswer(q.qid, q.value, 'zaalbotz-btn', tapped, { messageId: pinnedMid }),
+      );
+      if (!saved) {
+        await ctx.answerCallbackQuery({ text: 'I could not save that. Please tap again.', show_alert: true });
+        return;
+      }
       await ctx.answerCallbackQuery({ text: 'Got it.' });
       await ctx
         .editMessageText(`Answered (${q.qid}): ${q.value}`, { reply_markup: { inline_keyboard: [] } })
         .catch(logSwallowed('editMessageText'));
       if (pinnedMid) {
-        await ctx.api.unpinChatMessage(gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
+        await ctx.api.unpinChatMessage(ctx.callbackQuery.message?.chat.id ?? gid, pinnedMid).catch(logSwallowed('unpinChatMessage'));
       }
-      // answers.jsonl first (durable, findable by qid), then the recent/ bridge line.
-      // 2026-10-08: 33 answers in ten minutes left eight readable in the ring buffer.
-      await recordAnswer(q.qid, q.value, 'zaalbotz-btn', tapped, { messageId: pinnedMid }).catch((e) =>
-        console.error('[zoe/index] q-answer log failed:', (e as Error)?.message),
-      );
     }
     return;
   }
@@ -1471,19 +1496,23 @@ bot.on('callback_query:data', async (ctx, next) => {
   if (r) {
     const gid = groupIds().zaalBotzGroup;
     const tapped = tapScope(ctx.callbackQuery.message?.chat);
+    const mid = ctx.callbackQuery.message?.message_id;
+    const saved = await saveZoebotAnswer(() =>
+      recordAnswer(r.qid, r.reaction, 'zaalbotz-btn', tapped, { messageId: mid }),
+    );
+    if (!saved) {
+      await ctx.answerCallbackQuery({ text: 'I could not save that. Please tap again.', show_alert: true });
+      return;
+    }
     await ctx.answerCallbackQuery({ text: 'Got it.' });
     await ctx
       .editMessageText(`Answered (${r.qid}): ${r.reaction}`, {
         reply_markup: { inline_keyboard: [] },
       })
       .catch(logSwallowed('editMessageText'));
-    const mid = ctx.callbackQuery.message?.message_id;
     if (mid) {
-      await ctx.api.unpinChatMessage(gid, mid).catch(logSwallowed('unpinChatMessage'));
+      await ctx.api.unpinChatMessage(ctx.callbackQuery.message?.chat.id ?? gid, mid).catch(logSwallowed('unpinChatMessage'));
     }
-    await recordAnswer(r.qid, r.reaction, 'zaalbotz-btn', tapped, { messageId: mid }).catch((e) =>
-      console.error('[zoe/index] r-answer log failed:', (e as Error)?.message),
-    );
     return;
   }
 
@@ -2599,7 +2628,7 @@ bot.on('message:text', async (ctx) => {
       const result = await handleReplyRoute(ctx, { isFromZaal: true });
       if (result.handled) {
         if (result.contextType === 'question') {
-          await ctx.reply(`Got your answer for ${result.id}. Processing...`);
+          await ctx.reply(result.saved === false ? ZOEBOT_NOT_SAVED : `Got your answer for ${result.id}. Processing...`);
         } else if (result.contextType === 'task') {
           await ctx.reply(`Got your reply to task ${result.id}. Processing...`);
         }
@@ -2707,6 +2736,40 @@ bot.on('message:text', async (ctx) => {
     return;
   }
 
+  // ZOEBOT: Zaal's own group with ZOE (zoebot-group.ts). Every line is for her, so
+  // no topics and no General rule: an answer to a question is saved, anything else
+  // is a normal turn. Someone else in the group turns the private turn off.
+  if (isZoebotChat(chatId) && isFromZaal(ctx)) {
+    if (ctx.message.reply_to_message?.message_id) {
+      const routed = await handleReplyRoute(ctx, { isFromZaal: true }).catch(() => ({ handled: false as const }));
+      if (routed.handled && routed.contextType === 'question') {
+        const saved = routed.saved !== false;
+        if (saved && routed.id) pendingTypeAnswers.close(chatId, routed.id);
+        await ctx.reply(saved ? ZOEBOT_SAVED : ZOEBOT_NOT_SAVED).catch(logSwallowed('reply'));
+        return;
+      }
+    }
+    const awaiting = openQuestionFor(
+      pendingTypeAnswers.get(chatId, topicOf(ctx.message)),
+      ctx.message.reply_to_message,
+    );
+    if (awaiting) {
+      const saved = await saveZoebotAnswer(() => recordAnswer(awaiting, text, 'zoebot-type', String(chatId)));
+      if (saved) pendingTypeAnswers.close(chatId, awaiting);
+      await ctx.reply(saved ? ZOEBOT_SAVED : ZOEBOT_NOT_SAVED).catch(logSwallowed('reply'));
+      return;
+    }
+    if (!(await zoebotIsPrivate(() => ctx.getChatMemberCount()))) {
+      await ctx.reply(ZOEBOT_NOT_PRIVATE).catch(logSwallowed('reply'));
+      return;
+    }
+    const quotedZ = ctx.message.reply_to_message?.text ?? ctx.message.reply_to_message?.caption;
+    enqueueTurn(chatId, () => handlePrivateMessage(ctx, quotedZ ? wrapQuotedReply(quotedZ, text) : text)).catch((e) =>
+      console.error('[zoe/index] zoebot turn failed:', (e as Error)?.message),
+    );
+    return;
+  }
+
   // ZAAL BOTZ ops group: Zaal's own private bot group with forum topics. Treat
   // his messages here like a DM (ZOE responds), and grammy auto-threads the
   // reply back into the same topic. The group id is env config (private-instance
@@ -2743,9 +2806,10 @@ bot.on('message:text', async (ctx) => {
         () => ({ handled: false as const }),
       );
       if (routed.handled && routed.contextType === 'question') {
-        if (routed.id) pendingTypeAnswers.close(chatId, routed.id);
+        const saved = routed.saved !== false;
+        if (saved && routed.id) pendingTypeAnswers.close(chatId, routed.id);
         await ctx
-          .reply(`Got your answer for "${routed.id}".`, threadId ? { message_thread_id: threadId } : {})
+          .reply(saved ? `Got your answer for "${routed.id}".` : ZOEBOT_NOT_SAVED, threadId ? { message_thread_id: threadId } : {})
           .catch(() => {});
         return;
       }
@@ -2764,19 +2828,18 @@ bot.on('message:text', async (ctx) => {
         ? pendingTypeAnswers.get(chatId, topicOf(ctx.message))
         : undefined;
     if (awaitingQid) {
-      pendingTypeAnswers.close(chatId, awaitingQid);
       // Relay answer -> route instantly + skip the [answer] log (tick would double-route).
       if (await tryInstantRelayReply(awaitingQid, text, new Date().toISOString())) {
+        pendingTypeAnswers.close(chatId, awaitingQid);
         await ctx
           .reply(`Sent to ${awaitingQid.replace(/^rl-/, '')}.`, threadId ? { message_thread_id: threadId } : {})
           .catch(() => {});
         return;
       }
-      await recordAnswer(awaitingQid, text, 'zaalbotz-type', String(zaalBotzGroupId)).catch((e) =>
-        console.error('[zoe/index] type-answer log failed:', (e as Error)?.message),
-      );
+      const saved = await saveZoebotAnswer(() => recordAnswer(awaitingQid, text, 'zaalbotz-type', String(zaalBotzGroupId)));
+      if (saved) pendingTypeAnswers.close(chatId, awaitingQid);
       await ctx
-        .reply(`Got your answer for "${awaitingQid}".`, threadId ? { message_thread_id: threadId } : {})
+        .reply(saved ? `Got your answer for "${awaitingQid}".` : ZOEBOT_NOT_SAVED, threadId ? { message_thread_id: threadId } : {})
         .catch(() => {});
       return;
     }
@@ -3049,7 +3112,8 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
   const isZaalBotzV = zaalBotzGroupIdV !== 0 && ctx.chat.id === zaalBotzGroupIdV;
   // Scope before owner (voiceGate, owner-only.ts): voice is handled in Zaal's DM
   // and in the ZAAL BOTZ group; anyone else's voice note in a group gets silence.
-  const gate = voiceGate(ctx.chat.type, isFromZaal(ctx), isZaalBotzV);
+  const isZoebotV = isZoebotChat(ctx.chat.id);
+  const gate = voiceGate(ctx.chat.type, isFromZaal(ctx), isZaalBotzV || isZoebotV);
   if (gate === 'owner-line') {
     await ownerOnly(ctx);
     return;
@@ -3075,6 +3139,26 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
     await ctx.reply('(that voice note came through empty)').catch(logSwallowed('reply'));
     return;
   }
+  // ZOEBOT voice: a spoken answer to an open question is saved as that answer.
+  // Anything else goes on to the DM turn below, but only while the group is private.
+  if (isZoebotV) {
+    const repliedZ = ctx.message.reply_to_message?.message_id;
+    const awaitingZ =
+      (repliedZ ? (await getMessageContext(repliedZ, chatId))?.qid : undefined) ??
+      openQuestionFor(pendingTypeAnswers.get(chatId, topicOf(ctx.message)), ctx.message.reply_to_message);
+    if (awaitingZ) {
+      const saved = await saveZoebotAnswer(() => recordAnswer(awaitingZ, transcript, 'zoebot-voice', String(chatId)));
+      if (saved) pendingTypeAnswers.close(chatId, awaitingZ);
+      await ctx
+        .reply(saved ? `Got your answer: "${transcript.slice(0, 200)}"` : ZOEBOT_NOT_SAVED)
+        .catch(logSwallowed('reply'));
+      return;
+    }
+    if (!(await zoebotIsPrivate(() => ctx.getChatMemberCount()))) {
+      await ctx.reply(ZOEBOT_NOT_PRIVATE).catch(logSwallowed('reply'));
+      return;
+    }
+  }
   // ZAAL BOTZ group voice: a spoken answer to a pending "Type my own" question
   // becomes [answer:<qid>]; otherwise it's bridge-logged under its topic so the
   // open session reads it. (Voice-answer any button-question, hands-free.)
@@ -3099,12 +3183,12 @@ bot.on(['message:voice', 'message:audio'], async (ctx) => {
           : undefined;
     if (general === 'for-the-room' && !awaitingQid) return;
     if (awaitingQid) {
-      pendingTypeAnswers.close(chatId, awaitingQid);
-      await recordAnswer(awaitingQid, transcript, 'zaalbotz-voice', String(zaalBotzGroupIdV)).catch((e) =>
-        console.error('[zoe/index] voice-answer log failed:', (e as Error)?.message),
+      const saved = await saveZoebotAnswer(() =>
+        recordAnswer(awaitingQid, transcript, 'zaalbotz-voice', String(zaalBotzGroupIdV)),
       );
+      if (saved) pendingTypeAnswers.close(chatId, awaitingQid);
       await ctx
-        .reply(`Got your voice answer for "${awaitingQid}": "${transcript.slice(0, 200)}"`, replyOpt)
+        .reply(saved ? `Got your voice answer for "${awaitingQid}": "${transcript.slice(0, 200)}"` : ZOEBOT_NOT_SAVED, replyOpt)
         .catch(() => {});
     } else {
       const topicName = await topicNameForThread(threadId).catch(() => undefined);

@@ -15,7 +15,19 @@ import { generalVerdict, isForIman, pendingForChat, type GroupMessage } from '..
 import { TYPE_ANSWER_TTL_MS, TypeAnswers, topicOf } from '../type-answers';
 
 const read = (f: string) => readFileSync(fileURLToPath(new URL(`../${f}`, import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
-const INDEX = read('index.ts');
+// ZOEBOT is another chat with its own two blocks (zoebot-group.ts, tested there). They
+// are cut out here so these checks read only the ZAAL BOTZ path. Each must be found.
+const cut = (src: string, from: string, to: string) => {
+  const a = src.indexOf(from);
+  const b = src.indexOf(to, a);
+  if (a < 0 || b < 0) throw new Error(`not found in index.ts: ${from}`);
+  return src.slice(0, a) + src.slice(b);
+};
+const INDEX = cut(
+  cut(read('index.ts'), "  // ZOEBOT: Zaal's own group", '  // ZAAL BOTZ ops group'),
+  '  // ZOEBOT voice:',
+  '  // ZAAL BOTZ group voice',
+);
 const TICK = read('orchestrator-tick.ts');
 
 const BOT = { botId: 77, botUsername: 'zaoclaw_bot' };
